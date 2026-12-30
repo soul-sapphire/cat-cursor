@@ -2,6 +2,8 @@
 
 Animated 3D-rigged desktop cat cursor for Windows (`CatCursor.exe`) and interactive web studio (`web/`), featuring both **Black Cat** and **Orange Tabby** skins.
 
+Made by **[R.N. Hettiarachchi (`@soul-sapphire`)](https://github.com/soul-sapphire)** • Repository: [github.com/soul-sapphire/cat-cursor](https://github.com/soul-sapphire/cat-cursor)
+
 ## Download & Run (Windows)
 
 Run [`CatCursor.exe`](CatCursor.exe) directly (built for .NET Framework 4.x — no external runtime required).

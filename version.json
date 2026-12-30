@@ -1,7 +1,7 @@
 {
-    "version":  "1.1.1",
-    "sha256":  "8319ea31e6e0f89a4dcf17e8c214906aa19550d78d0ee6aa9d72fff6da527c9a",
+    "version":  "1.1.2",
+    "sha256":  "5fb3645c73700ddd966af4b146d36f6bc21a5c260a213ff2c87074dc7ac3a172",
     "downloadUrl":  "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/CatCursor.exe",
     "releaseUrl":  "https://github.com/soul-sapphire/cat-cursor",
-    "notes":  "Keep cat facing last mouse direction (including up/down) and auto-size meow.txt popup card"
+    "notes":  "Add creator attribution and GitHub profile/repo links"
 }

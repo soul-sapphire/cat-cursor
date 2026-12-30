@@ -1419,6 +1419,20 @@ namespace CatCursorWin
             var titleLbl = new Label { Text = "Cat cursor", Font = new Font("Segoe UI", 13f, FontStyle.Bold), ForeColor = Color.FromArgb(23, 23, 23), AutoSize = true, Location = new Point((int)(58 * _dpiScale), (int)(13 * _dpiScale)), Cursor = Cursors.Hand };
             titleLbl.Click += (s, e) => _ctrl.TriggerMeow();
 
+            var authorLink = new LinkLabel
+            {
+                Text = "by " + CatVersion.AuthorDisplay,
+                Font = new Font("Segoe UI", 8.5f),
+                AutoSize = true,
+                Location = new Point((int)(164 * _dpiScale), (int)(18 * _dpiScale)),
+                LinkColor = Color.FromArgb(95, 95, 95),
+                ActiveLinkColor = Color.FromArgb(20, 20, 20),
+                VisitedLinkColor = Color.FromArgb(95, 95, 95),
+                LinkBehavior = LinkBehavior.HoverUnderline
+            };
+            authorLink.Links.Add(3, CatVersion.AuthorDisplay.Length, CatVersion.AuthorProfileUrl);
+            authorLink.LinkClicked += (s, e) => Program.OpenUrl(CatVersion.AuthorProfileUrl);
+
             int tabW = (int)(102 * _dpiScale);
             int tabH = (int)(28 * _dpiScale);
             var tabPill = new Panel { Size = new Size(tabW * 3 + (int)(8 * _dpiScale), tabH + (int)(8 * _dpiScale)), BackColor = Color.FromArgb(224, 224, 222) };
@@ -1427,8 +1441,14 @@ namespace CatCursorWin
             _tabMechBtn = MakeTabButton("Mechanism", (int)(4 * _dpiScale) + tabW * 2, tabW, tabH, () => SwitchTab("mechanism"));
             tabPill.Controls.AddRange(new Control[] { _tabPlaygroundBtn, _tabSheetBtn, _tabMechBtn });
 
-            header.Controls.AddRange(new Control[] { logoBox, titleLbl, tabPill });
-            header.Resize += (s, e) => { tabPill.Location = new Point(Math.Max((int)(220 * _dpiScale), header.ClientSize.Width - tabPill.Width - (int)(20 * _dpiScale)), (int)(9 * _dpiScale)); };
+            header.Controls.AddRange(new Control[] { logoBox, titleLbl, authorLink, tabPill });
+            header.Resize += (s, e) =>
+            {
+                authorLink.Location = new Point(titleLbl.Right + (int)(8 * _dpiScale), (int)(18 * _dpiScale));
+                int tabX = Math.Max((int)(220 * _dpiScale), header.ClientSize.Width - tabPill.Width - (int)(20 * _dpiScale));
+                tabPill.Location = new Point(tabX, (int)(9 * _dpiScale));
+                authorLink.Visible = (authorLink.Left + authorLink.Width + (int)(12 * _dpiScale) <= tabX);
+            };
 
             // Windows Cursor Controls Bar
             var bar = new FlowLayoutPanel
@@ -1453,6 +1473,7 @@ namespace CatCursorWin
 
             var btnMinimizeTray = MakeSmallBtn("Run in Tray", () => HideToTray());
             _btnUpdate = MakeSmallBtn("v" + CatVersion.Current, () => { if (_checkUpdatesAction != null) _checkUpdatesAction(); });
+            var btnGitHub = MakeSmallBtn("GitHub", () => Program.OpenUrl(CatVersion.RepoUrl));
             var btnExit = MakeSmallBtn("Exit & Restore Cursor", () => _exitAction());
             btnExit.BackColor = Color.FromArgb(250, 225, 225);
             btnExit.ForeColor = Color.FromArgb(145, 24, 24);
@@ -1469,6 +1490,7 @@ namespace CatCursorWin
             bar.Controls.Add(_btnSkin);
             bar.Controls.Add(_btnSound);
             bar.Controls.Add(_btnUpdate);
+            bar.Controls.Add(btnGitHub);
             bar.Controls.Add(btnMinimizeTray);
             bar.Controls.Add(btnExit);
 
@@ -2571,6 +2593,11 @@ namespace CatCursorWin
             _updateMenuItem.Click += (s, e) => BeginUpdateCheck(true);
             menu.Items.Add(_updateMenuItem);
 
+            var aboutMenu = new ToolStripMenuItem("Made by " + CatVersion.AuthorDisplay);
+            aboutMenu.DropDownItems.Add("GitHub Profile (@soul-sapphire)", null, (s, e) => Program.OpenUrl(CatVersion.AuthorProfileUrl));
+            aboutMenu.DropDownItems.Add("GitHub Repository (cat-cursor)", null, (s, e) => Program.OpenUrl(CatVersion.RepoUrl));
+            menu.Items.Add(aboutMenu);
+
             menu.Opening += (s, e) =>
             {
                 toggleItem.Text = _ctrl.CursorActive ? "Pause Cat Cursor (Ctrl+Alt+C)" : "Resume Cat Cursor (Ctrl+Alt+C)";
@@ -2784,6 +2811,16 @@ namespace CatCursorWin
     internal static class Program
     {
         private static Mutex _singleInstanceMutex;
+
+        public static void OpenUrl(string url)
+        {
+            if (string.IsNullOrEmpty(url)) return;
+            try
+            {
+                Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+            }
+            catch { }
+        }
 
         public static void ReleaseSingleInstanceMutex()
         {

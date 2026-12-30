@@ -522,28 +522,38 @@ export function App() {
     <div className="app-shell">
       <div ref={cardRef} className={`cat-card ${hideOsCursor ? 'hide-cursor' : ''}`}>
         <header className="card-header">
-          <button
-            className="brand-btn"
-            onClick={() => {
-              catAudio.playMeow();
-              triggerOneShot('meow', 'volume', 1300);
-            }}
-          >
-            <svg width="28" height="24" viewBox="0 0 36 30" style={{ display: 'block' }}>
-              <path
-                d="M7 23 C4 20, 4 12, 6 4 L12 9 C15 8, 21 8, 24 9 L30 4 C32 12, 32 20, 29 23 C25 27, 11 27, 7 23 Z"
-                fill="#141414"
-                stroke="#FFFFFF"
-                strokeWidth="3"
-                strokeLinejoin="round"
-              />
-              <circle cx="13.5" cy="17.5" r="2.7" fill="#F2B830" />
-              <circle cx="13.5" cy="17.5" r="1.4" fill="#141414" />
-              <circle cx="22.5" cy="17.5" r="2.7" fill="#F2B830" />
-              <circle cx="22.5" cy="17.5" r="1.4" fill="#141414" />
-            </svg>
-            <span>Cat cursor</span>
-          </button>
+          <div className="brand-group">
+            <button
+              className="brand-btn"
+              onClick={() => {
+                catAudio.playMeow();
+                triggerOneShot('meow', 'volume', 1300);
+              }}
+            >
+              <svg width="28" height="24" viewBox="0 0 36 30" style={{ display: 'block' }}>
+                <path
+                  d="M7 23 C4 20, 4 12, 6 4 L12 9 C15 8, 21 8, 24 9 L30 4 C32 12, 32 20, 29 23 C25 27, 11 27, 7 23 Z"
+                  fill="#141414"
+                  stroke="#FFFFFF"
+                  strokeWidth="3"
+                  strokeLinejoin="round"
+                />
+                <circle cx="13.5" cy="17.5" r="2.7" fill="#F2B830" />
+                <circle cx="13.5" cy="17.5" r="1.4" fill="#141414" />
+                <circle cx="22.5" cy="17.5" r="2.7" fill="#F2B830" />
+                <circle cx="22.5" cy="17.5" r="1.4" fill="#141414" />
+              </svg>
+              <span>Cat cursor</span>
+            </button>
+            <a
+              className="author-link"
+              href="https://github.com/soul-sapphire"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              by R.N. Hettiarachchi (@soul-sapphire)
+            </a>
+          </div>
 
           <nav className="tab-bar" aria-label="View Switcher">
             <button className={`tab-btn ${tab === 'playground' ? 'active' : ''}`} onClick={() => setTab('playground')}>
@@ -631,6 +641,24 @@ export function App() {
         <button className="footer-pill" onClick={() => setMuted((m) => !m)}>
           {muted ? 'Sound: Muted' : 'Sound: On'}
         </button>
+        <a
+          className="footer-pill"
+          style={{ textDecoration: 'none' }}
+          href="https://github.com/soul-sapphire"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Made by @soul-sapphire
+        </a>
+        <a
+          className="footer-pill"
+          style={{ textDecoration: 'none' }}
+          href="https://github.com/soul-sapphire/cat-cursor"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub Repo
+        </a>
         <span style={{ opacity: 0.78 }}>
           Right-click <code>meow.txt</code> • Drag &amp; drop yarn • Shake gently/hard • Scroll to roll
         </span>

@@ -8,14 +8,20 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("Cat Cursor")]
 [assembly: AssemblyProduct("Cat Cursor")]
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
+[assembly: AssemblyDescription("Animated 3D-rigged desktop cat cursor made by R.N. Hettiarachchi (@soul-sapphire)")]
+[assembly: AssemblyCompany("R.N. Hettiarachchi (@soul-sapphire)")]
+[assembly: AssemblyCopyright("Made by R.N. Hettiarachchi (@soul-sapphire) - https://github.com/soul-sapphire/cat-cursor")]
+[assembly: AssemblyVersion("1.1.2.0")]
+[assembly: AssemblyFileVersion("1.1.2.0")]
 
 namespace CatCursorWin
 {
     public static class CatVersion
     {
-        public const string Current = "1.1.1";
+        public const string Current = "1.1.2";
+        public const string AuthorDisplay = "R.N. Hettiarachchi (@soul-sapphire)";
+        public const string AuthorProfileUrl = "https://github.com/soul-sapphire";
+        public const string RepoUrl = "https://github.com/soul-sapphire/cat-cursor";
     }
     public enum CatSkin
     {

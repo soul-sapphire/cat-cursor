@@ -61,6 +61,13 @@ textarea {
   z-index: 40;
 }
 
+.brand-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .brand-btn {
   display: inline-flex;
   align-items: center;
@@ -73,6 +80,19 @@ textarea {
   font-weight: 700;
   color: #171717;
   letter-spacing: -0.02em;
+}
+
+.author-link {
+  font-size: 12px;
+  font-weight: 500;
+  color: #666666;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.author-link:hover {
+  color: #171717;
+  text-decoration: underline;
 }
 
 .tab-bar {
