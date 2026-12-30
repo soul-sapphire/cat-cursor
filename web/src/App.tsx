@@ -1,0 +1,613 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ANIMATION_MAP, AnimationId, CatSkin, DockActionId } from './cat/types';
+import { evaluateCatPose } from './cat/rig';
+import { renderCat } from './cat/renderer';
+import { PlaygroundTab } from './components/PlaygroundTab';
+import { SpriteSheetTab } from './components/SpriteSheetTab';
+import { MechanismTab } from './components/MechanismTab';
+import { catAudio } from './audio/sfx';
+
+type ActiveTab = 'playground' | 'spritesheet' | 'mechanism';
+type YarnPhase = 'none' | 'dragging' | 'chasing' | 'playing';
+
+export function App() {
+  const [tab, setTab] = useState<ActiveTab>('playground');
+  const [skin, setSkin] = useState<CatSkin>('black');
+  const [hideOsCursor, setHideOsCursor] = useState<boolean>(true);
+  const [activeDockAction, setActiveDockAction] = useState<DockActionId>('move');
+  const [volume, setVolume] = useState<number>(0.72);
+  const [muted, setMuted] = useState<boolean>(false);
+  const [volumeOpen, setVolumeOpen] = useState<boolean>(false);
+
+  const [yarnPos, setYarnPos] = useState<{ x: number; y: number }>({ x: 580, y: 315 });
+  const [yarnAngle, setYarnAngle] = useState<number>(0);
+
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const cursorCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const windowBoundsRef = useRef<{ x: number; y: number; w: number; h: number }[]>([]);
+
+  const pointerRef = useRef({
+    x: 420,
+    y: 260,
+    prevX: 420,
+    prevY: 260,
+    inside: false,
+    lastMoveMs: performance.now(),
+    leftDown: false,
+    downX: 0,
+    downY: 0,
+    dragging: false,
+  });
+
+  const catRef = useRef({
+    x: 438,
+    y: 252,
+    angle: Math.PI * 0.78,
+    anim: 'idle' as AnimationId,
+    animStartMs: performance.now(),
+    oneShotEndMs: 0,
+    isResting: false,
+    yarnPhase: 'none' as YarnPhase,
+    yarnTx: 580,
+    yarnTy: 315,
+    yarnRelX: 0,
+    yarnRelY: 0,
+    yarnPlayStyle: 0,
+    yarnPlayEndMs: 0,
+    nextYarnNudgeMs: 0,
+  });
+
+  // Stroke-based shake detector
+  const shakeRef = useRef({
+    accDx: 0,
+    accDy: 0,
+    prevDx: 0,
+    prevDy: 0,
+    prevLen: 0,
+    hasPrev: false,
+    lastStrokeMs: performance.now(),
+    lastFireMs: 0,
+    turns: [] as { t: number; dist: number; speed: number }[],
+  });
+
+  const lastRawPointerRef = useRef<{ x: number; y: number } | null>(null);
+  const scrollTimerRef = useRef<number | null>(null);
+  const meowTimerRef = useRef<number | null>(null);
+
+  const effectiveVol = muted ? 0 : volume;
+  useEffect(() => {
+    catAudio.setVolume(effectiveVol);
+  }, [effectiveVol]);
+
+  const triggerOneShot = useCallback((anim: AnimationId, dockAction: DockActionId, durationMs?: number) => {
+    const meta = ANIMATION_MAP[anim];
+    const dur = durationMs ?? (meta.frameCount / meta.fps) * 1000;
+    const now = performance.now();
+    catRef.current.anim = anim;
+    catRef.current.animStartMs = now;
+    catRef.current.oneShotEndMs = now + dur;
+    catRef.current.isResting = false;
+    setActiveDockAction(dockAction);
+  }, []);
+
+  const handleDockTrigger = useCallback(
+    (action: DockActionId) => {
+      switch (action) {
+        case 'move':
+          catRef.current.yarnPhase = 'none';
+          catRef.current.isResting = false;
+          catRef.current.oneShotEndMs = 0;
+          catRef.current.anim = 'walk';
+          setActiveDockAction('move');
+          break;
+        case 'leftClick':
+          catAudio.playPop();
+          triggerOneShot('leftPaw', 'leftClick');
+          break;
+        case 'rightClick':
+          catAudio.playPop();
+          triggerOneShot('rightPaw', 'rightClick');
+          break;
+        case 'middleClick':
+          catAudio.playPop();
+          triggerOneShot('bothPaws', 'middleClick');
+          break;
+        case 'dragYarn':
+          triggerOneShot('yarnPounce', 'dragYarn', 2000);
+          break;
+        case 'load':
+          triggerOneShot('loading', 'load', 2600);
+          break;
+        case 'scroll':
+          triggerOneShot('roll', 'scroll', 1100);
+          break;
+        case 'shakeGently':
+          catAudio.playPurr();
+          triggerOneShot('purrTurn', 'shakeGently');
+          break;
+        case 'shakeHard':
+          catAudio.playMeow(1.25);
+          triggerOneShot('spinFall', 'shakeHard');
+          break;
+        case 'rest':
+          catRef.current.yarnPhase = 'none';
+          catRef.current.isResting = true;
+          catRef.current.anim = 'sleep';
+          catRef.current.animStartMs = performance.now();
+          catRef.current.oneShotEndMs = Infinity;
+          setActiveDockAction('rest');
+          break;
+        default:
+          break;
+      }
+    },
+    [triggerOneShot]
+  );
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    setYarnPos({
+      x: Math.round(el.clientWidth * 0.72),
+      y: Math.round(el.clientHeight * 0.56),
+    });
+  }, []);
+
+  const handleVolumeChange = useCallback(
+    (v: number) => {
+      const clamped = Math.max(0, Math.min(1, v));
+      setVolume(clamped);
+      setMuted(clamped <= 0.01);
+      catAudio.setVolume(clamped);
+      if (meowTimerRef.current) window.clearTimeout(meowTimerRef.current);
+      meowTimerRef.current = window.setTimeout(() => {
+        if (clamped > 0.01) catAudio.playMeow(0.92 + clamped * 0.25);
+      }, 30);
+      triggerOneShot('meow', 'volume', 1350);
+    },
+    [triggerOneShot]
+  );
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+
+    const onMouseMove = (e: MouseEvent) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const now = performance.now();
+
+      const p = pointerRef.current;
+      p.x = x;
+      p.y = y;
+      p.inside = true;
+      p.lastMoveMs = now;
+
+      if (p.leftDown && !p.dragging && catRef.current.yarnPhase !== 'dragging') {
+        if (Math.hypot(x - p.downX, y - p.downY) > 14) {
+          p.dragging = true;
+        }
+      }
+
+      if (catRef.current.isResting) {
+        catRef.current.isResting = false;
+        triggerOneShot('wakeUp', 'move', 950);
+      }
+
+      const prev = lastRawPointerRef.current;
+      lastRawPointerRef.current = { x, y };
+      if (prev && catRef.current.yarnPhase === 'none') {
+        const dx = x - prev.x;
+        const dy = y - prev.y;
+        const sh = shakeRef.current;
+        if (now - sh.lastStrokeMs > 450 && Math.hypot(sh.accDx, sh.accDy) < 10) {
+          sh.accDx = 0;
+          sh.accDy = 0;
+          sh.hasPrev = false;
+        }
+        sh.accDx += dx;
+        sh.accDy += dy;
+        const accLen = Math.hypot(sh.accDx, sh.accDy);
+        if (accLen >= 16) {
+          const dtSec = Math.max(0.014, (now - sh.lastStrokeMs) / 1000);
+          const speed = accLen / dtSec;
+          if (sh.hasPrev) {
+            const dot = (sh.accDx * sh.prevDx + sh.accDy * sh.prevDy) / (accLen * sh.prevLen);
+            if (dot < -0.3) {
+              sh.turns.push({ t: now, dist: accLen, speed });
+            }
+          }
+          sh.prevDx = sh.accDx;
+          sh.prevDy = sh.accDy;
+          sh.prevLen = accLen;
+          sh.hasPrev = true;
+          sh.lastStrokeMs = now;
+          sh.accDx = 0;
+          sh.accDy = 0;
+
+          sh.turns = sh.turns.filter((tr) => now - tr.t <= 1350);
+          if (!p.dragging && now > catRef.current.oneShotEndMs + 150 && now > sh.lastFireMs + 550) {
+            const fastTurns = sh.turns.filter((tr) => now - tr.t <= 720);
+            const fastDist = fastTurns.reduce((s, tr) => s + tr.dist, 0);
+            const fastAvgSpd = fastTurns.length ? fastTurns.reduce((s, tr) => s + tr.speed, 0) / fastTurns.length : 0;
+            const allDist = sh.turns.reduce((s, tr) => s + tr.dist, 0);
+
+            if (fastTurns.length >= 4 && (fastAvgSpd >= 900 || fastDist >= 560)) {
+              sh.turns = [];
+              sh.lastFireMs = now;
+              catAudio.playMeow(1.25);
+              triggerOneShot('spinFall', 'shakeHard');
+            } else if (sh.turns.length >= 3 && allDist >= 80) {
+              const lastT = sh.turns[sh.turns.length - 1];
+              const mightBecomeHard = lastT.speed > 950 && now - lastT.t < 220;
+              if (!mightBecomeHard) {
+                sh.turns = [];
+                sh.lastFireMs = now;
+                catAudio.playPurr();
+                triggerOneShot('purrTurn', 'shakeGently');
+              }
+            }
+          }
+        }
+      }
+    };
+
+    const onMouseLeave = () => {
+      pointerRef.current.inside = false;
+    };
+
+    const onMouseDown = (e: MouseEvent) => {
+      const p = pointerRef.current;
+      if (e.button === 0) {
+        p.leftDown = true;
+        p.dragging = false;
+        p.downX = p.x;
+        p.downY = p.y;
+      }
+      if (catRef.current.yarnPhase === 'dragging') return;
+      if (e.button === 0) {
+        catAudio.playPop();
+        triggerOneShot('leftPaw', 'leftClick');
+      } else if (e.button === 1) {
+        e.preventDefault();
+        catAudio.playPop();
+        triggerOneShot('bothPaws', 'middleClick');
+      } else if (e.button === 2) {
+        catAudio.playPop();
+        triggerOneShot('rightPaw', 'rightClick');
+      }
+    };
+
+    const onMouseUp = (e: MouseEvent) => {
+      if (e.button === 0) {
+        pointerRef.current.leftDown = false;
+        pointerRef.current.dragging = false;
+      }
+    };
+
+    const onWheel = () => {
+      if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
+      catRef.current.anim = 'roll';
+      catRef.current.oneShotEndMs = performance.now() + 550;
+      setActiveDockAction('scroll');
+      scrollTimerRef.current = window.setTimeout(() => {
+        if (!catRef.current.isResting) setActiveDockAction('move');
+      }, 600);
+    };
+
+    card.addEventListener('mousemove', onMouseMove);
+    card.addEventListener('mouseleave', onMouseLeave);
+    card.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mouseup', onMouseUp);
+    card.addEventListener('wheel', onWheel, { passive: true });
+    return () => {
+      card.removeEventListener('mousemove', onMouseMove);
+      card.removeEventListener('mouseleave', onMouseLeave);
+      card.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('mouseup', onMouseUp);
+      card.removeEventListener('wheel', onWheel);
+    };
+  }, [triggerOneShot]);
+
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      const card = cardRef.current;
+      const canvas = cursorCanvasRef.current;
+      if (card && canvas) {
+        const w = card.clientWidth;
+        const h = card.clientHeight;
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+
+          const c = catRef.current;
+          const ptr = pointerRef.current;
+
+          // Cancel yarn chase/play if user moves mouse noticeably away after release
+          if (c.yarnPhase === 'chasing' || c.yarnPhase === 'playing') {
+            if (Math.hypot(ptr.x - c.yarnRelX, ptr.y - c.yarnRelY) > 120) {
+              c.yarnPhase = 'none';
+            }
+          }
+
+          if (c.yarnPhase === 'dragging') {
+            // Stay still while yarn is dragged, turning head to watch it
+            c.anim = 'sit';
+            const toYx = yarnPos.x - c.x;
+            const toYy = yarnPos.y - c.y;
+            if (Math.hypot(toYx, toYy) > 4) {
+              const targetAng = Math.atan2(toYy, toYx);
+              let diff = targetAng - c.angle;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              c.angle += diff * Math.min(1, dt * 12);
+            }
+          } else if (c.yarnPhase === 'chasing') {
+            const toYx = c.yarnTx - c.x;
+            const toYy = c.yarnTy - c.y;
+            if (Math.hypot(toYx, toYy) > 4) {
+              const targetAng = Math.atan2(toYy, toYx);
+              let diff = targetAng - c.angle;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              c.angle += diff * Math.min(1, dt * 16);
+            }
+            const tx = c.yarnTx - Math.cos(c.angle) * 20;
+            const ty = c.yarnTy - Math.sin(c.angle) * 12;
+            const cdx = tx - c.x;
+            const cdy = ty - c.y;
+            if (Math.hypot(cdx, cdy) > 10) {
+              c.x += cdx * Math.min(1, dt * 8.5);
+              c.y += cdy * Math.min(1, dt * 8.5);
+              c.anim = 'run';
+            } else {
+              c.yarnPhase = 'playing';
+              c.yarnPlayStyle = (c.yarnPlayStyle + 1) % 3;
+              const playAnim: AnimationId = c.yarnPlayStyle === 0 ? 'yarnPounce' : c.yarnPlayStyle === 1 ? 'yarnBat' : 'roll';
+              const dur = c.yarnPlayStyle === 0 ? 2200 : c.yarnPlayStyle === 1 ? 1850 : 1750;
+              c.anim = playAnim;
+              c.animStartMs = now;
+              c.yarnPlayEndMs = now + dur;
+              c.oneShotEndMs = now + dur;
+              c.nextYarnNudgeMs = now + 350;
+              if (c.yarnPlayStyle === 0) catAudio.playMeow(1.15);
+              else if (c.yarnPlayStyle === 1) catAudio.playPop();
+              else catAudio.playPurr();
+            }
+          } else if (c.yarnPhase === 'playing') {
+            if (now >= c.yarnPlayEndMs) {
+              c.yarnPhase = 'none';
+              setActiveDockAction('move');
+            } else if (now >= c.nextYarnNudgeMs) {
+              c.nextYarnNudgeMs = now + 360;
+              const nx = Math.cos(c.angle) * (c.yarnPlayStyle === 2 ? 7 : 5);
+              const ny = Math.sin(c.angle) * 3;
+              setYarnPos((yp) => ({
+                x: Math.max(30, Math.min(w - 30, yp.x + nx)),
+                y: Math.max(30, Math.min(h - 195, yp.y + ny)),
+              }));
+              setYarnAngle((a) => a + (nx >= 0 ? 0.35 : -0.35));
+            }
+          } else {
+            // Normal pointer tracking: pointer stays IN FRONT of the cat
+            const ptrMove = Math.hypot(ptr.x - ptr.prevX, ptr.y - ptr.prevY);
+            ptr.prevX = ptr.x;
+            ptr.prevY = ptr.y;
+            const toPtrX = ptr.x - c.x;
+            const toPtrY = ptr.y - c.y;
+            if (Math.hypot(toPtrX, toPtrY) > 8 || ptrMove > 3.5) {
+              const targetAng = Math.atan2(toPtrY, toPtrX);
+              let diff = targetAng - c.angle;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              c.angle += diff * Math.min(1, dt * 15);
+            }
+
+            const leadDist = ptr.dragging ? 23 : hideOsCursor ? 19 : 16;
+            const targetX = ptr.x - Math.cos(c.angle) * leadDist;
+            const targetY = ptr.y - Math.sin(c.angle) * (leadDist * 0.62);
+            const dx = targetX - c.x;
+            const dy = targetY - c.y;
+            const dist = Math.hypot(dx, dy);
+
+            const followRate = ptr.dragging ? 22 : dist > 90 ? 15 : 19;
+            c.x += dx * Math.min(1, dt * followRate);
+            c.y += dy * Math.min(1, dt * followRate);
+
+            if (ptr.dragging) {
+              if (c.anim !== 'stretch') c.animStartMs = now;
+              c.anim = 'stretch';
+              c.oneShotEndMs = now + 120;
+            } else if (!c.isResting && now > c.oneShotEndMs) {
+              const idleTime = now - ptr.lastMoveMs;
+              if (dist > 45) {
+                c.anim = 'run';
+                setActiveDockAction((prev) => (prev === 'move' ? prev : 'move'));
+              } else if (dist > 4) {
+                c.anim = 'walk';
+                setActiveDockAction((prev) => (prev === 'move' ? prev : 'move'));
+              } else if (idleTime > 8000) {
+                c.anim = 'sleep';
+                setActiveDockAction((prev) => (prev === 'rest' ? prev : 'rest'));
+              } else if (idleTime > 2600) {
+                c.anim = 'sit';
+              } else {
+                c.anim = 'idle';
+                setActiveDockAction((prev) => (prev === 'move' || prev === 'volume' ? prev : 'move'));
+              }
+            }
+          }
+
+          const meta = ANIMATION_MAP[c.anim];
+          const elapsedSec = (now - c.animStartMs) / 1000;
+          const period = meta.frameCount / meta.fps;
+          const t = meta.loop ? (elapsedSec / period) % 1 : Math.min(0.999, elapsedSec / period);
+          const pose = evaluateCatPose(c.anim, t);
+
+          if (hideOsCursor && ptr.inside) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(23, 23, 23, 0.45)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(ptr.x, ptr.y, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          renderCat(ctx, {
+            skin,
+            pose,
+            angleRad: c.angle,
+            cx: c.x,
+            cy: c.y,
+            scale: 25,
+            showShadow: true,
+          });
+        }
+      }
+
+      raf = requestAnimationFrame(loop);
+    };
+
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [skin, hideOsCursor, yarnPos]);
+
+  return (
+    <div className="app-shell">
+      <div ref={cardRef} className={`cat-card ${hideOsCursor ? 'hide-cursor' : ''}`}>
+        <header className="card-header">
+          <button
+            className="brand-btn"
+            onClick={() => {
+              catAudio.playMeow();
+              triggerOneShot('meow', 'volume', 1300);
+            }}
+          >
+            <svg width="28" height="24" viewBox="0 0 36 30" style={{ display: 'block' }}>
+              <path
+                d="M7 23 C4 20, 4 12, 6 4 L12 9 C15 8, 21 8, 24 9 L30 4 C32 12, 32 20, 29 23 C25 27, 11 27, 7 23 Z"
+                fill="#141414"
+                stroke="#FFFFFF"
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+              <circle cx="13.5" cy="17.5" r="2.7" fill="#F2B830" />
+              <circle cx="13.5" cy="17.5" r="1.4" fill="#141414" />
+              <circle cx="22.5" cy="17.5" r="2.7" fill="#F2B830" />
+              <circle cx="22.5" cy="17.5" r="1.4" fill="#141414" />
+            </svg>
+            <span>Cat cursor</span>
+          </button>
+
+          <nav className="tab-bar" aria-label="View Switcher">
+            <button className={`tab-btn ${tab === 'playground' ? 'active' : ''}`} onClick={() => setTab('playground')}>
+              Playground
+            </button>
+            <button className={`tab-btn ${tab === 'spritesheet' ? 'active' : ''}`} onClick={() => setTab('spritesheet')}>
+              Sprite sheet
+            </button>
+            <button className={`tab-btn ${tab === 'mechanism' ? 'active' : ''}`} onClick={() => setTab('mechanism')}>
+              Mechanism
+            </button>
+          </nav>
+        </header>
+
+        {tab === 'playground' && (
+          <PlaygroundTab
+            skin={skin}
+            activeDockAction={activeDockAction}
+            volume={muted ? 0 : volume}
+            volumeOpen={volumeOpen}
+            onVolumeChange={handleVolumeChange}
+            onToggleVolumePanel={() => {
+              setVolumeOpen((o) => !o);
+              catAudio.playMeow();
+              triggerOneShot('meow', 'volume', 1300);
+            }}
+            onToggleSkin={() => {
+              setSkin((s) => (s === 'black' ? 'orange' : 'black'));
+              catAudio.playMeow(skin === 'black' ? 1.12 : 0.96);
+            }}
+            onDockTrigger={handleDockTrigger}
+            yarnPos={yarnPos}
+            yarnAngle={yarnAngle}
+            onYarnDragStart={() => {
+              catRef.current.yarnPhase = 'dragging';
+              catRef.current.anim = 'sit';
+              setActiveDockAction('dragYarn');
+            }}
+            onYarnMove={(x, y, ang) => {
+              setYarnPos({ x, y });
+              setYarnAngle(ang);
+              catRef.current.yarnTx = x;
+              catRef.current.yarnTy = y;
+            }}
+            onYarnDragEnd={() => {
+              catRef.current.yarnTx = yarnPos.x;
+              catRef.current.yarnTy = yarnPos.y;
+              catRef.current.yarnRelX = pointerRef.current.x;
+              catRef.current.yarnRelY = pointerRef.current.y;
+              catRef.current.yarnPhase = 'chasing';
+              catRef.current.anim = 'run';
+              catRef.current.animStartMs = performance.now();
+              setActiveDockAction('move');
+            }}
+            onWindowBoundsChange={(bounds) => {
+              windowBoundsRef.current = bounds;
+            }}
+          />
+        )}
+
+        {tab === 'spritesheet' && <SpriteSheetTab skin={skin} />}
+
+        {tab === 'mechanism' && <MechanismTab skin={skin} />}
+
+        <canvas
+          ref={cursorCanvasRef}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none',
+            zIndex: 70,
+          }}
+        />
+      </div>
+
+      <div className="footer-strip">
+        <button className="footer-pill" onClick={() => setHideOsCursor((v) => !v)}>
+          {hideOsCursor ? 'System Arrow: Hidden (Cat Pointer)' : 'System Arrow: Visible (Companion)'}
+        </button>
+        <button className="footer-pill" onClick={() => setSkin((s) => (s === 'black' ? 'orange' : 'black'))}>
+          Coat: {skin === 'black' ? 'Black Cat' : 'Orange Cat'}
+        </button>
+        <button className="footer-pill" onClick={() => setMuted((m) => !m)}>
+          {muted ? 'Sound: Muted' : 'Sound: On'}
+        </button>
+        <span style={{ opacity: 0.78 }}>
+          Right-click <code>meow.txt</code> • Drag &amp; drop yarn • Shake gently/hard • Scroll to roll
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export default App;

@@ -1,0 +1,10 @@
+# Dependencies & build caches
+web/node_modules/
+web/dist/
+web/tsconfig.tsbuildinfo
+
+# Generated previews & local temp artifacts
+cat_preview.png
+*.log
+*.tmp
+*.user
