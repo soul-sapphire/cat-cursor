@@ -43,6 +43,10 @@ export function App() {
     x: 438,
     y: 252,
     angle: Math.PI * 0.78,
+    targetAngle: Math.PI * 0.78,
+    dirAccX: 0,
+    dirAccY: 0,
+    lastDirSampleMs: performance.now(),
     anim: 'idle' as AnimationId,
     animStartMs: performance.now(),
     oneShotEndMs: 0,
@@ -356,6 +360,9 @@ export function App() {
               while (diff < -Math.PI) diff += Math.PI * 2;
               c.angle += diff * Math.min(1, dt * 12);
             }
+            c.targetAngle = c.angle;
+            c.dirAccX = 0;
+            c.dirAccY = 0;
           } else if (c.yarnPhase === 'chasing') {
             const toYx = c.yarnTx - c.x;
             const toYy = c.yarnTy - c.y;
@@ -366,6 +373,9 @@ export function App() {
               while (diff < -Math.PI) diff += Math.PI * 2;
               c.angle += diff * Math.min(1, dt * 16);
             }
+            c.targetAngle = c.angle;
+            c.dirAccX = 0;
+            c.dirAccY = 0;
             const tx = c.yarnTx - Math.cos(c.angle) * 20;
             const ty = c.yarnTy - Math.sin(c.angle) * 12;
             const cdx = tx - c.x;
@@ -404,18 +414,37 @@ export function App() {
             }
           } else {
             // Normal pointer tracking: pointer stays IN FRONT of the cat
-            const ptrMove = Math.hypot(ptr.x - ptr.prevX, ptr.y - ptr.prevY);
+            const moveDx = ptr.x - ptr.prevX;
+            const moveDy = ptr.y - ptr.prevY;
+            const ptrMove = Math.hypot(moveDx, moveDy);
             ptr.prevX = ptr.x;
             ptr.prevY = ptr.y;
             const toPtrX = ptr.x - c.x;
             const toPtrY = ptr.y - c.y;
-            if (Math.hypot(toPtrX, toPtrY) > 8 || ptrMove > 3.5) {
-              const targetAng = Math.atan2(toPtrY, toPtrX);
-              let diff = targetAng - c.angle;
-              while (diff > Math.PI) diff -= Math.PI * 2;
-              while (diff < -Math.PI) diff += Math.PI * 2;
-              c.angle += diff * Math.min(1, dt * 15);
+
+            if (now - c.lastDirSampleMs > 180) {
+              c.dirAccX = 0;
+              c.dirAccY = 0;
             }
+            if (ptrMove > 0.5) {
+              c.lastDirSampleMs = now;
+              if (Math.hypot(c.dirAccX, c.dirAccY) > 0.5 && c.dirAccX * moveDx + c.dirAccY * moveDy < 0) {
+                c.dirAccX *= 0.25;
+                c.dirAccY *= 0.25;
+              }
+              c.dirAccX = c.dirAccX * 0.72 + moveDx;
+              c.dirAccY = c.dirAccY * 0.72 + moveDy;
+              if (Math.hypot(c.dirAccX, c.dirAccY) >= 3.5) {
+                c.targetAngle = Math.atan2(c.dirAccY, c.dirAccX);
+              }
+            } else if (Math.hypot(toPtrX, toPtrY) > 90) {
+              c.targetAngle = Math.atan2(toPtrY, toPtrX);
+            }
+
+            let angDiff = c.targetAngle - c.angle;
+            while (angDiff > Math.PI) angDiff -= Math.PI * 2;
+            while (angDiff < -Math.PI) angDiff += Math.PI * 2;
+            c.angle = Math.abs(angDiff) > 0.002 ? c.angle + angDiff * Math.min(1, dt * 16) : c.targetAngle;
 
             const leadDist = ptr.dragging ? 23 : hideOsCursor ? 19 : 16;
             const targetX = ptr.x - Math.cos(c.angle) * leadDist;

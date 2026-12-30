@@ -8,14 +8,14 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("Cat Cursor")]
 [assembly: AssemblyProduct("Cat Cursor")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.1.1.0")]
 
 namespace CatCursorWin
 {
     public static class CatVersion
     {
-        public const string Current = "1.1.0";
+        public const string Current = "1.1.1";
     }
     public enum CatSkin
     {

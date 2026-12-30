@@ -724,7 +724,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
                   }}
                   style={{
                     width: '100%',
-                    height: 184,
+                    height: 210,
                     border: 'none',
                     outline: 'none',
                     resize: 'none',

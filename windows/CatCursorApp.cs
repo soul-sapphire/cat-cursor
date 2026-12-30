@@ -415,6 +415,10 @@ namespace CatCursorWin
         private double _lastMoveSec;
         private float _prevPtrX;
         private float _prevPtrY;
+        private float _targetAngleRad;
+        private float _dirAccX;
+        private float _dirAccY;
+        private double _lastDirSampleSec;
         private bool _leftButtonDown;
         private float _dragStartX;
         private float _dragStartY;
@@ -467,6 +471,7 @@ namespace CatCursorWin
             CursorActive = true;
             ActiveAnim = AnimationId.Idle;
             AngleRad = (float)(Math.PI * 0.76);
+            _targetAngleRad = AngleRad;
 
             NativeMethods.POINT pt;
             if (NativeMethods.GetCursorPos(out pt))
@@ -863,6 +868,9 @@ namespace CatCursorWin
                     while (diff < -Math.PI) diff += (float)(Math.PI * 2.0);
                     AngleRad += diff * Math.Min(1f, dt * 12f);
                 }
+                _targetAngleRad = AngleRad;
+                _dirAccX = 0f;
+                _dirAccY = 0f;
             }
             else if (yPhase == YarnPlayPhase.Chasing)
             {
@@ -877,6 +885,9 @@ namespace CatCursorWin
                     while (diff < -Math.PI) diff += (float)(Math.PI * 2.0);
                     AngleRad += diff * Math.Min(1f, dt * 16f);
                 }
+                _targetAngleRad = AngleRad;
+                _dirAccX = 0f;
+                _dirAccY = 0f;
 
                 float stopDist = 20f * SizeMultiplier * dpiScale;
                 float targetX = yTx - (float)Math.Cos(AngleRad) * stopDist;
@@ -952,7 +963,9 @@ namespace CatCursorWin
                     _oneShotEndSec = now + 0.55;
                 }
 
-                float ptrMoveDist = (float)Math.Sqrt((px - _prevPtrX) * (px - _prevPtrX) + (py - _prevPtrY) * (py - _prevPtrY));
+                float moveDx = px - _prevPtrX;
+                float moveDy = py - _prevPtrY;
+                float ptrMoveDist = (float)Math.Sqrt(moveDx * moveDx + moveDy * moveDy);
                 _prevPtrX = px;
                 _prevPtrY = py;
 
@@ -960,14 +973,42 @@ namespace CatCursorWin
                 float toPtrY = py - CatY;
                 float toPtrDist = (float)Math.Sqrt(toPtrX * toPtrX + toPtrY * toPtrY);
 
-                if (toPtrDist > 8f * dpiScale || ptrMoveDist > 3.5f)
+                // Track the user's true last mouse movement vector (supports up/down without sideways drift)
+                if (now - _lastDirSampleSec > 0.18)
                 {
-                    float targetAng = (float)Math.Atan2(toPtrY, toPtrX);
-                    float diff = targetAng - AngleRad;
-                    while (diff > Math.PI) diff -= (float)(Math.PI * 2.0);
-                    while (diff < -Math.PI) diff += (float)(Math.PI * 2.0);
-                    AngleRad += diff * Math.Min(1f, dt * 15f);
+                    _dirAccX = 0f;
+                    _dirAccY = 0f;
                 }
+
+                if (ptrMoveDist > 0.5f)
+                {
+                    _lastDirSampleSec = now;
+                    float curLen = (float)Math.Sqrt(_dirAccX * _dirAccX + _dirAccY * _dirAccY);
+                    if (curLen > 0.5f && (_dirAccX * moveDx + _dirAccY * moveDy) < 0f)
+                    {
+                        _dirAccX *= 0.25f;
+                        _dirAccY *= 0.25f;
+                    }
+                    _dirAccX = _dirAccX * 0.72f + moveDx;
+                    _dirAccY = _dirAccY * 0.72f + moveDy;
+                    float accLen = (float)Math.Sqrt(_dirAccX * _dirAccX + _dirAccY * _dirAccY);
+                    if (accLen >= 3.5f * dpiScale)
+                    {
+                        _targetAngleRad = (float)Math.Atan2(_dirAccY, _dirAccX);
+                    }
+                }
+                else if (toPtrDist > 90f * dpiScale)
+                {
+                    _targetAngleRad = (float)Math.Atan2(toPtrY, toPtrX);
+                }
+
+                float angDiff = _targetAngleRad - AngleRad;
+                while (angDiff > Math.PI) angDiff -= (float)(Math.PI * 2.0);
+                while (angDiff < -Math.PI) angDiff += (float)(Math.PI * 2.0);
+                if (Math.Abs(angDiff) > 0.002f)
+                    AngleRad += angDiff * Math.Min(1f, dt * 16f);
+                else
+                    AngleRad = _targetAngleRad;
 
                 float baseLead = dragging
                     ? 22f * SizeMultiplier * dpiScale
@@ -1704,30 +1745,47 @@ namespace CatCursorWin
 
         private void DrawMiniWindow(Graphics g, Point pt, string title, string body)
         {
-            var win = new Rectangle(pt.X, pt.Y, 260, 154);
-            using (var sh = new SolidBrush(Color.FromArgb(24, 0, 0, 0)))
-            using (var sp = RoundedRect(new Rectangle(win.X + 2, win.Y + 6, win.Width, win.Height), 10))
-                g.FillPath(sh, sp);
-            using (var bg = new SolidBrush(Color.White))
-            using (var pen = new Pen(Color.FromArgb(210, 210, 210), 1f))
-            using (var p = RoundedRect(win, 10))
+            float s = _dpiScale;
+            int winW = (int)Math.Round(270 * s);
+            int titleH = (int)Math.Round(28 * s);
+            int padX = (int)Math.Round(16 * s);
+            int topPad = (int)Math.Round(10 * s);
+            int botPad = (int)Math.Round(16 * s);
+
+            using (var bf = new Font("Segoe UI", 8.8f))
             {
-                g.FillPath(bg, p);
-                g.DrawPath(pen, p);
+                SizeF measured = g.MeasureString(body, bf, winW - padX * 2);
+                int textH = (int)Math.Ceiling(measured.Height);
+                int winH = Math.Max((int)Math.Round(160 * s), titleH + topPad + textH + botPad);
+                var win = new Rectangle(pt.X, pt.Y, winW, winH);
+                int radius = (int)Math.Round(10 * s);
+
+                using (var sh = new SolidBrush(Color.FromArgb(24, 0, 0, 0)))
+                using (var sp = RoundedRect(new Rectangle(win.X + 2, win.Y + 6, win.Width, win.Height), radius))
+                    g.FillPath(sh, sp);
+                using (var bg = new SolidBrush(Color.White))
+                using (var pen = new Pen(Color.FromArgb(210, 210, 210), 1f))
+                using (var p = RoundedRect(win, radius))
+                {
+                    g.FillPath(bg, p);
+                    g.DrawPath(pen, p);
+                }
+                using (var tb = new SolidBrush(Color.FromArgb(244, 244, 244)))
+                    g.FillRectangle(tb, win.X + 1, win.Y + 1, win.Width - 2, titleH);
+                Color[] dots = { Color.FromArgb(255, 95, 86), Color.FromArgb(255, 189, 46), Color.FromArgb(39, 201, 63) };
+                int dotSz = (int)Math.Round(10 * s);
+                int dotGap = (int)Math.Round(16 * s);
+                int dotY = win.Y + (titleH - dotSz) / 2;
+                for (int i = 0; i < 3; i++)
+                    using (var db = new SolidBrush(dots[i]))
+                        g.FillEllipse(db, win.X + (int)Math.Round(12 * s) + i * dotGap, dotY, dotSz, dotSz);
+                using (var tf = new Font("Segoe UI", 8.5f, FontStyle.Bold))
+                using (var tbr = new SolidBrush(Color.FromArgb(40, 40, 40)))
+                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    g.DrawString(title, tf, tbr, new RectangleF(win.X, win.Y + 1, win.Width, titleH), sf);
+                using (var bbr = new SolidBrush(Color.FromArgb(50, 50, 50)))
+                    g.DrawString(body, bf, bbr, new RectangleF(win.X + padX, win.Y + titleH + topPad, win.Width - padX * 2, textH + 4));
             }
-            using (var tb = new SolidBrush(Color.FromArgb(244, 244, 244)))
-                g.FillRectangle(tb, win.X + 1, win.Y + 1, win.Width - 2, 26);
-            Color[] dots = { Color.FromArgb(255, 95, 86), Color.FromArgb(255, 189, 46), Color.FromArgb(39, 201, 63) };
-            for (int i = 0; i < 3; i++)
-                using (var db = new SolidBrush(dots[i]))
-                    g.FillEllipse(db, win.X + 12 + i * 16, win.Y + 9, 10, 10);
-            using (var tf = new Font("Segoe UI", 8.5f, FontStyle.Bold))
-            using (var tbr = new SolidBrush(Color.FromArgb(40, 40, 40)))
-            using (var sf = new StringFormat { Alignment = StringAlignment.Center })
-                g.DrawString(title, tf, tbr, win.X + win.Width * 0.5f, win.Y + 6, sf);
-            using (var bf = new Font("Segoe UI", 8.5f))
-            using (var bbr = new SolidBrush(Color.FromArgb(50, 50, 50)))
-                g.DrawString(body, bf, bbr, win.X + 16, win.Y + 36);
         }
 
         private void OnPlaygroundMouseDown(object sender, MouseEventArgs e)
@@ -1742,11 +1800,12 @@ namespace CatCursorWin
                 return;
             }
 
-            if (_textWinPos.HasValue && new Rectangle(_textWinPos.Value.X + 8, _textWinPos.Value.Y + 6, 16, 16).Contains(e.Location))
+            int closeHit = (int)Math.Round(24 * _dpiScale);
+            if (_textWinPos.HasValue && new Rectangle(_textWinPos.Value.X + (int)(6 * _dpiScale), _textWinPos.Value.Y + (int)(4 * _dpiScale), closeHit, closeHit).Contains(e.Location))
             {
                 _textWinPos = null; _playgroundPanel.Invalidate(); return;
             }
-            if (_infoWinPos.HasValue && new Rectangle(_infoWinPos.Value.X + 8, _infoWinPos.Value.Y + 6, 16, 16).Contains(e.Location))
+            if (_infoWinPos.HasValue && new Rectangle(_infoWinPos.Value.X + (int)(6 * _dpiScale), _infoWinPos.Value.Y + (int)(4 * _dpiScale), closeHit, closeHit).Contains(e.Location))
             {
                 _infoWinPos = null; _playgroundPanel.Invalidate(); return;
             }
