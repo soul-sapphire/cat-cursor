@@ -4,7 +4,12 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.IO;
+using System.Net;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -1224,8 +1229,10 @@ namespace CatCursorWin
         private Panel _bodyHost;
 
         // Top Windows status bar controls
-        private Button _btnToggleActive, _btnSkin, _btnSound, _btnSizeS, _btnSizeM, _btnSizeL;
+        private Action _checkUpdatesAction;
+        private Button _btnToggleActive, _btnSkin, _btnSound, _btnUpdate, _btnSizeS, _btnSizeM, _btnSizeL;
         private Button _btnPtrDot, _btnPtrHidden, _btnPtrArrow;
+        private UpdateInfo _availableUpdate;
 
         // Playground state
         private Panel _playgroundPanel;
@@ -1305,11 +1312,12 @@ namespace CatCursorWin
         };
         private static readonly string[] CompassSymbols = new[] { "↖", "↑", "↗", "←", "•", "→", "↙", "↓", "↘" };
 
-        public CatStudioForm(CatEngineController ctrl, NotifyIcon trayIcon, Action exitAction)
+        public CatStudioForm(CatEngineController ctrl, NotifyIcon trayIcon, Action exitAction, Action checkUpdatesAction)
         {
             _ctrl = ctrl;
             _trayIcon = trayIcon;
             _exitAction = exitAction;
+            _checkUpdatesAction = checkUpdatesAction;
 
             Text = "Cat cursor";
             BackColor = Color.FromArgb(239, 239, 239);
@@ -1403,6 +1411,7 @@ namespace CatCursorWin
             _btnPtrArrow = MakeSmallBtn("Arrow", () => _ctrl.SetPointerMode(PointerMode.KeepArrow));
 
             var btnMinimizeTray = MakeSmallBtn("Run in Tray", () => HideToTray());
+            _btnUpdate = MakeSmallBtn("v" + CatVersion.Current, () => { if (_checkUpdatesAction != null) _checkUpdatesAction(); });
             var btnExit = MakeSmallBtn("Exit & Restore Cursor", () => _exitAction());
             btnExit.BackColor = Color.FromArgb(250, 225, 225);
             btnExit.ForeColor = Color.FromArgb(145, 24, 24);
@@ -1418,6 +1427,7 @@ namespace CatCursorWin
             bar.Controls.Add(_btnPtrArrow);
             bar.Controls.Add(_btnSkin);
             bar.Controls.Add(_btnSound);
+            bar.Controls.Add(_btnUpdate);
             bar.Controls.Add(btnMinimizeTray);
             bar.Controls.Add(btnExit);
 
@@ -1483,6 +1493,21 @@ namespace CatCursorWin
             _btnSkin.BackColor = _ctrl.Skin == CatSkin.Orange ? Color.FromArgb(248, 192, 128) : idle;
             _btnSound.Text = _ctrl.Muted ? "Sound: Off" : "Sound: On";
             _btnSound.BackColor = _ctrl.Muted ? Color.FromArgb(218, 218, 216) : gold;
+            if (_btnUpdate != null)
+            {
+                if (_availableUpdate != null)
+                {
+                    _btnUpdate.Text = "Update v" + _availableUpdate.Version + "!";
+                    _btnUpdate.BackColor = Color.FromArgb(196, 242, 200);
+                    _btnUpdate.ForeColor = Color.FromArgb(20, 92, 32);
+                }
+                else
+                {
+                    _btnUpdate.Text = "v" + CatVersion.Current;
+                    _btnUpdate.BackColor = idle;
+                    _btnUpdate.ForeColor = Color.FromArgb(23, 23, 23);
+                }
+            }
 
             _btnSizeS.BackColor = _ctrl.SizeMultiplier < 0.85f ? gold : idle;
             _btnSizeM.BackColor = (_ctrl.SizeMultiplier >= 0.85f && _ctrl.SizeMultiplier <= 1.15f) ? gold : idle;
@@ -2111,6 +2136,12 @@ namespace CatCursorWin
             return path;
         }
 
+        public void SetAvailableUpdate(UpdateInfo info)
+        {
+            _availableUpdate = info;
+            if (!IsDisposed && IsHandleCreated) RefreshControlBar();
+        }
+
         private void HideToTray()
         {
             Hide();
@@ -2141,15 +2172,200 @@ namespace CatCursorWin
         }
     }
 
+    internal sealed class UpdateInfo
+    {
+        public string Version;
+        public string Sha256;
+        public string DownloadUrl;
+        public string Notes;
+    }
+
+    internal static class CatUpdater
+    {
+        private const string VersionJsonUrl = "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/version.json";
+        private const string ReleasesApiUrl = "https://api.github.com/repos/soul-sapphire/cat-cursor/releases/latest";
+
+        public static void CleanupOldExecutable()
+        {
+            try
+            {
+                string oldPath = Application.ExecutablePath + ".old";
+                if (!File.Exists(oldPath)) return;
+                for (int i = 0; i < 12; i++)
+                {
+                    try { File.Delete(oldPath); return; }
+                    catch { Thread.Sleep(150); }
+                }
+            }
+            catch { }
+        }
+
+        private static string FetchString(string url)
+        {
+            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+            var req = (HttpWebRequest)WebRequest.Create(url);
+            req.Method = "GET";
+            req.Timeout = 7000;
+            req.ReadWriteTimeout = 7000;
+            req.UserAgent = "CatCursor-Updater/" + CatVersion.Current;
+            req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
+            using (var resp = (HttpWebResponse)req.GetResponse())
+            using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                return sr.ReadToEnd();
+        }
+
+        private static string ExtractJsonString(string json, string key)
+        {
+            var m = Regex.Match(json, "\"" + Regex.Escape(key) + "\"\\s*:\\s*\"([^\"]*)\"", RegexOptions.IgnoreCase);
+            return m.Success ? m.Groups[1].Value.Trim() : "";
+        }
+
+        private static bool IsNewerVersion(string remoteStr, string localStr)
+        {
+            Version rVer, lVer;
+            if (!Version.TryParse(NormalizeVer(remoteStr), out rVer)) return false;
+            if (!Version.TryParse(NormalizeVer(localStr), out lVer)) return false;
+            return rVer > lVer;
+        }
+
+        private static string NormalizeVer(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "0.0.0";
+            s = s.Trim();
+            if (s.StartsWith("v", StringComparison.OrdinalIgnoreCase)) s = s.Substring(1);
+            int dash = s.IndexOf('-');
+            if (dash > 0) s = s.Substring(0, dash);
+            return s;
+        }
+
+        public static UpdateInfo CheckSync(out string error)
+        {
+            error = null;
+            try
+            {
+                string json = FetchString(VersionJsonUrl + "?t=" + DateTime.UtcNow.Ticks);
+                string ver = ExtractJsonString(json, "version");
+                string url = ExtractJsonString(json, "downloadUrl");
+                string sha = ExtractJsonString(json, "sha256");
+                string notes = ExtractJsonString(json, "notes");
+                if (!string.IsNullOrEmpty(ver) && !string.IsNullOrEmpty(url))
+                {
+                    if (IsNewerVersion(ver, CatVersion.Current))
+                        return new UpdateInfo { Version = NormalizeVer(ver), DownloadUrl = url, Sha256 = sha, Notes = notes };
+                    return null;
+                }
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+            }
+
+            try
+            {
+                string relJson = FetchString(ReleasesApiUrl);
+                string tag = ExtractJsonString(relJson, "tag_name");
+                var exeMatch = Regex.Match(relJson, "\"browser_download_url\"\\s*:\\s*\"([^\"]*CatCursor\\.exe)\"", RegexOptions.IgnoreCase);
+                if (!string.IsNullOrEmpty(tag) && exeMatch.Success)
+                {
+                    error = null;
+                    if (IsNewerVersion(tag, CatVersion.Current))
+                        return new UpdateInfo { Version = NormalizeVer(tag), DownloadUrl = exeMatch.Groups[1].Value, Sha256 = "", Notes = "" };
+                    return null;
+                }
+            }
+            catch (Exception ex2)
+            {
+                if (string.IsNullOrEmpty(error)) error = ex2.Message;
+            }
+            return null;
+        }
+
+        public static bool DownloadAndStage(UpdateInfo info, out string stagedPath, out string error)
+        {
+            stagedPath = null;
+            error = null;
+            try
+            {
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+                string dir = Path.GetDirectoryName(Application.ExecutablePath);
+                stagedPath = Path.Combine(dir, "CatCursor.exe.new");
+                if (File.Exists(stagedPath)) File.Delete(stagedPath);
+
+                string dlUrl = info.DownloadUrl + (info.DownloadUrl.Contains("?") ? "&" : "?") + "t=" + DateTime.UtcNow.Ticks;
+                var req = (HttpWebRequest)WebRequest.Create(dlUrl);
+                req.Method = "GET";
+                req.Timeout = 20000;
+                req.ReadWriteTimeout = 20000;
+                req.UserAgent = "CatCursor-Updater/" + CatVersion.Current;
+
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                using (var stream = resp.GetResponseStream())
+                using (var fs = new FileStream(stagedPath, FileMode.Create, FileAccess.Write))
+                {
+                    byte[] buf = new byte[16384];
+                    int read;
+                    while ((read = stream.Read(buf, 0, buf.Length)) > 0)
+                        fs.Write(buf, 0, read);
+                }
+
+                var fi = new FileInfo(stagedPath);
+                if (fi.Length < 32768)
+                {
+                    error = "Downloaded update file is unexpectedly small.";
+                    try { File.Delete(stagedPath); } catch { }
+                    return false;
+                }
+
+                byte[] header = new byte[2];
+                using (var fs = new FileStream(stagedPath, FileMode.Open, FileAccess.Read))
+                    fs.Read(header, 0, 2);
+                if (header[0] != (byte)'M' || header[1] != (byte)'Z')
+                {
+                    error = "Downloaded file is not a valid Windows executable.";
+                    try { File.Delete(stagedPath); } catch { }
+                    return false;
+                }
+
+                if (!string.IsNullOrEmpty(info.Sha256))
+                {
+                    using (var sha = SHA256.Create())
+                    using (var fs = new FileStream(stagedPath, FileMode.Open, FileAccess.Read))
+                    {
+                        byte[] hash = sha.ComputeHash(fs);
+                        var sb = new StringBuilder(hash.Length * 2);
+                        for (int i = 0; i < hash.Length; i++) sb.Append(hash[i].ToString("x2"));
+                        if (!string.Equals(sb.ToString(), info.Sha256.Trim(), StringComparison.OrdinalIgnoreCase))
+                        {
+                            error = "Update integrity check (SHA-256) failed.";
+                            try { File.Delete(stagedPath); } catch { }
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                try { if (stagedPath != null && File.Exists(stagedPath)) File.Delete(stagedPath); } catch { }
+                return false;
+            }
+        }
+    }
+
     internal sealed class CatAppContext : ApplicationContext
     {
         private readonly CatEngineController _ctrl;
         private readonly CatOverlayForm _overlay;
         private readonly NotifyIcon _trayIcon;
         private readonly HotkeyWindow _hotkeyWindow;
+        private readonly bool _startedMinimized;
         private CatStudioForm _studioForm;
         private IntPtr _mouseHook = IntPtr.Zero;
         private NativeMethods.LowLevelMouseProc _hookDelegate;
+        private UpdateInfo _pendingUpdate;
+        private bool _updatingNow;
+        private ToolStripMenuItem _updateMenuItem;
 
         private const int HOTKEY_TOGGLE = 1;
         private const int HOTKEY_RESTORE_EXIT = 2;
@@ -2188,6 +2404,7 @@ namespace CatCursorWin
 
         public CatAppContext(bool startMinimized)
         {
+            _startedMinimized = startMinimized;
             _ctrl = new CatEngineController();
 
             _trayIcon = new NotifyIcon { Visible = true, Text = "Cat Cursor (Active)" };
@@ -2222,6 +2439,16 @@ namespace CatCursorWin
             {
                 ShowStudio();
             }
+
+            // Silent background check for newer versions on GitHub (3.5s after startup)
+            var startupCheck = new System.Windows.Forms.Timer { Interval = 3500 };
+            startupCheck.Tick += (s, e) =>
+            {
+                startupCheck.Stop();
+                startupCheck.Dispose();
+                BeginUpdateCheck(false);
+            };
+            startupCheck.Start();
         }
 
         private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
@@ -2281,6 +2508,10 @@ namespace CatCursorWin
             startupItem.Click += (s, e) => ToggleStartup();
             menu.Items.Add(startupItem);
 
+            _updateMenuItem = new ToolStripMenuItem("Check for Updates (v" + CatVersion.Current + ")");
+            _updateMenuItem.Click += (s, e) => BeginUpdateCheck(true);
+            menu.Items.Add(_updateMenuItem);
+
             menu.Opening += (s, e) =>
             {
                 toggleItem.Text = _ctrl.CursorActive ? "Pause Cat Cursor (Ctrl+Alt+C)" : "Resume Cat Cursor (Ctrl+Alt+C)";
@@ -2288,6 +2519,9 @@ namespace CatCursorWin
                 orangeItem.Checked = _ctrl.Skin == CatSkin.Orange;
                 muteItem.Checked = _ctrl.Muted;
                 startupItem.Checked = IsStartupEnabled();
+                _updateMenuItem.Text = _pendingUpdate != null
+                    ? ("Install Update v" + _pendingUpdate.Version + "...")
+                    : ("Check for Updates (v" + CatVersion.Current + ")");
                 _trayIcon.Text = _ctrl.CursorActive ? "Cat Cursor (Active)" : "Cat Cursor (Paused)";
             };
 
@@ -2325,10 +2559,119 @@ namespace CatCursorWin
         private void ShowStudio()
         {
             if (_studioForm == null || _studioForm.IsDisposed)
-                _studioForm = new CatStudioForm(_ctrl, _trayIcon, ExitApp);
+                _studioForm = new CatStudioForm(_ctrl, _trayIcon, ExitApp, () => BeginUpdateCheck(true));
+            if (_pendingUpdate != null) _studioForm.SetAvailableUpdate(_pendingUpdate);
             if (!_studioForm.Visible) _studioForm.Show();
             if (_studioForm.WindowState == FormWindowState.Minimized) _studioForm.WindowState = FormWindowState.Normal;
             _studioForm.Activate();
+        }
+
+        private void BeginUpdateCheck(bool userInitiated)
+        {
+            if (_updatingNow) return;
+            if (userInitiated && _pendingUpdate != null)
+            {
+                PromptAndInstallUpdate(_pendingUpdate);
+                return;
+            }
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                string err;
+                UpdateInfo info = CatUpdater.CheckSync(out err);
+                try
+                {
+                    _overlay.BeginInvoke((Action)(() =>
+                    {
+                        if (info != null)
+                        {
+                            _pendingUpdate = info;
+                            if (_studioForm != null && !_studioForm.IsDisposed) _studioForm.SetAvailableUpdate(info);
+                            _trayIcon.ShowBalloonTip(3500, "Cat Cursor Update Available",
+                                "Version v" + info.Version + " is available! Click the tray icon or Update button to install.", ToolTipIcon.Info);
+                            PromptAndInstallUpdate(info);
+                        }
+                        else if (userInitiated)
+                        {
+                            if (!string.IsNullOrEmpty(err))
+                            {
+                                MessageBox.Show("Could not check for updates right now.\n\nDetails: " + err +
+                                    "\n\nMake sure you are connected to the internet and the GitHub repository is public.",
+                                    "Cat Cursor Updater", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            }
+                            else
+                            {
+                                MessageBox.Show("You are already running the latest version (v" + CatVersion.Current + ").",
+                                    "Cat Cursor Updater", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            }
+                        }
+                    }));
+                }
+                catch { }
+            });
+        }
+
+        private void PromptAndInstallUpdate(UpdateInfo info)
+        {
+            if (_updatingNow) return;
+            string noteLine = string.IsNullOrEmpty(info.Notes) ? "" : ("\n\nWhat's new:\n" + info.Notes);
+            var res = MessageBox.Show(
+                "A new version of Cat Cursor (v" + info.Version + ") is available!\nCurrent version: v" + CatVersion.Current +
+                noteLine + "\n\nDownload and restart Cat Cursor now?",
+                "Cat Cursor Update", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (res != DialogResult.Yes) return;
+
+            _updatingNow = true;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                string staged, err;
+                if (!CatUpdater.DownloadAndStage(info, out staged, out err))
+                {
+                    _updatingNow = false;
+                    try
+                    {
+                        _overlay.BeginInvoke((Action)(() =>
+                        {
+                            MessageBox.Show("Update download failed:\n" + err, "Cat Cursor Updater", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }));
+                    }
+                    catch { }
+                    return;
+                }
+
+                try
+                {
+                    _overlay.BeginInvoke((Action)(() => SwapAndRestart(staged)));
+                }
+                catch { _updatingNow = false; }
+            });
+        }
+
+        private void SwapAndRestart(string stagedPath)
+        {
+            try
+            {
+                string exePath = Application.ExecutablePath;
+                string oldPath = exePath + ".old";
+                bool wasTrayOnly = (_studioForm == null || !_studioForm.Visible);
+
+                Cleanup();
+                if (_studioForm != null && !_studioForm.IsDisposed) _studioForm.ForceClose();
+                Program.ReleaseSingleInstanceMutex();
+
+                if (File.Exists(oldPath)) File.Delete(oldPath);
+                File.Move(exePath, oldPath);
+                File.Move(stagedPath, exePath);
+
+                string args = wasTrayOnly ? "--tray --wait-restart" : "--wait-restart";
+                Process.Start(exePath, args);
+                ExitThread();
+            }
+            catch (Exception ex)
+            {
+                _updatingNow = false;
+                MessageBox.Show("Could not replace executable (try moving CatCursor.exe to a writable folder like Desktop):\n" + ex.Message,
+                    "Cat Cursor Updater", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void OnHotkey(int id)
@@ -2381,11 +2724,26 @@ namespace CatCursorWin
 
     internal static class Program
     {
+        private static Mutex _singleInstanceMutex;
+
+        public static void ReleaseSingleInstanceMutex()
+        {
+            try
+            {
+                if (_singleInstanceMutex != null)
+                {
+                    try { _singleInstanceMutex.ReleaseMutex(); } catch { }
+                    _singleInstanceMutex.Close();
+                    _singleInstanceMutex = null;
+                }
+            }
+            catch { }
+        }
+
         private static void EnableDpiAwareness()
         {
             try
             {
-                // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4
                 if (!NativeMethods.SetProcessDpiAwarenessContext(new IntPtr(-4)))
                     NativeMethods.SetProcessDPIAware();
             }
@@ -2400,6 +2758,7 @@ namespace CatCursorWin
         {
             bool restoreOnly = false;
             bool startMinimized = false;
+            bool waitRestart = false;
             if (args != null)
             {
                 for (int i = 0; i < args.Length; i++)
@@ -2407,6 +2766,7 @@ namespace CatCursorWin
                     string a = (args[i] ?? "").ToLowerInvariant();
                     if (a == "--restore" || a == "-restore" || a == "/restore") restoreOnly = true;
                     if (a == "--tray" || a == "--minimized" || a == "-minimized") startMinimized = true;
+                    if (a == "--wait-restart") waitRestart = true;
                 }
             }
 
@@ -2416,33 +2776,42 @@ namespace CatCursorWin
                 return;
             }
 
+            CatUpdater.CleanupOldExecutable();
             EnableDpiAwareness();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            bool createdNew;
-            using (var mutex = new Mutex(true, "CatCursorWin_SingleInstance", out createdNew))
+            bool createdNew = false;
+            int attempts = waitRestart ? 35 : 1;
+            for (int i = 0; i < attempts; i++)
             {
-                if (!createdNew)
-                {
-                    MessageBox.Show("Cat Cursor is already running!\n\nLook for the black cat icon in your Windows System Tray, or press Ctrl+Alt+R to restore your default cursor and exit.",
-                        "Cat Cursor", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
+                _singleInstanceMutex = new Mutex(true, "CatCursorWin_SingleInstance", out createdNew);
+                if (createdNew) break;
+                _singleInstanceMutex.Close();
+                _singleInstanceMutex = null;
+                if (i + 1 < attempts) Thread.Sleep(150);
+            }
 
-                CatAppContext ctx = null;
-                try { NativeMethods.timeBeginPeriod(1); } catch { }
-                try
-                {
-                    ctx = new CatAppContext(startMinimized);
-                    Application.Run(ctx);
-                }
-                finally
-                {
-                    if (ctx != null) ctx.Cleanup();
-                    Win32CursorManager.RestoreSystemCursors();
-                    try { NativeMethods.timeEndPeriod(1); } catch { }
-                }
+            if (!createdNew)
+            {
+                MessageBox.Show("Cat Cursor is already running!\n\nLook for the black cat icon in your Windows System Tray, or press Ctrl+Alt+R to restore your default cursor and exit.",
+                    "Cat Cursor", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            CatAppContext ctx = null;
+            try { NativeMethods.timeBeginPeriod(1); } catch { }
+            try
+            {
+                ctx = new CatAppContext(startMinimized);
+                Application.Run(ctx);
+            }
+            finally
+            {
+                if (ctx != null) ctx.Cleanup();
+                Win32CursorManager.RestoreSystemCursors();
+                ReleaseSingleInstanceMutex();
+                try { NativeMethods.timeEndPeriod(1); } catch { }
             }
         }
     }

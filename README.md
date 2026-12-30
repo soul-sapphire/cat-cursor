@@ -21,8 +21,12 @@ Run [`CatCursor.exe`](CatCursor.exe) directly (built for .NET Framework 4.x — 
 - `Ctrl + Alt + C` — Pause / Resume cat cursor replacement
 - `Ctrl + Alt + M` — Trigger `Meow!`
 - `Ctrl + Alt + R` — Restore default Windows cursor and exit immediately
-- **System Tray / Top Bar**: Switch **Black / Orange** skin, **Size** (`S / M / L`), **Pointer** (`Dot / Hidden / Arrow`), **Sound** (`On / Off` mute & volume), **Start with Windows**, or **Exit & Restore Cursor**.
+- **System Tray / Top Bar**: Switch **Black / Orange** skin, **Size** (`S / M / L`), **Pointer** (`Dot / Hidden / Arrow`), **Sound** (`On / Off` mute & volume), **Start with Windows**, **Updates** (`v1.1.0` button / tray `Check for Updates`), or **Exit & Restore Cursor**.
 - **CLI flags**: `--tray` (start minimized in tray), `--restore` (restore default Windows cursors immediately).
+
+### Auto-Updates
+`CatCursor.exe` checks [`version.json`](version.json) (and GitHub Releases as a fallback) over HTTPS on startup and via the **`vX.Y.Z`** button / tray **Check for Updates...** menu. When a newer version is available, it verifies the downloaded PE header and SHA-256 digest before swapping `CatCursor.exe` and restarting automatically.
+- **Note for distributing updates:** Other PCs check GitHub without logging in, so the `soul-sapphire/cat-cursor` repository must be **Public** for remote PCs to download updates automatically.
 
 ## Building from Source
 
@@ -30,6 +34,10 @@ Run [`CatCursor.exe`](CatCursor.exe) directly (built for .NET Framework 4.x — 
 Requires Windows `.NET Framework 4.x` (`csc.exe`):
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\windows\build.ps1
+```
+To bump the version and regenerate `version.json` for a new update before pushing:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\windows\build.ps1 -Version "1.2.0" -Notes "Describe changes here"
 ```
 
 ### Web Studio (`web/`)

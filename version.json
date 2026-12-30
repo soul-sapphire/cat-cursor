@@ -1,0 +1,7 @@
+{
+    "version":  "1.1.0",
+    "sha256":  "bdc4ecc3ba74f02a20515ed7b2f05a2086399afd81de828d1b79b379f88931aa",
+    "downloadUrl":  "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/CatCursor.exe",
+    "releaseUrl":  "https://github.com/soul-sapphire/cat-cursor",
+    "notes":  "Add built-in GitHub auto-updater and release manifest"
+}
