@@ -12,14 +12,14 @@ using System.Text;
 [assembly: AssemblyDescription("Animated 3D-rigged desktop cat cursor by R.N. Hettiarachchi")]
 [assembly: AssemblyCompany("R.N. Hettiarachchi")]
 [assembly: AssemblyCopyright("Made by R.N. Hettiarachchi")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyFileVersion("1.3.1.0")]
 
 namespace CatCursorWin
 {
     public static class CatVersion
     {
-        public const string Current = "1.3.0";
+        public const string Current = "1.3.1";
         public const string AuthorDisplay = "R.N. Hettiarachchi";
     }
 

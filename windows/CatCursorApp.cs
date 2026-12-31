@@ -2108,6 +2108,7 @@ namespace CatCursorWin
         private Label _lblSizeVal;
         private Button _btnPtrDot, _btnPtrHidden, _btnPtrArrow;
         private UpdateInfo _availableUpdate;
+        private string _updateStateText;
         private readonly List<Button> _toyBtns = new List<Button>();
         private Point _boxPlaygroundPos = new Point(380, 220);
         private bool _draggingBox;
@@ -2422,7 +2423,7 @@ namespace CatCursorWin
             _btnPtrArrow = MakeSmallBtn("Arrow", () => _ctrl.SetPointerMode(PointerMode.KeepArrow));
 
             var btnMinimizeTray = MakeSmallBtn("Run in Tray", () => HideToTray());
-            _btnUpdate = MakeSmallBtn("v" + CatVersion.Current, () => { if (_checkUpdatesAction != null) _checkUpdatesAction(); });
+            _btnUpdate = MakeSmallBtn("Check Updates (v" + CatVersion.Current + ")", () => { if (_checkUpdatesAction != null) _checkUpdatesAction(); });
             var btnExit = MakeSmallBtn("Exit & Restore Cursor", () => _exitAction());
             btnExit.BackColor = Color.FromArgb(250, 225, 225);
             btnExit.ForeColor = Color.FromArgb(145, 24, 24);
@@ -2527,17 +2528,26 @@ namespace CatCursorWin
                 tb.BackColor = (tb.Tag is ToyMode && (ToyMode)tb.Tag == _ctrl.ActiveToy) ? gold : idle;
             if (_btnUpdate != null)
             {
-                if (_availableUpdate != null)
+                if (!string.IsNullOrEmpty(_updateStateText))
                 {
-                    _btnUpdate.Text = "Update v" + _availableUpdate.Version + "!";
+                    _btnUpdate.Text = _updateStateText;
+                    _btnUpdate.BackColor = Color.FromArgb(250, 232, 165);
+                    _btnUpdate.ForeColor = Color.FromArgb(60, 42, 8);
+                    _btnUpdate.Enabled = false;
+                }
+                else if (_availableUpdate != null)
+                {
+                    _btnUpdate.Text = "Download Update v" + _availableUpdate.Version + "!";
                     _btnUpdate.BackColor = Color.FromArgb(196, 242, 200);
                     _btnUpdate.ForeColor = Color.FromArgb(20, 92, 32);
+                    _btnUpdate.Enabled = true;
                 }
                 else
                 {
-                    _btnUpdate.Text = "v" + CatVersion.Current;
+                    _btnUpdate.Text = "Check Updates (v" + CatVersion.Current + ")";
                     _btnUpdate.BackColor = idle;
                     _btnUpdate.ForeColor = Color.FromArgb(23, 23, 23);
+                    _btnUpdate.Enabled = true;
                 }
             }
 
@@ -3746,6 +3756,12 @@ namespace CatCursorWin
             if (!IsDisposed && IsHandleCreated) RefreshControlBar();
         }
 
+        public void SetUpdateStatus(string status)
+        {
+            _updateStateText = status;
+            if (!IsDisposed && IsHandleCreated) RefreshControlBar();
+        }
+
         private void HideToTray()
         {
             Hide();
@@ -4274,9 +4290,12 @@ namespace CatCursorWin
             if (_updatingNow) return;
             if (userInitiated && _pendingUpdate != null)
             {
-                PromptAndInstallUpdate(_pendingUpdate);
+                DownloadAndInstallUpdate(_pendingUpdate, true);
                 return;
             }
+            if (userInitiated && _studioForm != null && !_studioForm.IsDisposed)
+                _studioForm.SetUpdateStatus("Checking...");
+
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 string err;
@@ -4285,13 +4304,18 @@ namespace CatCursorWin
                 {
                     _overlay.BeginInvoke((Action)(() =>
                     {
+                        if (_studioForm != null && !_studioForm.IsDisposed)
+                            _studioForm.SetUpdateStatus(null);
                         if (info != null)
                         {
                             _pendingUpdate = info;
                             if (_studioForm != null && !_studioForm.IsDisposed) _studioForm.SetAvailableUpdate(info);
                             _trayIcon.ShowBalloonTip(3500, "Cat Cursor Update Available",
-                                "Version v" + info.Version + " is available! Click the tray icon or Update button to install.", ToolTipIcon.Info);
-                            PromptAndInstallUpdate(info);
+                                "Version v" + info.Version + " is available!", ToolTipIcon.Info);
+                            if (userInitiated)
+                                DownloadAndInstallUpdate(info, true);
+                            else
+                                PromptAndInstallUpdate(info);
                         }
                         else if (userInitiated)
                         {
@@ -4322,8 +4346,16 @@ namespace CatCursorWin
                 noteLine + "\n\nDownload and restart Cat Cursor now?",
                 "Cat Cursor Update", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (res != DialogResult.Yes) return;
+            DownloadAndInstallUpdate(info, false);
+        }
 
+        private void DownloadAndInstallUpdate(UpdateInfo info, bool askBeforeRestart)
+        {
+            if (_updatingNow) return;
             _updatingNow = true;
+            if (_studioForm != null && !_studioForm.IsDisposed)
+                _studioForm.SetUpdateStatus("Downloading v" + info.Version + "...");
+
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 string staged, err;
@@ -4334,6 +4366,8 @@ namespace CatCursorWin
                     {
                         _overlay.BeginInvoke((Action)(() =>
                         {
+                            if (_studioForm != null && !_studioForm.IsDisposed)
+                                _studioForm.SetUpdateStatus(null);
                             MessageBox.Show("Update download failed:\n" + err, "Cat Cursor Updater", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }));
                     }
@@ -4343,7 +4377,25 @@ namespace CatCursorWin
 
                 try
                 {
-                    _overlay.BeginInvoke((Action)(() => SwapAndRestart(staged)));
+                    _overlay.BeginInvoke((Action)(() =>
+                    {
+                        if (_studioForm != null && !_studioForm.IsDisposed)
+                            _studioForm.SetUpdateStatus(null);
+                        if (askBeforeRestart)
+                        {
+                            string noteLine = string.IsNullOrEmpty(info.Notes) ? "" : ("\n\nWhat's new:\n" + info.Notes);
+                            var res = MessageBox.Show(
+                                "Cat Cursor v" + info.Version + " has finished downloading!" + noteLine +
+                                "\n\nRestart Cat Cursor now to apply the update?",
+                                "Update Downloaded", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                            if (res != DialogResult.Yes)
+                            {
+                                _updatingNow = false;
+                                return;
+                            }
+                        }
+                        SwapAndRestart(staged);
+                    }));
                 }
                 catch { _updatingNow = false; }
             });

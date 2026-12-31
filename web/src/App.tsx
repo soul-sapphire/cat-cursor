@@ -25,6 +25,20 @@ import { catAudio } from './audio/sfx';
 
 type ActiveTab = 'playground' | 'customize' | 'mechanism';
 type YarnPhase = 'none' | 'dragging' | 'chasing' | 'playing';
+const APP_VERSION = '1.3.1';
+const VERSION_JSON_URL = 'https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/version.json';
+
+function isNewerSemver(remote: string, local: string): boolean {
+  const pa = remote.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = local.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const a = pa[i] ?? 0;
+    const b = pb[i] ?? 0;
+    if (a > b) return true;
+    if (a < b) return false;
+  }
+  return false;
+}
 
 export function App() {
   const [tab, setTab] = useState<ActiveTab>('playground');
@@ -75,6 +89,47 @@ export function App() {
   const [volume, setVolume] = useState<number>(0.72);
   const [muted, setMuted] = useState<boolean>(false);
   const [volumeOpen, setVolumeOpen] = useState<boolean>(false);
+  const [updateBtnText, setUpdateBtnText] = useState<string>(`Check Updates (v${APP_VERSION})`);
+  const [checkingUpdate, setCheckingUpdate] = useState<boolean>(false);
+
+  const checkForUpdates = async () => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    setUpdateBtnText('Checking...');
+    try {
+      const resp = await fetch(`${VERSION_JSON_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const info = (await resp.json()) as { version?: string; downloadUrl?: string };
+      const remoteVer = (info.version ?? '').trim();
+      const dlUrl = (info.downloadUrl ?? '').trim();
+      if (remoteVer && dlUrl && isNewerSemver(remoteVer, APP_VERSION)) {
+        setUpdateBtnText(`Downloading v${remoteVer}...`);
+        const fileResp = await fetch(`${dlUrl}?t=${Date.now()}`, { cache: 'no-store' });
+        if (fileResp.ok) {
+          const blob = await fileResp.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'CatCursor.exe';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        } else {
+          window.open(dlUrl, '_blank', 'noopener,noreferrer');
+        }
+        setUpdateBtnText(`Downloaded v${remoteVer}!`);
+        catAudio.playTrill();
+      } else {
+        setUpdateBtnText(`Up to date (v${remoteVer || APP_VERSION})`);
+        catAudio.playPop();
+      }
+    } catch {
+      setUpdateBtnText('Update check failed');
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -949,6 +1004,9 @@ export function App() {
         </button>
         <button className="footer-pill" onClick={() => setMuted((m) => !m)}>
           {muted ? 'Sound: Off' : `Vol: ${Math.round(volume * 100)}%`}
+        </button>
+        <button className="footer-pill" onClick={checkForUpdates} disabled={checkingUpdate}>
+          {updateBtnText}
         </button>
         <span style={{ opacity: 0.78 }}>
           Toys: Yarn / Laser / Feather / Box • Gentle rub to purr • Drag files for stealth crouch
