@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ANIMATIONS, AnimationMeta, CatSkin, COMPASS_DIRECTIONS } from '../cat/types';
+import { ANIMATIONS, AnimationMeta, CatAppearance, COMPASS_DIRECTIONS, PLAY_ANIMATIONS } from '../cat/types';
 import { evaluateCatPose } from '../cat/rig';
 import { renderCat } from '../cat/renderer';
 
+const ALL_MECH_ANIMS = [...ANIMATIONS, ...PLAY_ANIMATIONS.filter((a) => a.id !== 'roll')];
+
 interface MechanismTabProps {
-  skin: CatSkin;
+  appearance: CatAppearance;
 }
 
-export const MechanismTab: React.FC<MechanismTabProps> = ({ skin }) => {
+export const MechanismTab: React.FC<MechanismTabProps> = ({ appearance }) => {
   const [selectedAnim, setSelectedAnim] = useState<AnimationMeta>(ANIMATIONS[1]); // Walk default
   const [dirId, setDirId] = useState<string>('sw');
   const [frameIndex, setFrameIndex] = useState<number>(0);
@@ -82,7 +84,7 @@ export const MechanismTab: React.FC<MechanismTabProps> = ({ skin }) => {
     const t = frameIndex / selectedAnim.frameCount;
     const pose = evaluateCatPose(selectedAnim.id, t);
     renderCat(ctx, {
-      skin,
+      appearance,
       pose,
       angleRad: activeDir.angleRad,
       cx,
@@ -91,7 +93,7 @@ export const MechanismTab: React.FC<MechanismTabProps> = ({ skin }) => {
       showBones,
       showShadow: true,
     });
-  }, [skin, selectedAnim, frameIndex, activeDir, dirId, showBones]);
+  }, [appearance, selectedAnim, frameIndex, activeDir, dirId, showBones]);
 
   const selectAnimation = (anim: AnimationMeta) => {
     setSelectedAnim(anim);
@@ -124,12 +126,12 @@ export const MechanismTab: React.FC<MechanismTabProps> = ({ skin }) => {
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'center',
-          gap: '8px',
-          maxWidth: 660,
-          marginBottom: 20,
+          gap: '7px',
+          maxWidth: 740,
+          marginBottom: 16,
         }}
       >
-        {ANIMATIONS.map((anim) => {
+        {ALL_MECH_ANIMS.map((anim) => {
           const active = anim.id === selectedAnim.id;
           return (
             <button

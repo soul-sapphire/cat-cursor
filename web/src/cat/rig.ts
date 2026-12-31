@@ -21,7 +21,7 @@ function smoothstep(t: number): number {
   return c * c * (3 - 2 * c);
 }
 
-function lerp3(a: Vec3, b: Vec3, t: number): Vec3 {
+export function lerp3(a: Vec3, b: Vec3, t: number): Vec3 {
   return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t) };
 }
 
@@ -416,45 +416,50 @@ export function evaluateCatPose(animId: AnimationId, tRaw: number): CatPose {
     case 'run': {
       const ph = t * Math.PI * 2;
       const bound = Math.sin(ph);
-      const liftAll = Math.max(0, -Math.cos(ph)) * 0.22;
-      p.pelvis.y += liftAll + bound * 0.08;
-      p.midSpine.y += liftAll + 0.04;
-      p.chest.y += liftAll - bound * 0.06;
-      p.neck.y += liftAll - bound * 0.04;
-      shiftHead(p, 0.12, liftAll - bound * 0.03, 0);
-      p.earLTip.x -= 0.06; p.earLTip.y -= 0.04;
-      p.earRTip.x -= 0.06; p.earRTip.y -= 0.04;
-      p.bodyPitch = -bound * 0.16;
+      const airHang = Math.max(0, -Math.cos(ph));
+      const liftAll = airHang * 0.34 + Math.max(0, bound) * 0.05;
+      p.pelvis.y += liftAll + bound * 0.11;
+      p.midSpine.y += liftAll + 0.07;
+      p.chest.y += liftAll - bound * 0.09;
+      p.neck.y += liftAll - bound * 0.07;
+      shiftHead(p, 0.14, liftAll - bound * 0.04 + airHang * 0.04, 0);
+      p.headRoll = Math.sin(ph) * 0.08;
+      p.headPitch = 0.06 * bound + 0.05;
+      p.earLTip.y += Math.sin(ph + 0.4) * 0.07 - 0.02;
+      p.earRTip.y += Math.sin(ph - 0.2) * 0.07 - 0.02;
+      p.earLTip.x -= 0.05;
+      p.earRTip.x -= 0.05;
+      p.bodyPitch = -bound * 0.22;
 
-      const frontStride = Math.sin(ph + 0.4) * 0.35;
-      const frontLift = Math.max(0, Math.cos(ph + 0.4)) * 0.22 + liftAll;
-      const frontStrideR = Math.sin(ph + 0.7) * 0.35;
-      const frontLiftR = Math.max(0, Math.cos(ph + 0.7)) * 0.22 + liftAll;
-      const backStride = Math.sin(ph + Math.PI) * 0.35;
-      const backLift = Math.max(0, Math.cos(ph + Math.PI)) * 0.22 + liftAll;
-      const backStrideR = Math.sin(ph + Math.PI + 0.3) * 0.35;
-      const backLiftR = Math.max(0, Math.cos(ph + Math.PI + 0.3)) * 0.22 + liftAll;
+      const frontStride = Math.sin(ph + 0.35) * 0.42;
+      const frontLift = Math.max(0, Math.cos(ph + 0.35)) * 0.28 + liftAll;
+      const frontStrideR = Math.sin(ph + 0.65) * 0.42;
+      const frontLiftR = Math.max(0, Math.cos(ph + 0.65)) * 0.28 + liftAll;
+      const backStride = Math.sin(ph + Math.PI) * 0.42;
+      const backLift = Math.max(0, Math.cos(ph + Math.PI)) * 0.28 + liftAll;
+      const backStrideR = Math.sin(ph + Math.PI + 0.3) * 0.42;
+      const backLiftR = Math.max(0, Math.cos(ph + Math.PI + 0.3)) * 0.28 + liftAll;
 
-      p.flPaw = v3(0.38 + frontStride, 0.14 + frontLift, -0.18);
-      p.flElbow = v3(0.32 + frontStride * 0.5, 0.36 + frontLift * 0.7, -0.18);
-      p.frPaw = v3(0.42 + frontStrideR, 0.14 + frontLiftR, 0.18);
-      p.frElbow = v3(0.34 + frontStrideR * 0.5, 0.36 + frontLiftR * 0.7, 0.18);
+      p.flPaw = v3(0.40 + frontStride, 0.14 + frontLift, -0.19);
+      p.flElbow = v3(0.32 + frontStride * 0.5, 0.38 + frontLift * 0.7, -0.19);
+      p.frPaw = v3(0.44 + frontStrideR, 0.14 + frontLiftR, 0.19);
+      p.frElbow = v3(0.34 + frontStrideR * 0.5, 0.38 + frontLiftR * 0.7, 0.19);
 
-      p.blPaw = v3(-0.34 + backStride, 0.14 + backLift, -0.20);
-      p.blHock = v3(-0.40 + backStride * 0.65, 0.25 + backLift * 0.75, -0.20);
-      p.blKnee = v3(-0.34 + backStride * 0.35, 0.37 + backLift * 0.7, -0.20);
-      p.brPaw = v3(-0.30 + backStrideR, 0.14 + backLiftR, 0.20);
-      p.brHock = v3(-0.36 + backStrideR * 0.65, 0.25 + backLiftR * 0.75, 0.20);
-      p.brKnee = v3(-0.32 + backStrideR * 0.35, 0.37 + backLiftR * 0.7, 0.20);
+      p.blPaw = v3(-0.36 + backStride, 0.14 + backLift, -0.21);
+      p.blHock = v3(-0.42 + backStride * 0.65, 0.26 + backLift * 0.75, -0.21);
+      p.blKnee = v3(-0.35 + backStride * 0.35, 0.38 + backLift * 0.7, -0.21);
+      p.brPaw = v3(-0.32 + backStrideR, 0.14 + backLiftR, 0.21);
+      p.brHock = v3(-0.38 + backStrideR * 0.65, 0.26 + backLiftR * 0.75, 0.21);
+      p.brKnee = v3(-0.33 + backStrideR * 0.35, 0.38 + backLiftR * 0.7, 0.21);
 
       p.tail = [
-        v3(-0.54, 0.62 + liftAll, 0),
-        v3(-0.76, 0.70 + liftAll, 0),
-        v3(-0.98, 0.80 + liftAll, Math.sin(ph) * 0.06),
-        v3(-1.16, 0.92 + liftAll, Math.sin(ph + 0.5) * 0.10),
-        v3(-1.32, 1.04 + liftAll, Math.sin(ph + 1.0) * 0.13),
-        v3(-1.45, 1.16 + liftAll, Math.sin(ph + 1.5) * 0.16),
-        v3(-1.55, 1.26 + liftAll, Math.sin(ph + 2.0) * 0.18),
+        v3(-0.54, 0.66 + liftAll, 0),
+        v3(-0.74, 0.80 + liftAll + bound * 0.05, Math.sin(ph) * 0.06),
+        v3(-0.92, 0.98 + liftAll + bound * 0.08, Math.sin(ph + 0.4) * 0.13),
+        v3(-1.06, 1.18 + liftAll + bound * 0.10, Math.sin(ph + 0.9) * 0.18),
+        v3(-1.14, 1.36 + liftAll + bound * 0.10, Math.sin(ph + 1.4) * 0.22),
+        v3(-1.16, 1.52 + liftAll + bound * 0.08, Math.sin(ph + 1.9) * 0.24),
+        v3(-1.12, 1.66 + liftAll + bound * 0.06, Math.sin(ph + 2.4) * 0.24),
       ];
       break;
     }
@@ -525,29 +530,42 @@ export function evaluateCatPose(animId: AnimationId, tRaw: number): CatPose {
         const k = smoothstep(t / 0.18);
         lift = k;
         strike = k * 0.45;
-      } else if (t < 0.42) {
-        const k = smoothstep((t - 0.18) / 0.24);
-        lift = lerp(1, 0.25, k);
+      } else if (t < 0.44) {
+        const k = smoothstep((t - 0.18) / 0.26);
+        lift = lerp(1, 0.28, k);
         strike = lerp(0.45, 1, k);
       } else {
-        const k = smoothstep((t - 0.42) / 0.58);
-        lift = lerp(0.25, 0, k);
+        const k = smoothstep((t - 0.44) / 0.56);
+        lift = lerp(0.28, 0, k);
         strike = lerp(1, 0, k);
       }
+      const hop = Math.sin(clamp(t / 0.62) * Math.PI) * 0.16;
       p.pelvis.x -= 0.06 * strike;
-      p.chest.y += 0.16 * lift + 0.04 * strike;
-      p.neck.y += 0.18 * lift + 0.05 * strike;
-      shiftHead(p, 0.05 * strike, 0.18 * lift + 0.05 * strike, 0);
+      p.pelvis.y += hop * 0.65;
+      p.midSpine.y += hop * 0.85;
+      p.chest.y += hop + 0.16 * lift + 0.04 * strike;
+      p.neck.y += hop + 0.18 * lift + 0.05 * strike;
+      shiftHead(p, 0.05 * strike, hop + 0.18 * lift + 0.05 * strike, 0);
       p.bodyPitch = 0.20 * strike + 0.10 * lift;
       p.headYaw = side * (0.18 * strike + 0.10 * lift);
+      p.blHip.y += hop * 0.6; p.brHip.y += hop * 0.6;
+      p.blKnee.y += hop * 0.55; p.brKnee.y += hop * 0.55;
+      p.blHock.y += hop * 0.45; p.brHock.y += hop * 0.45;
+      p.blPaw.y += hop * 0.35; p.brPaw.y += hop * 0.35;
+      p.tail.forEach((pt, idx) => { pt.y += hop * (0.6 + 0.05 * idx); });
 
-      const pawY = Math.max(0.11, 0.14 + 0.62 * lift - 0.04 * strike);
-      const pawX = 0.36 + 0.58 * strike + 0.18 * lift;
+      const pawY = Math.max(0.11, 0.14 + hop + 0.64 * lift - 0.04 * strike);
+      const pawX = 0.36 + 0.60 * strike + 0.18 * lift;
       const pawZ = side * (0.20 + 0.24 * strike + 0.16 * lift);
       const raisedPaw = v3(pawX, pawY, pawZ);
       const raisedElbow = v3(lerp(0.32, pawX, 0.52), lerp(0.36, Math.max(0.18, pawY), 0.50), side * (0.19 + 0.14 * strike));
-      if (isLeft) { p.flPaw = raisedPaw; p.flElbow = raisedElbow; }
-      else { p.frPaw = raisedPaw; p.frElbow = raisedElbow; }
+      if (isLeft) {
+        p.flPaw = raisedPaw; p.flElbow = raisedElbow;
+        p.frPaw.y += hop * 0.7; p.frElbow.y += hop * 0.7;
+      } else {
+        p.frPaw = raisedPaw; p.frElbow = raisedElbow;
+        p.flPaw.y += hop * 0.7; p.flElbow.y += hop * 0.7;
+      }
       p.strikeSide = isLeft ? 1 : 2;
       p.strikePawScale = 1 + 0.44 * Math.max(strike, lift * 0.7);
       if (strike > 0.35 || lift > 0.45) p.swipeHint = isLeft ? 'left' : 'right';
@@ -555,30 +573,38 @@ export function evaluateCatPose(animId: AnimationId, tRaw: number): CatPose {
     }
 
     case 'bothPaws': {
-      const jump = Math.sin(clamp(t / 0.62) * Math.PI);
-      const slam = t < 0.28 ? smoothstep(t / 0.28) * 0.4 : (t < 0.58 ? lerp(0.4, 1, smoothstep((t - 0.28) / 0.30)) : lerp(1, 0, smoothstep((t - 0.58) / 0.42)));
-      const liftY = jump * 0.52;
-      p.pelvis.y += liftY * 0.55;
-      p.midSpine.y += liftY * 0.78;
-      p.chest.y += liftY * 1.02;
-      p.neck.y += liftY * 1.08;
-      shiftHead(p, 0.06 * slam, liftY * 1.10, 0);
-      p.bodyPitch = 0.28 * jump + 0.14 * slam;
+      const crouch = t < 0.14 ? smoothstep(t / 0.14) : (t < 0.24 ? lerp(1, 0, (t - 0.14) / 0.10) : 0);
+      const jump = t >= 0.14 ? Math.sin(clamp((t - 0.14) / 0.64) * Math.PI) : 0;
+      const slam = t < 0.26 ? smoothstep(t / 0.26) * 0.35 : (t < 0.56 ? lerp(0.35, 1, smoothstep((t - 0.26) / 0.30)) : lerp(1, 0, smoothstep((t - 0.56) / 0.44)));
+      const liftY = jump * 0.46 - crouch * 0.09;
+      p.pelvis.y += liftY * 0.72;
+      p.midSpine.y += liftY * 0.90;
+      p.chest.y += liftY * 1.08;
+      p.neck.y += liftY * 1.12;
+      shiftHead(p, 0.05 * slam, liftY * 1.14, 0);
+      p.earLTip.y += jump * 0.07;
+      p.earRTip.y += jump * 0.07;
+      p.bodyPitch = 0.22 * jump + 0.10 * slam - 0.08 * crouch;
 
-      p.flShoulder.y += liftY * 0.9;
-      p.frShoulder.y += liftY * 0.9;
-      const reachX = 0.42 + 0.48 * slam;
-      const reachY = Math.max(0.12, 0.24 + liftY * 1.15 - 0.24 * Math.max(0, slam - 0.5));
-      const spreadZ = 0.28 + 0.38 * jump;
-      p.flElbow = v3(lerp(0.32, reachX, 0.5), 0.44 + liftY * 0.8, -spreadZ * 0.65);
+      p.flShoulder.y += liftY * 0.95;
+      p.frShoulder.y += liftY * 0.95;
+      const reachX = 0.40 + 0.42 * slam;
+      const reachY = Math.max(0.12, 0.22 + liftY * 1.18 + 0.14 * jump - 0.20 * Math.max(0, slam - 0.55));
+      const spreadZ = 0.24 + 0.34 * jump;
+      p.flElbow = v3(lerp(0.32, reachX, 0.5), 0.42 + liftY * 0.85, -spreadZ * 0.65);
       p.flPaw = v3(reachX, reachY, -spreadZ);
-      p.frElbow = v3(lerp(0.32, reachX, 0.5), 0.44 + liftY * 0.8, spreadZ * 0.65);
+      p.frElbow = v3(lerp(0.32, reachX, 0.5), 0.42 + liftY * 0.85, spreadZ * 0.65);
       p.frPaw = v3(reachX, reachY, spreadZ);
 
-      p.blHip.y += liftY * 0.55; p.brHip.y += liftY * 0.55;
-      p.blKnee.y += liftY * 0.50; p.brKnee.y += liftY * 0.50;
-      p.blHock.y += liftY * 0.45; p.brHock.y += liftY * 0.45;
-      p.blPaw.y += liftY * 0.42; p.brPaw.y += liftY * 0.42;
+      p.blHip.y += liftY * 0.72; p.brHip.y += liftY * 0.72;
+      p.blKnee.y += liftY * 0.68; p.brKnee.y += liftY * 0.68;
+      p.blHock.y += liftY * 0.62; p.brHock.y += liftY * 0.62;
+      p.blPaw.y += Math.max(-0.02, liftY * 0.58); p.brPaw.y += Math.max(-0.02, liftY * 0.58);
+      p.tail.forEach((pt, idx) => {
+        pt.y += liftY * (0.7 + 0.04 * idx);
+        pt.z += Math.sin(t * Math.PI * 3 + idx * 0.4) * 0.06 * jump;
+      });
+      p.eyeMode = jump > 0.35 ? 'happy' : 'open';
       p.strikeSide = 3;
       p.strikePawScale = 1 + 0.38 * Math.max(jump, slam);
       if (jump > 0.28 || slam > 0.45) p.swipeHint = 'both';
@@ -762,6 +788,77 @@ export function evaluateCatPose(animId: AnimationId, tRaw: number): CatPose {
       p.tail.forEach((pt, idx) => {
         pt.z += Math.sin(t * Math.PI * 8 + idx * 0.4) * 0.10 * (idx / 6);
       });
+      break;
+    }
+
+    case 'bunnyKick': {
+      const bellyUp = makeBasePose();
+      bellyUp.pelvis = v3(-0.30, 0.25, 0);
+      bellyUp.midSpine = v3(0, 0.24, 0);
+      bellyUp.chest = v3(0.26, 0.28, 0);
+      bellyUp.neck = v3(0.38, 0.34, 0);
+      bellyUp.head = v3(0.48, 0.44, 0);
+      bellyUp.browMid = v3(0.64, 0.34, 0);
+      bellyUp.earLBase = v3(0.54, 0.36, -0.20);
+      bellyUp.earLTip = v3(0.76, 0.22, -0.26);
+      bellyUp.earRBase = v3(0.54, 0.36, 0.20);
+      bellyUp.earRTip = v3(0.76, 0.22, 0.26);
+      bellyUp.flShoulder = v3(0.26, 0.38, -0.17); bellyUp.flElbow = v3(0.34, 0.56, -0.16); bellyUp.flPaw = v3(0.48, 0.72, -0.12);
+      bellyUp.frShoulder = v3(0.26, 0.38, 0.17); bellyUp.frElbow = v3(0.34, 0.56, 0.16); bellyUp.frPaw = v3(0.48, 0.72, 0.12);
+      bellyUp.blHip = v3(-0.30, 0.36, -0.18); bellyUp.blKnee = v3(-0.18, 0.56, -0.19); bellyUp.blHock = v3(-0.08, 0.68, -0.18); bellyUp.blPaw = v3(0.06, 0.78, -0.16);
+      bellyUp.brHip = v3(-0.30, 0.36, 0.18); bellyUp.brKnee = v3(-0.18, 0.56, 0.19); bellyUp.brHock = v3(-0.08, 0.68, 0.18); bellyUp.brPaw = v3(0.06, 0.78, 0.16);
+      bellyUp.tail = [
+        v3(-0.52, 0.22, 0), v3(-0.72, 0.20, 0.08), v3(-0.90, 0.22, 0.14),
+        v3(-1.06, 0.26, 0.10), v3(-1.20, 0.30, 0.02), v3(-1.30, 0.34, -0.06), v3(-1.38, 0.36, -0.12),
+      ];
+      bellyUp.eyeMode = 'happy';
+
+      const blend = t < 0.16 ? smoothstep(t / 0.16) : (t > 0.84 ? smoothstep((1 - t) / 0.16) : 1);
+      p = lerpPose(makeBasePose(), bellyUp, blend);
+      const kickCycle = Math.sin(t * Math.PI * 10);
+      const kickCycle2 = Math.cos(t * Math.PI * 10);
+      p.blPaw.x += kickCycle * 0.20 * blend; p.blPaw.y += kickCycle2 * 0.12 * blend;
+      p.brPaw.x -= kickCycle * 0.20 * blend; p.brPaw.y -= kickCycle2 * 0.12 * blend;
+      p.blHock.x += kickCycle * 0.10 * blend; p.brHock.x -= kickCycle * 0.10 * blend;
+      p.bodyRoll = Math.sin(t * Math.PI * 6) * 0.14 * blend;
+      p.purrProgress = t;
+      p.eyeMode = 'happy';
+      break;
+    }
+
+    case 'zoomies': {
+      const ph = t * Math.PI * 4;
+      p.yawOffset = t * Math.PI * 4;
+      const hop = Math.abs(Math.sin(ph)) * 0.26;
+      p.pelvis.y += hop; p.midSpine.y += hop + 0.04; p.chest.y += hop; p.neck.y += hop;
+      shiftHead(p, 0.10, hop + 0.04, 0);
+      p.headRoll = Math.sin(ph) * 0.12;
+      const str = Math.sin(ph * 1.5) * 0.38;
+      p.flPaw = v3(0.42 + str, 0.18 + hop * 1.2, -0.22);
+      p.frPaw = v3(0.42 - str, 0.18 + hop * 1.2, 0.22);
+      p.blPaw = v3(-0.34 - str, 0.16 + hop * 1.1, -0.22);
+      p.brPaw = v3(-0.34 + str, 0.16 + hop * 1.1, 0.22);
+      p.tail.forEach((pt, idx) => {
+        pt.y += hop + 0.10 * (idx / 6);
+        pt.z += Math.cos(ph + idx * 0.5) * 0.18 * (idx / 6);
+      });
+      p.eyeMode = 'happy';
+      p.swipeHint = (t % 0.25) < 0.12 ? 'both' : 'none';
+      break;
+    }
+
+    case 'biscuitKnead': {
+      p = makeSitPose(t, 'happy');
+      const cyc = Math.sin(t * Math.PI * 6);
+      const pushL = Math.max(0, cyc);
+      const pushR = Math.max(0, -cyc);
+      p.flElbow = v3(0.24 + pushL * 0.08, 0.40 + pushL * 0.06, -0.15);
+      p.flPaw = v3(0.32 + pushL * 0.12, 0.14 + (1 - pushL) * 0.14, -0.14);
+      p.frElbow = v3(0.24 + pushR * 0.08, 0.40 + pushR * 0.06, 0.15);
+      p.frPaw = v3(0.32 + pushR * 0.12, 0.14 + (1 - pushR) * 0.14, 0.14);
+      p.headRoll = cyc * 0.07;
+      p.headPitch = -0.06;
+      p.purrProgress = t;
       break;
     }
   }

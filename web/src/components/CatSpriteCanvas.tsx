@@ -1,11 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { AnimationId, CatSkin } from '../cat/types';
+import { AnimationId, CatAppearance, CatSkin } from '../cat/types';
 import { evaluateCatPose } from '../cat/rig';
 import { renderCat } from '../cat/renderer';
 
 interface CatSpriteCanvasProps {
   animId: AnimationId;
-  skin: CatSkin;
+  skin?: CatSkin;
+  appearance?: CatAppearance;
   angleRad: number;
   width: number;
   height: number;
@@ -20,7 +21,8 @@ interface CatSpriteCanvasProps {
 
 export const CatSpriteCanvas: React.FC<CatSpriteCanvasProps> = ({
   animId,
-  skin,
+  skin = 'black',
+  appearance,
   angleRad,
   width,
   height,
@@ -59,6 +61,7 @@ export const CatSpriteCanvas: React.FC<CatSpriteCanvasProps> = ({
       const pose = evaluateCatPose(animId, t);
       renderCat(ctx, {
         skin,
+        appearance,
         pose,
         angleRad,
         cx: width * 0.5,
@@ -84,7 +87,7 @@ export const CatSpriteCanvas: React.FC<CatSpriteCanvasProps> = ({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [animId, skin, angleRad, width, height, scale, progress, animate, showBones, showShadow, showGoldPad, cyOffset]);
+  }, [animId, skin, appearance, angleRad, width, height, scale, progress, animate, showBones, showShadow, showGoldPad, cyOffset]);
 
   return (
     <canvas

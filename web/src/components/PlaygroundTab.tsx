@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ANIMATION_MAP, AnimationId, CatSkin, DockActionId } from '../cat/types';
+import { ANIMATION_MAP, AnimationId, BREED_LIST, CatAppearance, CatSkin, DockActionId, createBreedAppearance } from '../cat/types';
 import { CatSpriteCanvas } from './CatSpriteCanvas';
 import { catAudio } from '../audio/sfx';
 
@@ -38,12 +38,13 @@ interface ContextMenuState {
 
 interface PlaygroundTabProps {
   skin: CatSkin;
+  appearance: CatAppearance;
   activeDockAction: DockActionId;
   volume: number;
   volumeOpen: boolean;
   onVolumeChange: (v: number) => void;
   onToggleVolumePanel: () => void;
-  onToggleSkin: () => void;
+  onCycleBreed: () => void;
   onDockTrigger: (action: DockActionId) => void;
   yarnPos: { x: number; y: number };
   yarnAngle: number;
@@ -89,12 +90,13 @@ const DOCK_ITEMS: { id: DockActionId; label: string; anim: AnimationId; angle: n
 
 export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
   skin,
+  appearance,
   activeDockAction,
   volume,
   volumeOpen,
   onVolumeChange,
   onToggleVolumePanel,
-  onToggleSkin,
+  onCycleBreed,
   onDockTrigger,
   yarnPos,
   yarnAngle,
@@ -993,8 +995,10 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
       >
         {DOCK_ITEMS.map((item) => {
           const isSkinTile = item.id === 'skin';
-          const itemSkin: CatSkin = isSkinTile ? (skin === 'black' ? 'orange' : 'black') : skin;
-          const label = isSkinTile ? (skin === 'black' ? 'Orange cat' : 'Black cat') : item.label;
+          const curIdx = BREED_LIST.findIndex((b) => b.id === appearance.breed);
+          const nextBreed = BREED_LIST[(curIdx + 1) % BREED_LIST.length];
+          const itemAppearance = isSkinTile ? createBreedAppearance(nextBreed.id) : appearance;
+          const label = isSkinTile ? nextBreed.label : item.label;
           const isActive = activeDockAction === item.id || (item.id === 'volume' && volumeOpen);
 
           return (
@@ -1002,7 +1006,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
               key={item.id}
               onClick={() => {
                 if (item.id === 'skin') {
-                  onToggleSkin();
+                  onCycleBreed();
                 } else if (item.id === 'volume') {
                   onToggleVolumePanel();
                 } else {
@@ -1023,7 +1027,8 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
               <div style={{ position: 'relative', width: 72, height: 54, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <CatSpriteCanvas
                   animId={item.anim}
-                  skin={itemSkin}
+                  skin={skin}
+                  appearance={itemAppearance}
                   angleRad={item.angle}
                   width={72}
                   height={54}

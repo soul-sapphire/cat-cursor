@@ -5,28 +5,369 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Media;
 using System.Reflection;
+using System.Text;
 
 [assembly: AssemblyTitle("Cat Cursor")]
 [assembly: AssemblyProduct("Cat Cursor")]
-[assembly: AssemblyDescription("Animated 3D-rigged desktop cat cursor made by R.N. Hettiarachchi (@soul-sapphire)")]
-[assembly: AssemblyCompany("R.N. Hettiarachchi (@soul-sapphire)")]
-[assembly: AssemblyCopyright("Made by R.N. Hettiarachchi (@soul-sapphire) - https://github.com/soul-sapphire/cat-cursor")]
-[assembly: AssemblyVersion("1.1.2.0")]
-[assembly: AssemblyFileVersion("1.1.2.0")]
+[assembly: AssemblyDescription("Animated 3D-rigged desktop cat cursor by R.N. Hettiarachchi")]
+[assembly: AssemblyCompany("R.N. Hettiarachchi")]
+[assembly: AssemblyCopyright("Made by R.N. Hettiarachchi")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace CatCursorWin
 {
     public static class CatVersion
     {
-        public const string Current = "1.1.2";
-        public const string AuthorDisplay = "R.N. Hettiarachchi (@soul-sapphire)";
-        public const string AuthorProfileUrl = "https://github.com/soul-sapphire";
-        public const string RepoUrl = "https://github.com/soul-sapphire/cat-cursor";
+        public const string Current = "1.2.0";
+        public const string AuthorDisplay = "R.N. Hettiarachchi";
     }
+
     public enum CatSkin
     {
-        Black,
-        Orange
+        Black = 0,
+        Orange = 1
+    }
+
+    public enum CatBreed
+    {
+        BombayBlack = 0,
+        OrangeTabby = 1,
+        Tuxedo = 2,
+        Siamese = 3,
+        Calico = 4,
+        RussianBlue = 5,
+        Bengal = 6,
+        ScottishFold = 7,
+        Ragdoll = 8,
+        WhitePersian = 9,
+        MaineCoon = 10,
+        Sphynx = 11
+    }
+
+    public enum CoatPattern
+    {
+        Solid = 0,
+        Tabby = 1,
+        Tuxedo = 2,
+        SiamesePoint = 3,
+        Calico = 4,
+        BengalSpots = 5,
+        SphynxSkin = 6
+    }
+
+    public enum EarStyle
+    {
+        Classic = 0,
+        Folded = 1,
+        Tufted = 2,
+        LargeFlared = 3
+    }
+
+    public enum SockStyle
+    {
+        None = 0,
+        FrontPaws = 1,
+        BackPaws = 2,
+        AllFour = 3,
+        StripedKnee = 4
+    }
+
+    public enum DressStyle
+    {
+        None = 0,
+        MaidDress = 1,
+        CozySweater = 2,
+        PrincessTutu = 3,
+        SailorSuit = 4,
+        WizardCape = 5
+    }
+
+    public enum CollarStyle
+    {
+        None = 0,
+        Classic = 1,
+        Studded = 2,
+        RibbonBow = 3,
+        CozyScarf = 4
+    }
+
+    public enum BellStyle
+    {
+        None = 0,
+        GoldBell = 1,
+        HeartTag = 2,
+        StarCharm = 3
+    }
+
+    public enum HatStyle
+    {
+        None = 0,
+        HeadBow = 1,
+        TinyCrown = 2,
+        Beret = 3,
+        FlowerClip = 4,
+        RoundGlasses = 5
+    }
+
+    public sealed class CatAppearance
+    {
+        public CatBreed Breed = CatBreed.BombayBlack;
+        public CoatPattern Pattern = CoatPattern.Solid;
+        public EarStyle EarStyle = EarStyle.Classic;
+        public Color PrimaryColor = Color.FromArgb(16, 16, 18);
+        public Color SecondaryColor = Color.FromArgb(56, 56, 62);
+        public Color PatchColor = Color.FromArgb(234, 140, 56);
+        public Color EyeColor = Color.FromArgb(242, 180, 46);
+        public Color EyeRimColor = Color.FromArgb(255, 248, 238);
+        public bool UseEyeRim;
+        public Color NoseColor = Color.FromArgb(238, 134, 152);
+        public SockStyle SockStyle = SockStyle.None;
+        public Color SockColor = Color.FromArgb(250, 250, 252);
+        public DressStyle DressStyle = DressStyle.None;
+        public Color DressColor = Color.FromArgb(236, 128, 166);
+        public Color DressTrimColor = Color.FromArgb(255, 250, 252);
+        public CollarStyle CollarStyle = CollarStyle.None;
+        public Color CollarColor = Color.FromArgb(218, 58, 72);
+        public BellStyle BellStyle = BellStyle.None;
+        public Color BellColor = Color.FromArgb(245, 198, 54);
+        public HatStyle HatStyle = HatStyle.None;
+        public Color HatColor = Color.FromArgb(242, 108, 148);
+
+        public static string GetBreedName(CatBreed breed)
+        {
+            switch (breed)
+            {
+                case CatBreed.BombayBlack: return "Black Bombay";
+                case CatBreed.OrangeTabby: return "Orange Tabby";
+                case CatBreed.Tuxedo: return "Tuxedo";
+                case CatBreed.Siamese: return "Siamese";
+                case CatBreed.Calico: return "Calico";
+                case CatBreed.RussianBlue: return "Russian Blue";
+                case CatBreed.Bengal: return "Bengal";
+                case CatBreed.ScottishFold: return "Scottish Fold";
+                case CatBreed.Ragdoll: return "Ragdoll";
+                case CatBreed.WhitePersian: return "White Persian";
+                case CatBreed.MaineCoon: return "Maine Coon";
+                case CatBreed.Sphynx: return "Sphynx";
+                default: return breed.ToString();
+            }
+        }
+
+        public static CatAppearance FromBreed(CatBreed breed)
+        {
+            var a = new CatAppearance { Breed = breed };
+            switch (breed)
+            {
+                case CatBreed.BombayBlack:
+                    a.Pattern = CoatPattern.Solid;
+                    a.EarStyle = EarStyle.Classic;
+                    a.PrimaryColor = Color.FromArgb(16, 16, 18);
+                    a.SecondaryColor = Color.FromArgb(56, 56, 62);
+                    a.EyeColor = Color.FromArgb(242, 180, 46);
+                    a.UseEyeRim = false;
+                    a.NoseColor = Color.FromArgb(52, 46, 50);
+                    break;
+                case CatBreed.OrangeTabby:
+                    a.Pattern = CoatPattern.Tabby;
+                    a.EarStyle = EarStyle.Classic;
+                    a.PrimaryColor = Color.FromArgb(234, 140, 56);
+                    a.SecondaryColor = Color.FromArgb(186, 88, 22);
+                    a.PatchColor = Color.FromArgb(252, 228, 196);
+                    a.EyeColor = Color.FromArgb(24, 18, 16);
+                    a.EyeRimColor = Color.FromArgb(255, 248, 238);
+                    a.UseEyeRim = true;
+                    a.NoseColor = Color.FromArgb(238, 142, 144);
+                    break;
+                case CatBreed.Tuxedo:
+                    a.Pattern = CoatPattern.Tuxedo;
+                    a.EarStyle = EarStyle.Classic;
+                    a.PrimaryColor = Color.FromArgb(20, 20, 24);
+                    a.SecondaryColor = Color.FromArgb(248, 248, 250);
+                    a.PatchColor = Color.FromArgb(248, 248, 250);
+                    a.EyeColor = Color.FromArgb(72, 208, 110);
+                    a.SockStyle = SockStyle.AllFour;
+                    a.SockColor = Color.FromArgb(248, 248, 250);
+                    a.NoseColor = Color.FromArgb(240, 148, 168);
+                    break;
+                case CatBreed.Siamese:
+                    a.Pattern = CoatPattern.SiamesePoint;
+                    a.EarStyle = EarStyle.LargeFlared;
+                    a.PrimaryColor = Color.FromArgb(244, 232, 210);
+                    a.SecondaryColor = Color.FromArgb(76, 52, 40);
+                    a.PatchColor = Color.FromArgb(92, 66, 52);
+                    a.EyeColor = Color.FromArgb(62, 162, 252);
+                    a.EyeRimColor = Color.FromArgb(250, 248, 255);
+                    a.UseEyeRim = true;
+                    a.SockStyle = SockStyle.AllFour;
+                    a.SockColor = Color.FromArgb(76, 52, 40);
+                    a.NoseColor = Color.FromArgb(88, 60, 50);
+                    break;
+                case CatBreed.Calico:
+                    a.Pattern = CoatPattern.Calico;
+                    a.EarStyle = EarStyle.Classic;
+                    a.PrimaryColor = Color.FromArgb(250, 245, 236);
+                    a.SecondaryColor = Color.FromArgb(228, 122, 44);
+                    a.PatchColor = Color.FromArgb(34, 32, 36);
+                    a.EyeColor = Color.FromArgb(230, 182, 54);
+                    a.NoseColor = Color.FromArgb(244, 152, 168);
+                    break;
+                case CatBreed.RussianBlue:
+                    a.Pattern = CoatPattern.Solid;
+                    a.EarStyle = EarStyle.Classic;
+                    a.PrimaryColor = Color.FromArgb(98, 114, 136);
+                    a.SecondaryColor = Color.FromArgb(164, 182, 204);
+                    a.EyeColor = Color.FromArgb(68, 214, 116);
+                    a.NoseColor = Color.FromArgb(92, 98, 114);
+                    break;
+                case CatBreed.Bengal:
+                    a.Pattern = CoatPattern.BengalSpots;
+                    a.EarStyle = EarStyle.Classic;
+                    a.PrimaryColor = Color.FromArgb(218, 146, 62);
+                    a.SecondaryColor = Color.FromArgb(94, 46, 16);
+                    a.PatchColor = Color.FromArgb(252, 228, 192);
+                    a.EyeColor = Color.FromArgb(128, 216, 68);
+                    a.NoseColor = Color.FromArgb(196, 102, 76);
+                    break;
+                case CatBreed.ScottishFold:
+                    a.Pattern = CoatPattern.Tabby;
+                    a.EarStyle = EarStyle.Folded;
+                    a.PrimaryColor = Color.FromArgb(176, 182, 192);
+                    a.SecondaryColor = Color.FromArgb(108, 114, 128);
+                    a.PatchColor = Color.FromArgb(236, 238, 242);
+                    a.EyeColor = Color.FromArgb(236, 140, 38);
+                    a.NoseColor = Color.FromArgb(228, 148, 162);
+                    break;
+                case CatBreed.Ragdoll:
+                    a.Pattern = CoatPattern.SiamesePoint;
+                    a.EarStyle = EarStyle.Tufted;
+                    a.PrimaryColor = Color.FromArgb(248, 244, 238);
+                    a.SecondaryColor = Color.FromArgb(122, 130, 148);
+                    a.PatchColor = Color.FromArgb(255, 252, 248);
+                    a.EyeColor = Color.FromArgb(88, 182, 255);
+                    a.EyeRimColor = Color.FromArgb(255, 255, 255);
+                    a.UseEyeRim = true;
+                    a.NoseColor = Color.FromArgb(240, 162, 174);
+                    break;
+                case CatBreed.WhitePersian:
+                    a.Pattern = CoatPattern.Solid;
+                    a.EarStyle = EarStyle.Tufted;
+                    a.PrimaryColor = Color.FromArgb(246, 246, 250);
+                    a.SecondaryColor = Color.FromArgb(218, 220, 228);
+                    a.PatchColor = Color.FromArgb(248, 196, 210);
+                    a.EyeColor = Color.FromArgb(52, 206, 218);
+                    a.EyeRimColor = Color.FromArgb(210, 220, 228);
+                    a.UseEyeRim = true;
+                    a.NoseColor = Color.FromArgb(244, 152, 174);
+                    break;
+                case CatBreed.MaineCoon:
+                    a.Pattern = CoatPattern.Tabby;
+                    a.EarStyle = EarStyle.Tufted;
+                    a.PrimaryColor = Color.FromArgb(132, 88, 56);
+                    a.SecondaryColor = Color.FromArgb(66, 40, 22);
+                    a.PatchColor = Color.FromArgb(228, 206, 182);
+                    a.EyeColor = Color.FromArgb(232, 182, 52);
+                    a.NoseColor = Color.FromArgb(190, 110, 96);
+                    break;
+                case CatBreed.Sphynx:
+                    a.Pattern = CoatPattern.SphynxSkin;
+                    a.EarStyle = EarStyle.LargeFlared;
+                    a.PrimaryColor = Color.FromArgb(234, 178, 162);
+                    a.SecondaryColor = Color.FromArgb(198, 134, 118);
+                    a.PatchColor = Color.FromArgb(246, 204, 194);
+                    a.EyeColor = Color.FromArgb(84, 214, 178);
+                    a.NoseColor = Color.FromArgb(222, 128, 138);
+                    break;
+            }
+            return a;
+        }
+
+        public CatAppearance Clone()
+        {
+            return (CatAppearance)MemberwiseClone();
+        }
+
+        private static string ColorToHex(Color c)
+        {
+            return c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
+        }
+
+        private static Color HexToColor(string hex, Color fallback)
+        {
+            if (string.IsNullOrEmpty(hex) || hex.Length < 6) return fallback;
+            try
+            {
+                int r = Convert.ToInt32(hex.Substring(0, 2), 16);
+                int g = Convert.ToInt32(hex.Substring(2, 2), 16);
+                int b = Convert.ToInt32(hex.Substring(4, 2), 16);
+                return Color.FromArgb(r, g, b);
+            }
+            catch { return fallback; }
+        }
+
+        public string Serialize()
+        {
+            var sb = new StringBuilder();
+            sb.Append("breed=").Append((int)Breed).Append(';');
+            sb.Append("pattern=").Append((int)Pattern).Append(';');
+            sb.Append("ear=").Append((int)EarStyle).Append(';');
+            sb.Append("c1=").Append(ColorToHex(PrimaryColor)).Append(';');
+            sb.Append("c2=").Append(ColorToHex(SecondaryColor)).Append(';');
+            sb.Append("c3=").Append(ColorToHex(PatchColor)).Append(';');
+            sb.Append("eye=").Append(ColorToHex(EyeColor)).Append(';');
+            sb.Append("eyerim=").Append(UseEyeRim ? "1" : "0").Append(';');
+            sb.Append("eyec=").Append(ColorToHex(EyeRimColor)).Append(';');
+            sb.Append("nose=").Append(ColorToHex(NoseColor)).Append(';');
+            sb.Append("sock=").Append((int)SockStyle).Append(';');
+            sb.Append("sockc=").Append(ColorToHex(SockColor)).Append(';');
+            sb.Append("dress=").Append((int)DressStyle).Append(';');
+            sb.Append("dressc=").Append(ColorToHex(DressColor)).Append(';');
+            sb.Append("dresst=").Append(ColorToHex(DressTrimColor)).Append(';');
+            sb.Append("collar=").Append((int)CollarStyle).Append(';');
+            sb.Append("collarc=").Append(ColorToHex(CollarColor)).Append(';');
+            sb.Append("bell=").Append((int)BellStyle).Append(';');
+            sb.Append("bellc=").Append(ColorToHex(BellColor)).Append(';');
+            sb.Append("hat=").Append((int)HatStyle).Append(';');
+            sb.Append("hatc=").Append(ColorToHex(HatColor));
+            return sb.ToString();
+        }
+
+        public static CatAppearance Deserialize(string text)
+        {
+            var a = FromBreed(CatBreed.BombayBlack);
+            if (string.IsNullOrEmpty(text)) return a;
+            string[] parts = text.Split(';');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                int eq = parts[i].IndexOf('=');
+                if (eq <= 0) continue;
+                string k = parts[i].Substring(0, eq).Trim();
+                string v = parts[i].Substring(eq + 1).Trim();
+                int iv;
+                if (k == "breed" && int.TryParse(v, out iv) && Enum.IsDefined(typeof(CatBreed), iv)) a.Breed = (CatBreed)iv;
+                else if (k == "pattern" && int.TryParse(v, out iv) && Enum.IsDefined(typeof(CoatPattern), iv)) a.Pattern = (CoatPattern)iv;
+                else if (k == "ear" && int.TryParse(v, out iv) && Enum.IsDefined(typeof(EarStyle), iv)) a.EarStyle = (EarStyle)iv;
+                else if (k == "c1") a.PrimaryColor = HexToColor(v, a.PrimaryColor);
+                else if (k == "c2") a.SecondaryColor = HexToColor(v, a.SecondaryColor);
+                else if (k == "c3") a.PatchColor = HexToColor(v, a.PatchColor);
+                else if (k == "eye") a.EyeColor = HexToColor(v, a.EyeColor);
+                else if (k == "eyerim") a.UseEyeRim = (v == "1");
+                else if (k == "eyec") a.EyeRimColor = HexToColor(v, a.EyeRimColor);
+                else if (k == "nose") a.NoseColor = HexToColor(v, a.NoseColor);
+                else if (k == "sock" && int.TryParse(v, out iv) && Enum.IsDefined(typeof(SockStyle), iv)) a.SockStyle = (SockStyle)iv;
+                else if (k == "sockc") a.SockColor = HexToColor(v, a.SockColor);
+                else if (k == "dress" && int.TryParse(v, out iv) && Enum.IsDefined(typeof(DressStyle), iv)) a.DressStyle = (DressStyle)iv;
+                else if (k == "dressc") a.DressColor = HexToColor(v, a.DressColor);
+                else if (k == "dresst") a.DressTrimColor = HexToColor(v, a.DressTrimColor);
+                else if (k == "collar" && int.TryParse(v, out iv) && Enum.IsDefined(typeof(CollarStyle), iv)) a.CollarStyle = (CollarStyle)iv;
+                else if (k == "collarc") a.CollarColor = HexToColor(v, a.CollarColor);
+                else if (k == "bell" && int.TryParse(v, out iv) && Enum.IsDefined(typeof(BellStyle), iv)) a.BellStyle = (BellStyle)iv;
+                else if (k == "bellc") a.BellColor = HexToColor(v, a.BellColor);
+                else if (k == "hat" && int.TryParse(v, out iv) && Enum.IsDefined(typeof(HatStyle), iv)) a.HatStyle = (HatStyle)iv;
+                else if (k == "hatc") a.HatColor = HexToColor(v, a.HatColor);
+            }
+            return a;
+        }
     }
 
     public enum AnimationId
@@ -48,7 +389,10 @@ namespace CatCursorWin
         Meow,
         Roll,
         YarnPounce,
-        YarnBat
+        YarnBat,
+        BunnyKick,
+        Zoomies,
+        BiscuitKnead
     }
 
     public enum EyeMode
@@ -153,12 +497,22 @@ namespace CatCursorWin
             new AnimationMeta(AnimationId.WakeUp, "Wake up", 16, 14f, false),
             new AnimationMeta(AnimationId.LeftPaw, "Left paw", 12, 32f, false),
             new AnimationMeta(AnimationId.RightPaw, "Right paw", 12, 32f, false),
-            new AnimationMeta(AnimationId.BothPaws, "Both paws", 14, 32f, false),
+            new AnimationMeta(AnimationId.BothPaws, "Both paws", 16, 28f, false),
             new AnimationMeta(AnimationId.SpinFall, "Spin and fall", 60, 18f, false),
             new AnimationMeta(AnimationId.PurrTurn, "Purr and turn", 40, 20f, false),
             new AnimationMeta(AnimationId.Stretch, "Stretch", 24, 16f, false),
             new AnimationMeta(AnimationId.Meow, "Meow", 28, 18f, false),
             new AnimationMeta(AnimationId.Roll, "Roll", 16, 20f, true)
+        };
+
+        public static readonly AnimationMeta[] PlayAnimations = new[]
+        {
+            new AnimationMeta(AnimationId.YarnPounce, "Yarn pounce", 36, 18f, false),
+            new AnimationMeta(AnimationId.YarnBat, "Yarn bat", 32, 20f, false),
+            new AnimationMeta(AnimationId.Roll, "Roll", 16, 20f, true),
+            new AnimationMeta(AnimationId.BunnyKick, "Bunny kick", 36, 20f, false),
+            new AnimationMeta(AnimationId.Zoomies, "Zoomies", 44, 24f, false),
+            new AnimationMeta(AnimationId.BiscuitKnead, "Make biscuits", 40, 18f, false)
         };
 
         public static AnimationMeta GetMeta(AnimationId id)
@@ -167,8 +521,10 @@ namespace CatCursorWin
             {
                 if (Animations[i].Id == id) return Animations[i];
             }
-            if (id == AnimationId.YarnPounce) return new AnimationMeta(AnimationId.YarnPounce, "Yarn pounce", 36, 18f, false);
-            if (id == AnimationId.YarnBat) return new AnimationMeta(AnimationId.YarnBat, "Yarn bat", 32, 20f, false);
+            for (int i = 0; i < PlayAnimations.Length; i++)
+            {
+                if (PlayAnimations[i].Id == id) return PlayAnimations[i];
+            }
             return Animations[0];
         }
 
@@ -518,47 +874,53 @@ namespace CatCursorWin
                 }
                 case AnimationId.Run:
                 {
+                    // Playful bouncy gallop with joyful air-hang, perked ear bob, and sassy whippy tail
                     float ph = t * (float)(Math.PI * 2.0);
                     float bound = (float)Math.Sin(ph);
-                    float liftAll = Math.Max(0f, -(float)Math.Cos(ph)) * 0.22f;
-                    p.Pelvis.Y += liftAll + bound * 0.08f;
-                    p.MidSpine.Y += liftAll + 0.04f;
-                    p.Chest.Y += liftAll - bound * 0.06f;
-                    p.Neck.Y += liftAll - bound * 0.04f;
-                    ShiftHead(p, 0.12f, liftAll - bound * 0.03f, 0f);
-                    p.EarLTip.X -= 0.06f; p.EarLTip.Y -= 0.04f;
-                    p.EarRTip.X -= 0.06f; p.EarRTip.Y -= 0.04f;
-                    p.BodyPitch = -bound * 0.16f;
+                    float airHang = Math.Max(0f, -(float)Math.Cos(ph));
+                    float liftAll = airHang * 0.34f + Math.Max(0f, bound) * 0.05f;
+                    p.Pelvis.Y += liftAll + bound * 0.11f;
+                    p.MidSpine.Y += liftAll + 0.07f;
+                    p.Chest.Y += liftAll - bound * 0.09f;
+                    p.Neck.Y += liftAll - bound * 0.07f;
+                    ShiftHead(p, 0.14f, liftAll - bound * 0.04f + airHang * 0.04f, 0f);
+                    p.HeadRoll = (float)Math.Sin(ph) * 0.08f;
+                    p.HeadPitch = 0.06f * bound + 0.05f;
+                    p.EarLTip.Y += (float)Math.Sin(ph + 0.4f) * 0.07f - 0.02f;
+                    p.EarRTip.Y += (float)Math.Sin(ph - 0.2f) * 0.07f - 0.02f;
+                    p.EarLTip.X -= 0.05f;
+                    p.EarRTip.X -= 0.05f;
+                    p.BodyPitch = -bound * 0.22f;
 
-                    float frontStride = (float)Math.Sin(ph + 0.4f) * 0.35f;
-                    float frontLift = Math.Max(0f, (float)Math.Cos(ph + 0.4f)) * 0.22f + liftAll;
-                    float frontStrideR = (float)Math.Sin(ph + 0.7f) * 0.35f;
-                    float frontLiftR = Math.Max(0f, (float)Math.Cos(ph + 0.7f)) * 0.22f + liftAll;
-                    float backStride = (float)Math.Sin(ph + (float)Math.PI) * 0.35f;
-                    float backLift = Math.Max(0f, (float)Math.Cos(ph + (float)Math.PI)) * 0.22f + liftAll;
-                    float backStrideR = (float)Math.Sin(ph + (float)Math.PI + 0.3f) * 0.35f;
-                    float backLiftR = Math.Max(0f, (float)Math.Cos(ph + (float)Math.PI + 0.3f)) * 0.22f + liftAll;
+                    float frontStride = (float)Math.Sin(ph + 0.35f) * 0.42f;
+                    float frontLift = Math.Max(0f, (float)Math.Cos(ph + 0.35f)) * 0.28f + liftAll;
+                    float frontStrideR = (float)Math.Sin(ph + 0.65f) * 0.42f;
+                    float frontLiftR = Math.Max(0f, (float)Math.Cos(ph + 0.65f)) * 0.28f + liftAll;
+                    float backStride = (float)Math.Sin(ph + (float)Math.PI) * 0.42f;
+                    float backLift = Math.Max(0f, (float)Math.Cos(ph + (float)Math.PI)) * 0.28f + liftAll;
+                    float backStrideR = (float)Math.Sin(ph + (float)Math.PI + 0.3f) * 0.42f;
+                    float backLiftR = Math.Max(0f, (float)Math.Cos(ph + (float)Math.PI + 0.3f)) * 0.28f + liftAll;
 
-                    p.FlPaw = new Vec3(0.38f + frontStride, 0.14f + frontLift, -0.18f);
-                    p.FlElbow = new Vec3(0.32f + frontStride * 0.5f, 0.36f + frontLift * 0.7f, -0.18f);
-                    p.FrPaw = new Vec3(0.42f + frontStrideR, 0.14f + frontLiftR, 0.18f);
-                    p.FrElbow = new Vec3(0.34f + frontStrideR * 0.5f, 0.36f + frontLiftR * 0.7f, 0.18f);
+                    p.FlPaw = new Vec3(0.40f + frontStride, 0.14f + frontLift, -0.19f);
+                    p.FlElbow = new Vec3(0.32f + frontStride * 0.5f, 0.38f + frontLift * 0.7f, -0.19f);
+                    p.FrPaw = new Vec3(0.44f + frontStrideR, 0.14f + frontLiftR, 0.19f);
+                    p.FrElbow = new Vec3(0.34f + frontStrideR * 0.5f, 0.38f + frontLiftR * 0.7f, 0.19f);
 
-                    p.BlPaw = new Vec3(-0.34f + backStride, 0.14f + backLift, -0.20f);
-                    p.BlHock = new Vec3(-0.40f + backStride * 0.65f, 0.25f + backLift * 0.75f, -0.20f);
-                    p.BlKnee = new Vec3(-0.34f + backStride * 0.35f, 0.37f + backLift * 0.7f, -0.20f);
+                    p.BlPaw = new Vec3(-0.36f + backStride, 0.14f + backLift, -0.21f);
+                    p.BlHock = new Vec3(-0.42f + backStride * 0.65f, 0.26f + backLift * 0.75f, -0.21f);
+                    p.BlKnee = new Vec3(-0.35f + backStride * 0.35f, 0.38f + backLift * 0.7f, -0.21f);
 
-                    p.BrPaw = new Vec3(-0.30f + backStrideR, 0.14f + backLiftR, 0.20f);
-                    p.BrHock = new Vec3(-0.36f + backStrideR * 0.65f, 0.25f + backLiftR * 0.75f, 0.20f);
-                    p.BrKnee = new Vec3(-0.32f + backStrideR * 0.35f, 0.37f + backLiftR * 0.7f, 0.20f);
+                    p.BrPaw = new Vec3(-0.32f + backStrideR, 0.14f + backLiftR, 0.21f);
+                    p.BrHock = new Vec3(-0.38f + backStrideR * 0.65f, 0.26f + backLiftR * 0.75f, 0.21f);
+                    p.BrKnee = new Vec3(-0.33f + backStrideR * 0.35f, 0.38f + backLiftR * 0.7f, 0.21f);
 
-                    p.Tail[0] = new Vec3(-0.54f, 0.62f + liftAll, 0f);
-                    p.Tail[1] = new Vec3(-0.76f, 0.70f + liftAll, 0f);
-                    p.Tail[2] = new Vec3(-0.98f, 0.80f + liftAll, (float)Math.Sin(ph) * 0.06f);
-                    p.Tail[3] = new Vec3(-1.16f, 0.92f + liftAll, (float)Math.Sin(ph + 0.5f) * 0.10f);
-                    p.Tail[4] = new Vec3(-1.32f, 1.04f + liftAll, (float)Math.Sin(ph + 1.0f) * 0.13f);
-                    p.Tail[5] = new Vec3(-1.45f, 1.16f + liftAll, (float)Math.Sin(ph + 1.5f) * 0.16f);
-                    p.Tail[6] = new Vec3(-1.55f, 1.26f + liftAll, (float)Math.Sin(ph + 2.0f) * 0.18f);
+                    p.Tail[0] = new Vec3(-0.54f, 0.66f + liftAll, 0f);
+                    p.Tail[1] = new Vec3(-0.74f, 0.80f + liftAll + bound * 0.05f, (float)Math.Sin(ph) * 0.06f);
+                    p.Tail[2] = new Vec3(-0.92f, 0.98f + liftAll + bound * 0.08f, (float)Math.Sin(ph + 0.4f) * 0.13f);
+                    p.Tail[3] = new Vec3(-1.06f, 1.18f + liftAll + bound * 0.10f, (float)Math.Sin(ph + 0.9f) * 0.18f);
+                    p.Tail[4] = new Vec3(-1.14f, 1.36f + liftAll + bound * 0.10f, (float)Math.Sin(ph + 1.4f) * 0.22f);
+                    p.Tail[5] = new Vec3(-1.16f, 1.52f + liftAll + bound * 0.08f, (float)Math.Sin(ph + 1.9f) * 0.24f);
+                    p.Tail[6] = new Vec3(-1.12f, 1.66f + liftAll + bound * 0.06f, (float)Math.Sin(ph + 2.4f) * 0.24f);
                     break;
                 }
                 case AnimationId.Sit:
@@ -627,7 +989,7 @@ namespace CatCursorWin
                 {
                     bool isLeft = id == AnimationId.LeftPaw;
                     float side = isLeft ? -1f : 1f;
-                    // Snappy strike: fast raise -> forward-down slap -> quick retract
+                    // Snappy strike + small playful subtle hop so clicks feel energetic and lively
                     float strike;
                     float lift;
                     if (t < 0.18f)
@@ -636,33 +998,50 @@ namespace CatCursorWin
                         lift = k;
                         strike = k * 0.45f;
                     }
-                    else if (t < 0.42f)
+                    else if (t < 0.44f)
                     {
-                        float k = Smoothstep((t - 0.18f) / 0.24f);
-                        lift = Lerp(1f, 0.25f, k);
+                        float k = Smoothstep((t - 0.18f) / 0.26f);
+                        lift = Lerp(1f, 0.28f, k);
                         strike = Lerp(0.45f, 1.0f, k);
                     }
                     else
                     {
-                        float k = Smoothstep((t - 0.42f) / 0.58f);
-                        lift = Lerp(0.25f, 0f, k);
+                        float k = Smoothstep((t - 0.44f) / 0.56f);
+                        lift = Lerp(0.28f, 0f, k);
                         strike = Lerp(1.0f, 0f, k);
                     }
 
+                    float hop = (float)Math.Sin(Clamp01(t / 0.62f) * Math.PI) * 0.16f;
                     p.Pelvis.X -= 0.06f * strike;
-                    p.Chest.Y += 0.16f * lift + 0.04f * strike;
-                    p.Neck.Y += 0.18f * lift + 0.05f * strike;
-                    ShiftHead(p, 0.05f * strike, 0.18f * lift + 0.05f * strike, 0f);
+                    p.Pelvis.Y += hop * 0.65f;
+                    p.MidSpine.Y += hop * 0.85f;
+                    p.Chest.Y += hop + 0.16f * lift + 0.04f * strike;
+                    p.Neck.Y += hop + 0.18f * lift + 0.05f * strike;
+                    ShiftHead(p, 0.05f * strike, hop + 0.18f * lift + 0.05f * strike, 0f);
                     p.BodyPitch = 0.20f * strike + 0.10f * lift;
                     p.HeadYaw = side * (0.18f * strike + 0.10f * lift);
 
-                    float pawY = 0.14f + 0.62f * lift - 0.04f * strike;
-                    float pawX = 0.36f + 0.58f * strike + 0.18f * lift;
+                    p.BlHip.Y += hop * 0.60f; p.BrHip.Y += hop * 0.60f;
+                    p.BlKnee.Y += hop * 0.55f; p.BrKnee.Y += hop * 0.55f;
+                    p.BlHock.Y += hop * 0.45f; p.BrHock.Y += hop * 0.45f;
+                    p.BlPaw.Y += hop * 0.35f; p.BrPaw.Y += hop * 0.35f;
+                    for (int i = 0; i < 7; i++) p.Tail[i].Y += hop * (0.6f + 0.05f * i);
+
+                    float pawY = 0.14f + hop + 0.64f * lift - 0.04f * strike;
+                    float pawX = 0.36f + 0.60f * strike + 0.18f * lift;
                     float pawZ = side * (0.20f + 0.24f * strike + 0.16f * lift);
                     var raisedPaw = new Vec3(pawX, Math.Max(0.11f, pawY), pawZ);
                     var raisedElbow = new Vec3(Lerp(0.32f, pawX, 0.52f), Lerp(0.36f, Math.Max(0.18f, pawY), 0.50f), side * (0.19f + 0.14f * strike));
-                    if (isLeft) { p.FlPaw = raisedPaw; p.FlElbow = raisedElbow; }
-                    else { p.FrPaw = raisedPaw; p.FrElbow = raisedElbow; }
+                    if (isLeft)
+                    {
+                        p.FlPaw = raisedPaw; p.FlElbow = raisedElbow;
+                        p.FrPaw.Y += hop * 0.7f; p.FrElbow.Y += hop * 0.7f;
+                    }
+                    else
+                    {
+                        p.FrPaw = raisedPaw; p.FrElbow = raisedElbow;
+                        p.FlPaw.Y += hop * 0.7f; p.FlElbow.Y += hop * 0.7f;
+                    }
 
                     p.StrikeSide = isLeft ? 1 : 2;
                     p.StrikePawScale = 1f + 0.44f * Math.Max(strike, lift * 0.7f);
@@ -671,29 +1050,40 @@ namespace CatCursorWin
                 }
                 case AnimationId.BothPaws:
                 {
-                    float jump = (float)Math.Sin(Clamp01(t / 0.62f) * Math.PI);
-                    float slam = t < 0.28f ? Smoothstep(t / 0.28f) * 0.4f : (t < 0.58f ? Lerp(0.4f, 1.0f, Smoothstep((t - 0.28f) / 0.30f)) : Lerp(1.0f, 0f, Smoothstep((t - 0.58f) / 0.42f)));
-                    float liftY = jump * 0.52f;
-                    p.Pelvis.Y += liftY * 0.55f;
-                    p.MidSpine.Y += liftY * 0.78f;
-                    p.Chest.Y += liftY * 1.02f;
-                    p.Neck.Y += liftY * 1.08f;
-                    ShiftHead(p, 0.06f * slam, liftY * 1.10f, 0f);
-                    p.BodyPitch = 0.28f * jump + 0.14f * slam;
+                    // Subtle joyful middle-click hop: soft spring crouch -> buoyant upward jump -> soft landing
+                    float crouch = t < 0.14f ? Smoothstep(t / 0.14f) : (t < 0.24f ? Lerp(1f, 0f, (t - 0.14f) / 0.10f) : 0f);
+                    float jump = t >= 0.14f ? (float)Math.Sin(Clamp01((t - 0.14f) / 0.64f) * Math.PI) : 0f;
+                    float slam = t < 0.26f ? Smoothstep(t / 0.26f) * 0.35f : (t < 0.56f ? Lerp(0.35f, 1.0f, Smoothstep((t - 0.26f) / 0.30f)) : Lerp(1.0f, 0f, Smoothstep((t - 0.56f) / 0.44f)));
+                    float liftY = jump * 0.46f - crouch * 0.09f;
 
-                    p.FlShoulder.Y += liftY * 0.9f; p.FrShoulder.Y += liftY * 0.9f;
-                    float reachX = 0.42f + 0.48f * slam;
-                    float reachY = Math.Max(0.12f, 0.24f + liftY * 1.15f - 0.24f * Math.Max(0f, slam - 0.5f));
-                    float spreadZ = 0.28f + 0.38f * jump;
-                    p.FlElbow = new Vec3(Lerp(0.32f, reachX, 0.5f), 0.44f + liftY * 0.8f, -spreadZ * 0.65f);
+                    p.Pelvis.Y += liftY * 0.72f;
+                    p.MidSpine.Y += liftY * 0.90f;
+                    p.Chest.Y += liftY * 1.08f;
+                    p.Neck.Y += liftY * 1.12f;
+                    ShiftHead(p, 0.05f * slam, liftY * 1.14f, 0f);
+                    p.EarLTip.Y += jump * 0.07f;
+                    p.EarRTip.Y += jump * 0.07f;
+                    p.BodyPitch = 0.22f * jump + 0.10f * slam - 0.08f * crouch;
+
+                    p.FlShoulder.Y += liftY * 0.95f; p.FrShoulder.Y += liftY * 0.95f;
+                    float reachX = 0.40f + 0.42f * slam;
+                    float reachY = Math.Max(0.12f, 0.22f + liftY * 1.18f + 0.14f * jump - 0.20f * Math.Max(0f, slam - 0.55f));
+                    float spreadZ = 0.24f + 0.34f * jump;
+                    p.FlElbow = new Vec3(Lerp(0.32f, reachX, 0.5f), 0.42f + liftY * 0.85f, -spreadZ * 0.65f);
                     p.FlPaw = new Vec3(reachX, reachY, -spreadZ);
-                    p.FrElbow = new Vec3(Lerp(0.32f, reachX, 0.5f), 0.44f + liftY * 0.8f, spreadZ * 0.65f);
+                    p.FrElbow = new Vec3(Lerp(0.32f, reachX, 0.5f), 0.42f + liftY * 0.85f, spreadZ * 0.65f);
                     p.FrPaw = new Vec3(reachX, reachY, spreadZ);
 
-                    p.BlHip.Y += liftY * 0.55f; p.BrHip.Y += liftY * 0.55f;
-                    p.BlKnee.Y += liftY * 0.50f; p.BrKnee.Y += liftY * 0.50f;
-                    p.BlHock.Y += liftY * 0.45f; p.BrHock.Y += liftY * 0.45f;
-                    p.BlPaw.Y += liftY * 0.42f; p.BrPaw.Y += liftY * 0.42f;
+                    p.BlHip.Y += liftY * 0.72f; p.BrHip.Y += liftY * 0.72f;
+                    p.BlKnee.Y += liftY * 0.68f; p.BrKnee.Y += liftY * 0.68f;
+                    p.BlHock.Y += liftY * 0.62f; p.BrHock.Y += liftY * 0.62f;
+                    p.BlPaw.Y += Math.Max(-0.02f, liftY * 0.58f); p.BrPaw.Y += Math.Max(-0.02f, liftY * 0.58f);
+                    for (int i = 0; i < 7; i++)
+                    {
+                        p.Tail[i].Y += liftY * (0.7f + 0.04f * i);
+                        p.Tail[i].Z += (float)Math.Sin(t * Math.PI * 3.0 + i * 0.4f) * 0.06f * jump;
+                    }
+                    p.Eyes = (jump > 0.35f) ? EyeMode.Happy : EyeMode.Open;
                     p.StrikeSide = 3;
                     p.StrikePawScale = 1f + 0.38f * Math.Max(jump, slam);
                     if (jump > 0.28f || slam > 0.45f) p.SwipeHint = 3;
@@ -899,6 +1289,92 @@ namespace CatCursorWin
                     for (int i = 0; i < 7; i++) p.Tail[i].Z += (float)Math.Sin(t * Math.PI * 8.0 + i * 0.4f) * 0.10f * (i / 6f);
                     break;
                 }
+                case AnimationId.BunnyKick:
+                {
+                    var bellyUp = MakeBasePose();
+                    bellyUp.Pelvis = new Vec3(-0.30f, 0.25f, 0f);
+                    bellyUp.MidSpine = new Vec3(0f, 0.24f, 0f);
+                    bellyUp.Chest = new Vec3(0.26f, 0.28f, 0f);
+                    bellyUp.Neck = new Vec3(0.38f, 0.34f, 0f);
+                    bellyUp.Head = new Vec3(0.48f, 0.44f, 0f);
+                    bellyUp.BrowMid = new Vec3(0.64f, 0.34f, 0f);
+                    bellyUp.EarLBase = new Vec3(0.54f, 0.36f, -0.20f);
+                    bellyUp.EarLTip = new Vec3(0.76f, 0.22f, -0.26f);
+                    bellyUp.EarRBase = new Vec3(0.54f, 0.36f, 0.20f);
+                    bellyUp.EarRTip = new Vec3(0.76f, 0.22f, 0.26f);
+                    bellyUp.FlShoulder = new Vec3(0.26f, 0.38f, -0.17f);
+                    bellyUp.FlElbow = new Vec3(0.34f, 0.56f, -0.16f);
+                    bellyUp.FlPaw = new Vec3(0.48f, 0.72f, -0.12f);
+                    bellyUp.FrShoulder = new Vec3(0.26f, 0.38f, 0.17f);
+                    bellyUp.FrElbow = new Vec3(0.34f, 0.56f, 0.16f);
+                    bellyUp.FrPaw = new Vec3(0.48f, 0.72f, 0.12f);
+                    bellyUp.BlHip = new Vec3(-0.30f, 0.36f, -0.18f);
+                    bellyUp.BlKnee = new Vec3(-0.18f, 0.56f, -0.19f);
+                    bellyUp.BlHock = new Vec3(-0.08f, 0.68f, -0.18f);
+                    bellyUp.BlPaw = new Vec3(0.06f, 0.78f, -0.16f);
+                    bellyUp.BrHip = new Vec3(-0.30f, 0.36f, 0.18f);
+                    bellyUp.BrKnee = new Vec3(-0.18f, 0.56f, 0.19f);
+                    bellyUp.BrHock = new Vec3(-0.08f, 0.68f, 0.18f);
+                    bellyUp.BrPaw = new Vec3(0.06f, 0.78f, 0.16f);
+                    bellyUp.Tail[0] = new Vec3(-0.52f, 0.22f, 0f);
+                    bellyUp.Tail[1] = new Vec3(-0.72f, 0.20f, 0.08f);
+                    bellyUp.Tail[2] = new Vec3(-0.90f, 0.22f, 0.14f);
+                    bellyUp.Tail[3] = new Vec3(-1.06f, 0.26f, 0.10f);
+                    bellyUp.Tail[4] = new Vec3(-1.20f, 0.30f, 0.02f);
+                    bellyUp.Tail[5] = new Vec3(-1.30f, 0.34f, -0.06f);
+                    bellyUp.Tail[6] = new Vec3(-1.38f, 0.36f, -0.12f);
+                    bellyUp.Eyes = EyeMode.Happy;
+
+                    float blend = t < 0.16f ? Smoothstep(t / 0.16f) : (t > 0.84f ? Smoothstep((1f - t) / 0.16f) : 1f);
+                    p = LerpPose(MakeBasePose(), bellyUp, blend);
+                    float kickCycle = (float)Math.Sin(t * Math.PI * 10.0);
+                    float kickCycle2 = (float)Math.Cos(t * Math.PI * 10.0);
+                    p.BlPaw.X += kickCycle * 0.20f * blend; p.BlPaw.Y += kickCycle2 * 0.12f * blend;
+                    p.BrPaw.X -= kickCycle * 0.20f * blend; p.BrPaw.Y -= kickCycle2 * 0.12f * blend;
+                    p.BlHock.X += kickCycle * 0.10f * blend; p.BrHock.X -= kickCycle * 0.10f * blend;
+                    p.BodyRoll = (float)Math.Sin(t * Math.PI * 6.0) * 0.14f * blend;
+                    p.PurrProgress = t;
+                    p.Eyes = EyeMode.Happy;
+                    break;
+                }
+                case AnimationId.Zoomies:
+                {
+                    float ph = t * (float)(Math.PI * 4.0);
+                    p.YawOffset = t * (float)(Math.PI * 4.0);
+                    float hop = Math.Abs((float)Math.Sin(ph)) * 0.26f;
+                    p.Pelvis.Y += hop; p.MidSpine.Y += hop + 0.04f;
+                    p.Chest.Y += hop; p.Neck.Y += hop;
+                    ShiftHead(p, 0.10f, hop + 0.04f, 0f);
+                    p.HeadRoll = (float)Math.Sin(ph) * 0.12f;
+                    float str = (float)Math.Sin(ph * 1.5f) * 0.38f;
+                    p.FlPaw = new Vec3(0.42f + str, 0.18f + hop * 1.2f, -0.22f);
+                    p.FrPaw = new Vec3(0.42f - str, 0.18f + hop * 1.2f, 0.22f);
+                    p.BlPaw = new Vec3(-0.34f - str, 0.16f + hop * 1.1f, -0.22f);
+                    p.BrPaw = new Vec3(-0.34f + str, 0.16f + hop * 1.1f, 0.22f);
+                    for (int i = 0; i < 7; i++)
+                    {
+                        p.Tail[i].Y += hop + 0.10f * (i / 6f);
+                        p.Tail[i].Z += (float)Math.Cos(ph + i * 0.5f) * 0.18f * (i / 6f);
+                    }
+                    p.Eyes = EyeMode.Happy;
+                    p.SwipeHint = (t % 0.25f) < 0.12f ? 3 : 0;
+                    break;
+                }
+                case AnimationId.BiscuitKnead:
+                {
+                    p = MakeSitPose(t, EyeMode.Happy);
+                    float cyc = (float)Math.Sin(t * Math.PI * 6.0);
+                    float pushL = Math.Max(0f, cyc);
+                    float pushR = Math.Max(0f, -cyc);
+                    p.FlElbow = new Vec3(0.24f + pushL * 0.08f, 0.40f + pushL * 0.06f, -0.15f);
+                    p.FlPaw = new Vec3(0.32f + pushL * 0.12f, 0.14f + (1f - pushL) * 0.14f, -0.14f);
+                    p.FrElbow = new Vec3(0.24f + pushR * 0.08f, 0.40f + pushR * 0.06f, 0.15f);
+                    p.FrPaw = new Vec3(0.32f + pushR * 0.12f, 0.14f + (1f - pushR) * 0.14f, 0.14f);
+                    p.HeadRoll = cyc * 0.07f;
+                    p.HeadPitch = -0.06f;
+                    p.PurrProgress = t;
+                    break;
+                }
             }
 
             Vec3 pivot = new Vec3(0f, 0.52f, 0f);
@@ -1038,22 +1514,66 @@ namespace CatCursorWin
         private static float Clamp01(float v) { return v < 0f ? 0f : (v > 1f ? 1f : v); }
         private static float Lerp(float a, float b, float t) { return a + (b - a) * t; }
 
+        private static Color BlendColor(Color a, Color b, float t)
+        {
+            float s = Clamp01(t);
+            return Color.FromArgb(
+                (int)Lerp(a.A, b.A, s),
+                (int)Lerp(a.R, b.R, s),
+                (int)Lerp(a.G, b.G, s),
+                (int)Lerp(a.B, b.B, s));
+        }
+
+        private static Color AdjustBrightness(Color c, float factor)
+        {
+            int r = Math.Max(0, Math.Min(255, (int)(c.R * factor)));
+            int g = Math.Max(0, Math.Min(255, (int)(c.G * factor)));
+            int b = Math.Max(0, Math.Min(255, (int)(c.B * factor)));
+            return Color.FromArgb(c.A, r, g, b);
+        }
+
+        private static Color ContrastStroke(Color c)
+        {
+            int lum = (c.R * 299 + c.G * 587 + c.B * 114) / 1000;
+            return lum < 80 ? BlendColor(c, Color.White, 0.32f) : AdjustBrightness(c, 0.62f);
+        }
+
         public static void Render(Graphics g, CatSkin skin, CatPose pose, float angleRad, float cx, float cy, float scale, bool showShadow = true, bool showBones = false)
         {
+            CatBreed breed = skin == CatSkin.Black ? CatBreed.BombayBlack : CatBreed.OrangeTabby;
+            Render(g, CatAppearance.FromBreed(breed), pose, angleRad, cx, cy, scale, showShadow, showBones);
+        }
+
+        public static void Render(Graphics g, CatAppearance app, CatPose pose, float angleRad, float cx, float cy, float scale, bool showShadow = true, bool showBones = false)
+        {
+            if (app == null) app = CatAppearance.FromBreed(CatBreed.BombayBlack);
+
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
 
             float yaw = angleRad + pose.YawOffset;
-            bool isBlack = skin == CatSkin.Black;
-
-            Color furMain = isBlack ? Color.FromArgb(16, 16, 18) : Color.FromArgb(234, 140, 56);
-            Color furStripe = isBlack ? Color.FromArgb(46, 46, 52) : Color.FromArgb(191, 94, 27);
-            Color furRim = isBlack ? Color.FromArgb(56, 56, 62) : Color.FromArgb(245, 166, 92);
-            Color creamSoft = Color.FromArgb(252, 228, 196);
+            Color furMain = app.PrimaryColor;
+            Color furSec = app.SecondaryColor;
+            Color furPatch = app.PatchColor;
+            Color furRim = ContrastStroke(furMain);
             float borderPx = Math.Max(2.2f, scale * 0.112f);
+            bool isDarkCoat = (furMain.R * 299 + furMain.G * 587 + furMain.B * 114) / 1000 < 75;
 
             Func<Vec3, Projected> P = pt => Project(pt, yaw, cx, cy, scale);
+            Func<Vec3, Projected> PH = localPt =>
+            {
+                Vec3 world = CatRig.RotateY(localPt, 0f); // identity, transform relative to Head
+                Vec3 q = world;
+                q = CatRig.RotateZ(q, pose.HeadPitch);
+                q = CatRig.RotateY(q, pose.HeadYaw);
+                q = CatRig.RotateX(q, pose.HeadRoll);
+                Vec3 pivot = new Vec3(0f, 0.52f, 0f);
+                Vec3 wp = pose.Head + q;
+                wp = CatRig.RotateZ(wp - pivot, pose.BodyPitch);
+                wp = CatRig.RotateX(wp, pose.BodyRoll) + pivot;
+                return P(wp);
+            };
 
             // Soft ambient studio ground shadow
             if (showShadow)
@@ -1083,13 +1603,32 @@ namespace CatCursorWin
                 g.Restore(st);
             }
 
+            // Adjust ear tips for breed / custom EarStyle
+            Vec3 eLTWorld = pose.EarLTip;
+            Vec3 eRTWorld = pose.EarRTip;
+            if (app.EarStyle == EarStyle.Folded && pose.BallTuck < 0.5f)
+            {
+                eLTWorld = Vec3.Lerp(pose.EarLBase, pose.Head, 0.15f) + new Vec3(0.08f, 0.06f, -0.26f);
+                eRTWorld = Vec3.Lerp(pose.EarRBase, pose.Head, 0.15f) + new Vec3(0.08f, 0.06f, 0.26f);
+            }
+            else if (app.EarStyle == EarStyle.LargeFlared && pose.BallTuck < 0.5f)
+            {
+                eLTWorld = pose.EarLTip + new Vec3(-0.02f, 0.10f, -0.15f);
+                eRTWorld = pose.EarRTip + new Vec3(-0.02f, 0.10f, 0.15f);
+            }
+            else if (app.EarStyle == EarStyle.Tufted && pose.BallTuck < 0.5f)
+            {
+                eLTWorld = pose.EarLTip + new Vec3(0f, 0.06f, -0.03f);
+                eRTWorld = pose.EarRTip + new Vec3(0f, 0.06f, 0.03f);
+            }
+
             var pel = P(pose.Pelvis);
             var mid = P(pose.MidSpine);
             var ch = P(pose.Chest);
             var nk = P(pose.Neck);
             var hd = P(pose.Head);
-            var eLB = P(pose.EarLBase); var eLT = P(pose.EarLTip);
-            var eRB = P(pose.EarRBase); var eRT = P(pose.EarRTip);
+            var eLB = P(pose.EarLBase); var eLT = P(eLTWorld);
+            var eRB = P(pose.EarRBase); var eRT = P(eRTWorld);
             var flS = P(pose.FlShoulder); var flE = P(pose.FlElbow); var flP = P(pose.FlPaw);
             var frS = P(pose.FrShoulder); var frE = P(pose.FrElbow); var frP = P(pose.FrPaw);
             var blH = P(pose.BlHip); var blK = P(pose.BlKnee); var blHk = P(pose.BlHock); var blP = P(pose.BlPaw);
@@ -1099,16 +1638,24 @@ namespace CatCursorWin
 
             var prims = new List<Primitive>();
 
-            // Tail segments (skip loose tail protrusion when tucked tightly into rolling furball)
+            // Tail segments
             if (pose.BallTuck < 0.5f)
             {
+                float tailBaseW = app.Pattern == CoatPattern.SphynxSkin ? 0.082f : (app.EarStyle == EarStyle.Tufted ? 0.145f : 0.115f);
+                float tailTipW = app.Pattern == CoatPattern.SphynxSkin ? 0.042f : (app.EarStyle == EarStyle.Tufted ? 0.105f : 0.078f);
                 for (int i = 0; i < 6; i++)
                 {
                     var t0 = tailP[i];
                     var t1 = tailP[i + 1];
-                    float r0 = scale * Lerp(0.115f, 0.078f, i / 6f);
-                    float r1 = scale * Lerp(0.115f, 0.078f, (i + 1) / 6f);
-                    Color col = (!isBlack && i % 2 == 1) ? furStripe : furMain;
+                    float r0 = scale * Lerp(tailBaseW, tailTipW, i / 6f);
+                    float r1 = scale * Lerp(tailBaseW, tailTipW, (i + 1) / 6f);
+                    Color col = furMain;
+                    if (app.Pattern == CoatPattern.Tabby && i % 2 == 1) col = furSec;
+                    else if (app.Pattern == CoatPattern.SiamesePoint && i >= 2) col = furSec;
+                    else if (app.Pattern == CoatPattern.Calico) col = (i == 2 || i == 3) ? furSec : (i >= 4 ? furPatch : furMain);
+                    else if (app.Pattern == CoatPattern.BengalSpots && i % 2 == 1) col = furSec;
+                    else if (app.Pattern == CoatPattern.Tuxedo && i == 5) col = furSec;
+
                     prims.Add(new Primitive
                     {
                         Depth = (t0.Depth + t1.Depth) * 0.5f - 0.04f,
@@ -1118,13 +1665,18 @@ namespace CatCursorWin
                 }
             }
 
+            bool sockFront = app.SockStyle == SockStyle.FrontPaws || app.SockStyle == SockStyle.AllFour || app.SockStyle == SockStyle.StripedKnee;
+            bool sockBack = app.SockStyle == SockStyle.BackPaws || app.SockStyle == SockStyle.AllFour || app.SockStyle == SockStyle.StripedKnee;
+            bool stripedSock = app.SockStyle == SockStyle.StripedKnee;
+
             Action<Projected, Projected, Projected, float, float, float> addFrontLeg = (s, e, p, uR, lR, pR) =>
             {
+                Color upperCol = (app.Pattern == CoatPattern.SphynxSkin) ? furMain : furMain;
                 prims.Add(new Primitive
                 {
                     Depth = (s.Depth + e.Depth) * 0.5f,
                     DrawBorder = (c, b) => DrawCapsule(c, s, e, uR + b, lR + b, Color.White),
-                    DrawFill = c => DrawCapsule(c, s, e, uR, lR, furMain)
+                    DrawFill = c => DrawCapsule(c, s, e, uR, lR, upperCol)
                 });
                 prims.Add(new Primitive
                 {
@@ -1132,12 +1684,29 @@ namespace CatCursorWin
                     DrawBorder = (c, b) => DrawCapsule(c, e, p, lR + b, pR + b, Color.White),
                     DrawFill = c =>
                     {
-                        DrawCapsule(c, e, p, lR, pR, furMain);
-                        if (!isBlack)
+                        Color lowerBase = sockFront ? app.SockColor : (app.Pattern == CoatPattern.SiamesePoint ? furSec : furMain);
+                        if (sockFront)
                         {
-                            // Subtle dark-orange wrist stripe on orange tabby
+                            // Split at ankle mid so sock pulls neatly up from mid-shin to paw!
+                            var midPt = new Projected { Sx = Lerp(e.Sx, p.Sx, 0.35f), Sy = Lerp(e.Sy, p.Sy, 0.35f), Depth = Lerp(e.Depth, p.Depth, 0.35f) };
+                            float sockMidR = Lerp(lR, pR, 0.35f);
+                            DrawCapsule(c, e, midPt, lR, sockMidR, furMain);
+                            DrawCapsule(c, midPt, p, sockMidR * 1.04f, pR, lowerBase);
+                            if (stripedSock)
+                            {
+                                Color cuff = ContrastStroke(app.SockColor);
+                                using (var pen = new Pen(cuff, Math.Max(1.3f, scale * 0.038f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                                    c.DrawLine(pen, midPt.Sx - sockMidR * 0.72f, midPt.Sy, midPt.Sx + sockMidR * 0.72f, midPt.Sy);
+                            }
+                        }
+                        else
+                        {
+                            DrawCapsule(c, e, p, lR, pR, lowerBase);
+                        }
+                        if ((app.Pattern == CoatPattern.Tabby || app.Pattern == CoatPattern.BengalSpots) && !sockFront)
+                        {
                             float mx = Lerp(e.Sx, p.Sx, 0.45f), my = Lerp(e.Sy, p.Sy, 0.45f);
-                            using (var pen = new Pen(furStripe, Math.Max(1.2f, scale * 0.036f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            using (var pen = new Pen(furSec, Math.Max(1.2f, scale * 0.036f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                                 c.DrawLine(pen, mx - lR * 0.55f, my, mx + lR * 0.55f, my);
                         }
                     }
@@ -1156,30 +1725,46 @@ namespace CatCursorWin
                 {
                     Depth = (k.Depth + hk.Depth) * 0.5f + 0.005f,
                     DrawBorder = (c, b) => DrawCapsule(c, k, hk, kR + b, pR + b, Color.White),
-                    DrawFill = c => DrawCapsule(c, k, hk, kR, pR, furMain)
+                    DrawFill = c =>
+                    {
+                        Color midCol = (sockBack && stripedSock) ? app.SockColor : furMain;
+                        DrawCapsule(c, k, hk, kR, pR, midCol);
+                    }
                 });
                 prims.Add(new Primitive
                 {
                     Depth = (hk.Depth + p.Depth) * 0.5f + 0.01f,
                     DrawBorder = (c, b) => DrawCapsule(c, hk, p, pR + b, pR + b, Color.White),
-                    DrawFill = c => DrawCapsule(c, hk, p, pR, pR, furMain)
+                    DrawFill = c =>
+                    {
+                        Color footCol = sockBack ? app.SockColor : (app.Pattern == CoatPattern.SiamesePoint ? furSec : furMain);
+                        DrawCapsule(c, hk, p, pR * (sockBack ? 1.05f : 1f), pR * (sockBack ? 1.05f : 1f), footCol);
+                        if (sockBack && stripedSock)
+                        {
+                            Color cuff = ContrastStroke(app.SockColor);
+                            using (var pen = new Pen(cuff, Math.Max(1.2f, scale * 0.036f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                                c.DrawLine(pen, hk.Sx - pR * 0.65f, hk.Sy, hk.Sx + pR * 0.65f, hk.Sy);
+                        }
+                    }
                 });
             };
 
             if (pose.BallTuck < 0.5f)
             {
+                float legSlim = app.Pattern == CoatPattern.SphynxSkin ? 0.86f : (app.EarStyle == EarStyle.Tufted ? 1.08f : 1.0f);
                 float flScale = (pose.StrikeSide == 1 || pose.StrikeSide == 3) ? pose.StrikePawScale : 1f;
                 float frScale = (pose.StrikeSide == 2 || pose.StrikeSide == 3) ? pose.StrikePawScale : 1f;
-                addFrontLeg(flS, flE, flP, scale * 0.165f, scale * 0.135f * (1f + (flScale - 1f) * 0.45f), scale * 0.13f * flScale);
-                addFrontLeg(frS, frE, frP, scale * 0.165f, scale * 0.135f * (1f + (frScale - 1f) * 0.45f), scale * 0.13f * frScale);
-                addBackLeg(blH, blK, blHk, blP, scale * 0.21f, scale * 0.16f, scale * 0.135f);
-                addBackLeg(brH, brK, brHk, brP, scale * 0.21f, scale * 0.16f, scale * 0.135f);
+                addFrontLeg(flS, flE, flP, scale * 0.165f * legSlim, scale * 0.135f * legSlim * (1f + (flScale - 1f) * 0.45f), scale * 0.13f * flScale);
+                addFrontLeg(frS, frE, frP, scale * 0.165f * legSlim, scale * 0.135f * legSlim * (1f + (frScale - 1f) * 0.45f), scale * 0.13f * frScale);
+                addBackLeg(blH, blK, blHk, blP, scale * 0.21f * legSlim, scale * 0.16f * legSlim, scale * 0.135f);
+                addBackLeg(brH, brK, brHk, brP, scale * 0.21f * legSlim, scale * 0.16f * legSlim, scale * 0.135f);
             }
 
             // Torso capsules (adjust chest width for sleek pear-shaped Sit pose)
-            float pelR = pose.BallTuck > 0.5f ? scale * 0.46f : scale * Lerp(0.39f, 0.43f, pose.SitBlend);
-            float midR = pose.BallTuck > 0.5f ? scale * 0.50f : scale * Lerp(0.41f, 0.37f, pose.SitBlend);
-            float chR = pose.BallTuck > 0.5f ? scale * 0.46f : scale * Lerp(0.36f, 0.30f, pose.SitBlend);
+            float bodyFluff = app.EarStyle == EarStyle.Tufted ? 1.08f : (app.Pattern == CoatPattern.SphynxSkin ? 0.92f : 1.0f);
+            float pelR = pose.BallTuck > 0.5f ? scale * 0.46f : scale * Lerp(0.39f, 0.43f, pose.SitBlend) * bodyFluff;
+            float midR = pose.BallTuck > 0.5f ? scale * 0.50f : scale * Lerp(0.41f, 0.37f, pose.SitBlend) * bodyFluff;
+            float chR = pose.BallTuck > 0.5f ? scale * 0.46f : scale * Lerp(0.36f, 0.30f, pose.SitBlend) * bodyFluff;
 
             prims.Add(new Primitive
             {
@@ -1188,22 +1773,56 @@ namespace CatCursorWin
                 DrawFill = c =>
                 {
                     DrawCapsule(c, pel, mid, pelR, midR, furMain);
-                    if (!isBlack)
+                    if (app.Pattern == CoatPattern.Tabby)
                     {
                         float dx = mid.Sx - pel.Sx, dy = mid.Sy - pel.Sy;
                         float len = (float)Math.Sqrt(dx * dx + dy * dy) + 0.001f;
                         float nx = -dy / len, ny = dx / len;
-                        using (var pen = new Pen(furStripe, Math.Max(1.4f, scale * 0.055f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        using (var pen = new Pen(furSec, Math.Max(1.4f, scale * 0.055f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                         {
                             for (int k = 0; k < 2; k++)
                             {
                                 float f = 0.28f + k * 0.44f;
                                 float sx = Lerp(pel.Sx, mid.Sx, f), sy = Lerp(pel.Sy, mid.Sy, f);
-                                c.DrawLine(pen, sx - nx * midR * 0.45f, sy - ny * midR * 0.45f, sx + nx * midR * 0.45f, sy + ny * midR * 0.45f);
+                                c.DrawLine(pen, sx - nx * midR * 0.48f, sy - ny * midR * 0.48f, sx + nx * midR * 0.48f, sy + ny * midR * 0.48f);
                             }
                         }
                     }
-                    else
+                    else if (app.Pattern == CoatPattern.Calico)
+                    {
+                        using (var b1 = new SolidBrush(furSec))
+                        using (var b2 = new SolidBrush(furPatch))
+                        {
+                            c.FillEllipse(b1, pel.Sx - pelR * 0.55f, pel.Sy - pelR * 0.42f, pelR * 0.95f, pelR * 0.80f);
+                            c.FillEllipse(b2, mid.Sx - midR * 0.25f, mid.Sy - midR * 0.36f, midR * 0.72f, midR * 0.65f);
+                        }
+                    }
+                    else if (app.Pattern == CoatPattern.BengalSpots)
+                    {
+                        using (var pen = new Pen(furSec, Math.Max(1.3f, scale * 0.036f)))
+                        using (var fill = new SolidBrush(BlendColor(furMain, furSec, 0.38f)))
+                        {
+                            float[] fs = { 0.25f, 0.65f };
+                            float[] offs = { -0.26f, 0.24f };
+                            for (int k = 0; k < 2; k++)
+                            {
+                                float sx = Lerp(pel.Sx, mid.Sx, fs[k]) + midR * offs[k];
+                                float sy = Lerp(pel.Sy, mid.Sy, fs[k]) - midR * 0.14f;
+                                float sr = midR * 0.26f;
+                                c.FillEllipse(fill, sx - sr, sy - sr, sr * 2f, sr * 1.7f);
+                                c.DrawEllipse(pen, sx - sr, sy - sr, sr * 2f, sr * 1.7f);
+                            }
+                        }
+                    }
+                    else if (app.Pattern == CoatPattern.SphynxSkin)
+                    {
+                        using (var pen = new Pen(Color.FromArgb(145, furSec), Math.Max(1f, scale * 0.025f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        {
+                            c.DrawArc(pen, pel.Sx - pelR * 0.55f, pel.Sy - pelR * 0.35f, pelR * 1.1f, pelR * 0.75f, 20f, 95f);
+                            c.DrawArc(pen, mid.Sx - midR * 0.45f, mid.Sy - midR * 0.30f, midR * 0.9f, midR * 0.6f, 15f, 100f);
+                        }
+                    }
+                    else if (isDarkCoat)
                     {
                         using (var pen = new Pen(furRim, Math.Max(1f, scale * 0.022f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                             c.DrawArc(pen, pel.Sx - pelR * 0.72f, pel.Sy - pelR * 0.55f, pelR * 1.44f, pelR * 1.15f, 15f, 110f);
@@ -1218,32 +1837,57 @@ namespace CatCursorWin
                 DrawFill = c =>
                 {
                     DrawCapsule(c, mid, ch, midR, chR, furMain);
-                    if (!isBlack)
+                    Vec3 chFwd = CatRig.RotateY(new Vec3(1f, 0f, 0f), yaw);
+                    if (app.Pattern == CoatPattern.Tabby)
                     {
                         float dx = ch.Sx - mid.Sx, dy = ch.Sy - mid.Sy;
                         float len = (float)Math.Sqrt(dx * dx + dy * dy) + 0.001f;
                         float nx = -dy / len, ny = dx / len;
-                        using (var pen = new Pen(furStripe, Math.Max(1.4f, scale * 0.055f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        using (var pen = new Pen(furSec, Math.Max(1.4f, scale * 0.055f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                         {
                             for (int k = 0; k < 2; k++)
                             {
                                 float f = 0.25f + k * 0.42f;
                                 float sx = Lerp(mid.Sx, ch.Sx, f), sy = Lerp(mid.Sy, ch.Sy, f);
-                                c.DrawLine(pen, sx - nx * chR * 0.45f, sy - ny * chR * 0.45f, sx + nx * chR * 0.45f, sy + ny * chR * 0.45f);
+                                c.DrawLine(pen, sx - nx * chR * 0.48f, sy - ny * chR * 0.48f, sx + nx * chR * 0.48f, sy + ny * chR * 0.48f);
                             }
                         }
-                        // Soft warm-cream belly patch when chest is facing viewer
-                        Vec3 chFwd = CatRig.RotateY(new Vec3(1f, 0f, 0f), yaw);
                         if (chFwd.Z * CosP > -0.2f && pose.BallTuck < 0.5f)
                         {
                             var belly = P(new Vec3(pose.Chest.X + 0.14f, pose.Chest.Y - 0.16f, pose.Chest.Z));
-                            using (var br = new SolidBrush(Color.FromArgb(175, creamSoft)))
+                            using (var br = new SolidBrush(Color.FromArgb(185, furPatch)))
+                                c.FillEllipse(br, belly.Sx - scale * 0.17f, belly.Sy - scale * 0.19f, scale * 0.34f, scale * 0.38f);
+                        }
+                    }
+                    else if (app.Pattern == CoatPattern.Tuxedo && chFwd.Z * CosP > -0.28f && pose.BallTuck < 0.5f)
+                    {
+                        var bib = P(new Vec3(pose.Chest.X + 0.15f, pose.Chest.Y - 0.14f, pose.Chest.Z));
+                        using (var br = new SolidBrush(furSec))
+                            c.FillEllipse(br, bib.Sx - chR * 0.52f, bib.Sy - chR * 0.65f, chR * 1.04f, chR * 1.28f);
+                    }
+                    else if (app.Pattern == CoatPattern.Calico)
+                    {
+                        using (var br = new SolidBrush(furSec))
+                            c.FillEllipse(br, ch.Sx - chR * 0.42f, ch.Sy - chR * 0.32f, chR * 0.72f, chR * 0.68f);
+                    }
+                    else if (app.Pattern == CoatPattern.BengalSpots)
+                    {
+                        using (var pen = new Pen(furSec, Math.Max(1.3f, scale * 0.036f)))
+                        using (var fill = new SolidBrush(BlendColor(furMain, furSec, 0.38f)))
+                        {
+                            float sr = chR * 0.28f;
+                            c.FillEllipse(fill, ch.Sx - sr, ch.Sy - sr * 0.5f, sr * 1.9f, sr * 1.5f);
+                            c.DrawEllipse(pen, ch.Sx - sr, ch.Sy - sr * 0.5f, sr * 1.9f, sr * 1.5f);
+                        }
+                        if (chFwd.Z * CosP > -0.2f && pose.BallTuck < 0.5f)
+                        {
+                            var belly = P(new Vec3(pose.Chest.X + 0.14f, pose.Chest.Y - 0.16f, pose.Chest.Z));
+                            using (var br = new SolidBrush(Color.FromArgb(180, furPatch)))
                                 c.FillEllipse(br, belly.Sx - scale * 0.16f, belly.Sy - scale * 0.18f, scale * 0.32f, scale * 0.36f);
                         }
                     }
-                    else if (pose.SitBlend > 0.5f)
+                    else if (isDarkCoat && pose.SitBlend > 0.5f)
                     {
-                        // Subtle dark-grey front leg crease lines visible in Sit/Loading
                         using (var pen = new Pen(furRim, Math.Max(1f, scale * 0.022f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                         {
                             c.DrawLine(pen, flE.Sx - scale * 0.07f, flE.Sy - scale * 0.12f, flP.Sx - scale * 0.07f, flP.Sy + scale * 0.02f);
@@ -1257,27 +1901,298 @@ namespace CatCursorWin
             {
                 Depth = (ch.Depth + nk.Depth) * 0.5f + 0.02f,
                 DrawBorder = (c, b) => DrawCapsule(c, ch, nk, chR * 0.85f + b, scale * 0.28f + b, Color.White),
-                DrawFill = c => DrawCapsule(c, ch, nk, chR * 0.85f, scale * 0.28f, furMain)
+                DrawFill = c =>
+                {
+                    DrawCapsule(c, ch, nk, chR * 0.85f, scale * 0.28f, furMain);
+                    if (app.EarStyle == EarStyle.Tufted && app.Pattern == CoatPattern.Tabby)
+                    {
+                        using (var ruffBr = new SolidBrush(furPatch))
+                            c.FillEllipse(ruffBr, ch.Sx - scale * 0.22f, ch.Sy - scale * 0.10f, scale * 0.44f, scale * 0.24f);
+                    }
+                    else if (app.Pattern == CoatPattern.Tuxedo)
+                    {
+                        Vec3 chFwd = CatRig.RotateY(new Vec3(1f, 0f, 0f), yaw);
+                        if (chFwd.Z * CosP > -0.25f)
+                        {
+                            using (var br = new SolidBrush(furSec))
+                                c.FillEllipse(br, nk.Sx - scale * 0.15f, nk.Sy - scale * 0.04f, scale * 0.30f, scale * 0.24f);
+                        }
+                    }
+                }
             });
 
-            // Smooth Ears integrated into Head dome
-            float earW = scale * (pose.BallTuck > 0.5f ? 0.16f : 0.22f);
+            // Cute Dresses & Outfits (3D-projected primitives sorted inside prims!)
+            if (app.DressStyle != DressStyle.None && pose.BallTuck < 0.5f)
+            {
+                var waist = P(Vec3.Lerp(pose.Pelvis, pose.MidSpine, 0.35f));
+                var chestTop = P(Vec3.Lerp(pose.Chest, pose.Neck, 0.18f));
+                Color dc = app.DressColor;
+                Color dt = app.DressTrimColor;
+
+                if (app.DressStyle == DressStyle.CozySweater || app.DressStyle == DressStyle.SailorSuit)
+                {
+                    float wR = midR * 1.12f;
+                    float cR = chR * 1.10f;
+                    prims.Add(new Primitive
+                    {
+                        Depth = (waist.Depth + chestTop.Depth) * 0.5f + 0.032f,
+                        DrawBorder = (c, b) => DrawCapsule(c, waist, chestTop, wR + b, cR + b, Color.White),
+                        DrawFill = c =>
+                        {
+                            DrawCapsule(c, waist, chestTop, wR, cR, dc);
+                            float dx = chestTop.Sx - waist.Sx, dy = chestTop.Sy - waist.Sy;
+                            float len = (float)Math.Sqrt(dx * dx + dy * dy) + 0.001f;
+                            float nx = -dy / len, ny = dx / len;
+                            using (var pen = new Pen(dt, Math.Max(1.8f, scale * 0.052f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            {
+                                c.DrawLine(pen, waist.Sx - nx * wR * 0.72f, waist.Sy - ny * wR * 0.72f, waist.Sx + nx * wR * 0.72f, waist.Sy + ny * wR * 0.72f);
+                                if (app.DressStyle == DressStyle.SailorSuit)
+                                {
+                                    float sx = Lerp(waist.Sx, chestTop.Sx, 0.78f), sy = Lerp(waist.Sy, chestTop.Sy, 0.78f);
+                                    c.DrawLine(pen, sx - nx * cR * 0.78f, sy - ny * cR * 0.78f, sx + nx * cR * 0.78f, sy + ny * cR * 0.78f);
+                                }
+                                else
+                                {
+                                    float sx = Lerp(waist.Sx, chestTop.Sx, 0.50f), sy = Lerp(waist.Sy, chestTop.Sy, 0.50f);
+                                    c.DrawLine(pen, sx - nx * midR * 0.80f, sy - ny * midR * 0.80f, sx + nx * midR * 0.80f, sy + ny * midR * 0.80f);
+                                }
+                            }
+                        }
+                    });
+                }
+                else if (app.DressStyle == DressStyle.MaidDress || app.DressStyle == DressStyle.PrincessTutu)
+                {
+                    // Bodice over chest-waist
+                    prims.Add(new Primitive
+                    {
+                        Depth = (waist.Depth + chestTop.Depth) * 0.5f + 0.032f,
+                        DrawBorder = (c, b) => DrawCapsule(c, waist, chestTop, midR * 1.08f + b, chR * 1.05f + b, Color.White),
+                        DrawFill = c =>
+                        {
+                            DrawCapsule(c, waist, chestTop, midR * 1.08f, chR * 1.05f, dc);
+                            Vec3 fwd = CatRig.RotateY(new Vec3(1f, 0f, 0f), yaw);
+                            if (app.DressStyle == DressStyle.MaidDress && fwd.Z * CosP > -0.25f)
+                            {
+                                var ap = P(Vec3.Lerp(pose.Pelvis, pose.Chest, 0.55f) + new Vec3(0.18f, -0.05f, 0f));
+                                using (var abr = new SolidBrush(dt))
+                                    c.FillEllipse(abr, ap.Sx - scale * 0.16f, ap.Sy - scale * 0.16f, scale * 0.32f, scale * 0.34f);
+                            }
+                        }
+                    });
+                    // Flared 3D pleated skirt petals circling pelvis
+                    Vec3 skirtCenter = Vec3.Lerp(pose.Pelvis, pose.MidSpine, 0.25f);
+                    int lobes = 7;
+                    for (int li = 0; li < lobes; li++)
+                    {
+                        float aRing = (li / (float)lobes) * (float)(Math.PI * 2.0);
+                        Vec3 petalPos = skirtCenter + new Vec3((float)Math.Cos(aRing) * 0.34f, -0.14f, (float)Math.Sin(aRing) * 0.34f);
+                        var pp = P(petalPos);
+                        float prR = scale * (app.DressStyle == DressStyle.PrincessTutu ? 0.22f : 0.20f);
+                        bool isTrimLobe = (app.DressStyle == DressStyle.PrincessTutu && li % 2 == 1);
+                        Color lobeCol = isTrimLobe ? BlendColor(dc, dt, 0.55f) : dc;
+                        prims.Add(new Primitive
+                        {
+                            Depth = pp.Depth + 0.036f,
+                            DrawBorder = (c, b) =>
+                            {
+                                using (var br = new SolidBrush(Color.White))
+                                    c.FillEllipse(br, pp.Sx - (prR + b), pp.Sy - (prR * 0.82f + b), (prR + b) * 2f, (prR * 0.82f + b) * 2f);
+                            },
+                            DrawFill = c =>
+                            {
+                                using (var br = new SolidBrush(lobeCol))
+                                    c.FillEllipse(br, pp.Sx - prR, pp.Sy - prR * 0.82f, prR * 2f, prR * 1.64f);
+                                using (var trimP = new Pen(dt, Math.Max(1.3f, scale * 0.035f)))
+                                    c.DrawArc(trimP, pp.Sx - prR * 0.88f, pp.Sy - prR * 0.72f, prR * 1.76f, prR * 1.44f, 15f, 150f);
+                            }
+                        });
+                    }
+                }
+                else if (app.DressStyle == DressStyle.WizardCape)
+                {
+                    var capeNeck = P(Vec3.Lerp(pose.Chest, pose.Neck, 0.55f));
+                    var capeTail = P(pose.Pelvis + new Vec3(-0.36f, -0.06f, 0f));
+                    prims.Add(new Primitive
+                    {
+                        Depth = Math.Min(pel.Depth, ch.Depth) + 0.034f,
+                        DrawBorder = (c, b) => DrawCapsule(c, capeTail, capeNeck, scale * 0.44f + b, scale * 0.30f + b, Color.White),
+                        DrawFill = c =>
+                        {
+                            DrawCapsule(c, capeTail, capeNeck, scale * 0.44f, scale * 0.30f, dc);
+                            using (var pen = new Pen(dt, Math.Max(1.6f, scale * 0.042f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                                c.DrawArc(pen, capeTail.Sx - scale * 0.34f, capeTail.Sy - scale * 0.24f, scale * 0.68f, scale * 0.48f, 20f, 140f);
+                        }
+                    });
+                }
+            }
+
+            // Collars & Swinging Bells/Charms
+            if ((app.CollarStyle != CollarStyle.None || app.BellStyle != BellStyle.None) && pose.BallTuck < 0.5f)
+            {
+                Vec3 colBase = Vec3.Lerp(pose.Chest, pose.Neck, 0.52f);
+                var colL = P(colBase + new Vec3(0.06f, -0.02f, -0.25f));
+                var colR = P(colBase + new Vec3(0.06f, -0.02f, 0.25f));
+                var colFront = P(colBase + new Vec3(0.28f, -0.04f, 0f));
+                var colBack = P(colBase + new Vec3(-0.22f, 0.02f, 0f));
+
+                if (app.CollarStyle != CollarStyle.None)
+                {
+                    float bandR = app.CollarStyle == CollarStyle.CozyScarf ? scale * 0.105f : scale * 0.068f;
+                    prims.Add(new Primitive
+                    {
+                        Depth = (colL.Depth + colFront.Depth) * 0.5f + 0.045f,
+                        DrawBorder = (c, b) =>
+                        {
+                            DrawCapsule(c, colL, colFront, bandR + b * 0.65f, bandR + b * 0.65f, Color.White);
+                            DrawCapsule(c, colFront, colR, bandR + b * 0.65f, bandR + b * 0.65f, Color.White);
+                        },
+                        DrawFill = c =>
+                        {
+                            DrawCapsule(c, colL, colFront, bandR, bandR, app.CollarColor);
+                            DrawCapsule(c, colFront, colR, bandR, bandR, app.CollarColor);
+                            if (app.CollarStyle == CollarStyle.Studded && colFront.Depth > colBack.Depth - 0.12f)
+                            {
+                                using (var stBr = new SolidBrush(Color.FromArgb(245, 246, 250)))
+                                {
+                                    float sr = scale * 0.032f;
+                                    c.FillEllipse(stBr, colFront.Sx - sr, colFront.Sy - sr, sr * 2f, sr * 2f);
+                                    c.FillEllipse(stBr, Lerp(colL.Sx, colFront.Sx, 0.5f) - sr * 0.8f, Lerp(colL.Sy, colFront.Sy, 0.5f) - sr * 0.8f, sr * 1.6f, sr * 1.6f);
+                                    c.FillEllipse(stBr, Lerp(colR.Sx, colFront.Sx, 0.5f) - sr * 0.8f, Lerp(colR.Sy, colFront.Sy, 0.5f) - sr * 0.8f, sr * 1.6f, sr * 1.6f);
+                                }
+                            }
+                            else if (app.CollarStyle == CollarStyle.RibbonBow && colFront.Depth > colBack.Depth - 0.18f)
+                            {
+                                float bw = scale * 0.15f, bh = scale * 0.095f;
+                                PointF[] lw = { new PointF(colFront.Sx, colFront.Sy), new PointF(colFront.Sx - bw, colFront.Sy - bh), new PointF(colFront.Sx - bw, colFront.Sy + bh) };
+                                PointF[] rw = { new PointF(colFront.Sx, colFront.Sy), new PointF(colFront.Sx + bw, colFront.Sy - bh), new PointF(colFront.Sx + bw, colFront.Sy + bh) };
+                                using (var br = new SolidBrush(app.CollarColor))
+                                using (var pen = new Pen(ContrastStroke(app.CollarColor), Math.Max(1.2f, scale * 0.028f)))
+                                {
+                                    c.FillPolygon(br, lw); c.DrawPolygon(pen, lw);
+                                    c.FillPolygon(br, rw); c.DrawPolygon(pen, rw);
+                                    c.FillEllipse(br, colFront.Sx - scale * 0.048f, colFront.Sy - scale * 0.048f, scale * 0.096f, scale * 0.096f);
+                                }
+                            }
+                            else if (app.CollarStyle == CollarStyle.CozyScarf)
+                            {
+                                var tailEnd = P(colBase + new Vec3(0.32f, -0.34f, 0.10f));
+                                DrawCapsule(c, colFront, tailEnd, bandR * 0.9f, bandR * 0.72f, AdjustBrightness(app.CollarColor, 0.88f));
+                            }
+                        }
+                    });
+                }
+
+                if (app.BellStyle != BellStyle.None && colFront.Depth >= colBack.Depth - 0.15f)
+                {
+                    var bellPos = P(colBase + new Vec3(0.33f, -0.17f, 0f));
+                    float br = scale * 0.105f;
+                    prims.Add(new Primitive
+                    {
+                        Depth = bellPos.Depth + 0.068f,
+                        DrawBorder = (c, b) =>
+                        {
+                            using (var wb = new SolidBrush(Color.White))
+                                c.FillEllipse(wb, bellPos.Sx - (br + b * 0.6f), bellPos.Sy - (br + b * 0.6f), (br + b * 0.6f) * 2f, (br + b * 0.6f) * 2f);
+                        },
+                        DrawFill = c =>
+                        {
+                            if (app.BellStyle == BellStyle.GoldBell)
+                            {
+                                using (var bBr = new SolidBrush(app.BellColor))
+                                using (var rim = new Pen(ContrastStroke(app.BellColor), Math.Max(1.2f, scale * 0.026f)))
+                                using (var gl = new SolidBrush(Color.FromArgb(200, 255, 255, 255)))
+                                using (var dark = new SolidBrush(Color.FromArgb(55, 38, 12)))
+                                {
+                                    c.FillEllipse(bBr, bellPos.Sx - br, bellPos.Sy - br, br * 2f, br * 2f);
+                                    c.DrawEllipse(rim, bellPos.Sx - br, bellPos.Sy - br, br * 2f, br * 2f);
+                                    c.FillEllipse(gl, bellPos.Sx - br * 0.48f, bellPos.Sy - br * 0.56f, br * 0.45f, br * 0.35f);
+                                    c.FillEllipse(dark, bellPos.Sx - br * 0.22f, bellPos.Sy + br * 0.25f, br * 0.44f, br * 0.38f);
+                                }
+                            }
+                            else if (app.BellStyle == BellStyle.HeartTag)
+                            {
+                                float hs = br * 1.15f;
+                                using (var hb = new SolidBrush(app.BellColor))
+                                using (var path = new GraphicsPath())
+                                {
+                                    path.AddBezier(bellPos.Sx, bellPos.Sy + hs * 0.8f, bellPos.Sx - hs * 1.15f, bellPos.Sy - hs * 0.05f, bellPos.Sx - hs * 0.55f, bellPos.Sy - hs * 0.9f, bellPos.Sx, bellPos.Sy - hs * 0.22f);
+                                    path.AddBezier(bellPos.Sx, bellPos.Sy - hs * 0.22f, bellPos.Sx + hs * 0.55f, bellPos.Sy - hs * 0.9f, bellPos.Sx + hs * 1.15f, bellPos.Sy - hs * 0.05f, bellPos.Sx, bellPos.Sy + hs * 0.8f);
+                                    c.FillPath(hb, path);
+                                }
+                            }
+                            else
+                            {
+                                var pts = new PointF[10];
+                                for (int k = 0; k < 10; k++)
+                                {
+                                    float rr = (k % 2 == 0) ? br * 1.25f : br * 0.52f;
+                                    float a = k * (float)(Math.PI / 5.0) - (float)(Math.PI / 2.0);
+                                    pts[k] = new PointF(bellPos.Sx + (float)Math.Cos(a) * rr, bellPos.Sy + (float)Math.Sin(a) * rr);
+                                }
+                                using (var sb = new SolidBrush(app.BellColor))
+                                    c.FillPolygon(sb, pts);
+                            }
+                        }
+                    });
+                }
+            }
+
+            // Ears integrated into Head dome
+            Color earColL = furMain;
+            Color earColR = furMain;
+            if (app.Pattern == CoatPattern.SiamesePoint) { earColL = furSec; earColR = furSec; }
+            else if (app.Pattern == CoatPattern.Calico) { earColL = furSec; earColR = furPatch; }
+
+            float earW = scale * (pose.BallTuck > 0.5f ? 0.16f : (app.EarStyle == EarStyle.LargeFlared ? 0.26f : (app.EarStyle == EarStyle.Folded ? 0.24f : 0.22f)));
             prims.Add(new Primitive
             {
                 Depth = (eLB.Depth + eLT.Depth) * 0.5f,
                 DrawBorder = (c, b) => DrawRoundedEar(c, hd, eLB, eLT, earW, b, Color.White),
-                DrawFill = c => DrawRoundedEar(c, hd, eLB, eLT, earW, 0f, furMain)
+                DrawFill = c =>
+                {
+                    DrawRoundedEar(c, hd, eLB, eLT, earW, 0f, earColL);
+                    if (app.EarStyle == EarStyle.Tufted)
+                    {
+                        float ux = (eLT.Sx - hd.Sx), uy = (eLT.Sy - hd.Sy);
+                        float ul = (float)Math.Sqrt(ux * ux + uy * uy) + 0.001f;
+                        using (var pen = new Pen(furSec, Math.Max(1.4f, scale * 0.042f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            c.DrawLine(pen, eLT.Sx, eLT.Sy, eLT.Sx + (ux / ul) * scale * 0.14f, eLT.Sy + (uy / ul) * scale * 0.14f);
+                    }
+                    else if (app.EarStyle == EarStyle.LargeFlared || app.Pattern == CoatPattern.Solid)
+                    {
+                        Vec3 hFwd = CatRig.RotateY(new Vec3(1f, 0f, 0f), yaw + pose.HeadYaw);
+                        if (hFwd.Z * CosP > -0.1f && app.EarStyle == EarStyle.LargeFlared)
+                            DrawRoundedEar(c, hd, eLB, eLT, earW * 0.52f, -scale * 0.03f, app.NoseColor);
+                    }
+                }
             });
             prims.Add(new Primitive
             {
                 Depth = (eRB.Depth + eRT.Depth) * 0.5f,
                 DrawBorder = (c, b) => DrawRoundedEar(c, hd, eRB, eRT, earW, b, Color.White),
-                DrawFill = c => DrawRoundedEar(c, hd, eRB, eRT, earW, 0f, furMain)
+                DrawFill = c =>
+                {
+                    DrawRoundedEar(c, hd, eRB, eRT, earW, 0f, earColR);
+                    if (app.EarStyle == EarStyle.Tufted)
+                    {
+                        float ux = (eRT.Sx - hd.Sx), uy = (eRT.Sy - hd.Sy);
+                        float ul = (float)Math.Sqrt(ux * ux + uy * uy) + 0.001f;
+                        using (var pen = new Pen(furSec, Math.Max(1.4f, scale * 0.042f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            c.DrawLine(pen, eRT.Sx, eRT.Sy, eRT.Sx + (ux / ul) * scale * 0.14f, eRT.Sy + (uy / ul) * scale * 0.14f);
+                    }
+                    else if (app.EarStyle == EarStyle.LargeFlared)
+                    {
+                        Vec3 hFwd = CatRig.RotateY(new Vec3(1f, 0f, 0f), yaw + pose.HeadYaw);
+                        if (hFwd.Z * CosP > -0.1f)
+                            DrawRoundedEar(c, hd, eRB, eRT, earW * 0.52f, -scale * 0.03f, app.NoseColor);
+                    }
+                }
             });
 
             // Rounded Dome Head
-            float headRx = scale * (pose.BallTuck > 0.5f ? 0.50f : 0.49f);
-            float headRy = scale * (pose.BallTuck > 0.5f ? 0.48f : 0.45f);
+            float headScaleMod = app.EarStyle == EarStyle.LargeFlared ? 0.94f : (app.EarStyle == EarStyle.Tufted ? 1.04f : 1.0f);
+            float headRx = scale * (pose.BallTuck > 0.5f ? 0.50f : 0.49f) * headScaleMod;
+            float headRy = scale * (pose.BallTuck > 0.5f ? 0.48f : 0.45f) * headScaleMod;
             prims.Add(new Primitive
             {
                 Depth = hd.Depth + 0.06f,
@@ -1294,28 +2209,43 @@ namespace CatCursorWin
                     Vec3 headForward = CatRig.RotateY(new Vec3(1f, 0f, 0f), yaw + pose.HeadYaw);
                     float facingCam = headForward.Z * CosP + (pose.HeadPitch * 0.5f) * SinP;
 
-                    if (!isBlack)
+                    if (app.Pattern == CoatPattern.SiamesePoint && facingCam > -0.35f)
                     {
-                        // 3 forehead tabby stripes
-                        if (facingCam > -0.35f)
+                        var maskP = P(pose.Head + new Vec3(0.32f, -0.06f, 0f));
+                        using (var mbr = new SolidBrush(Color.FromArgb(225, furSec)))
+                            c.FillEllipse(mbr, maskP.Sx - headRx * 0.62f, maskP.Sy - headRy * 0.52f, headRx * 1.24f, headRy * 1.04f);
+                    }
+                    else if (app.Pattern == CoatPattern.Tuxedo && facingCam > -0.15f)
+                    {
+                        var muz = P(pose.Head + new Vec3(0.38f, -0.19f, 0f));
+                        using (var wbr = new SolidBrush(furSec))
+                            c.FillEllipse(wbr, muz.Sx - headRx * 0.46f, muz.Sy - headRy * 0.28f, headRx * 0.92f, headRy * 0.56f);
+                    }
+                    else if (app.Pattern == CoatPattern.Calico)
+                    {
+                        var pTop = P(pose.Head + new Vec3(0.08f, 0.26f, -0.22f));
+                        using (var cbr = new SolidBrush(furSec))
+                            c.FillEllipse(cbr, pTop.Sx - headRx * 0.42f, pTop.Sy - headRy * 0.32f, headRx * 0.84f, headRy * 0.64f);
+                    }
+
+                    if (app.Pattern == CoatPattern.Tabby || app.Pattern == CoatPattern.BengalSpots)
+                    {
+                        // Crown/forehead tabby stripes (also slightly visible from above/behind!)
+                        var browP = P(pose.Head + new Vec3(0.16f, 0.28f, 0f));
+                        using (var pen = new Pen(furSec, Math.Max(1.4f, scale * 0.045f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                         {
-                            var browP = P(pose.Head + new Vec3(0.24f, 0.25f, 0f));
-                            using (var pen = new Pen(furStripe, Math.Max(1.4f, scale * 0.045f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            for (int off = -1; off <= 1; off++)
                             {
-                                for (int off = -1; off <= 1; off++)
-                                {
-                                    float topH = off == 0 ? 0.13f : 0.09f;
-                                    c.DrawLine(pen, browP.Sx + off * scale * 0.085f, browP.Sy - scale * topH,
-                                        browP.Sx + off * scale * 0.075f, browP.Sy + scale * 0.05f);
-                                }
+                                float topH = off == 0 ? 0.13f : 0.09f;
+                                c.DrawLine(pen, browP.Sx + off * scale * 0.085f, browP.Sy - scale * topH,
+                                    browP.Sx + off * scale * 0.075f, browP.Sy + scale * 0.05f);
                             }
                         }
-                        // Cheek stripes on outer left/right cheeks when face visible
                         if (facingCam > 0.05f)
                         {
                             var cheekL = P(pose.Head + new Vec3(0.20f, -0.08f, -0.38f));
                             var cheekR = P(pose.Head + new Vec3(0.20f, -0.08f, 0.38f));
-                            using (var pen = new Pen(furStripe, Math.Max(1.1f, scale * 0.032f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            using (var pen = new Pen(furSec, Math.Max(1.1f, scale * 0.032f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                             {
                                 c.DrawLine(pen, cheekL.Sx - scale * 0.06f, cheekL.Sy - scale * 0.02f, cheekL.Sx + scale * 0.04f, cheekL.Sy);
                                 c.DrawLine(pen, cheekL.Sx - scale * 0.05f, cheekL.Sy + scale * 0.05f, cheekL.Sx + scale * 0.04f, cheekL.Sy + scale * 0.05f);
@@ -1324,17 +2254,26 @@ namespace CatCursorWin
                             }
                         }
                     }
-                    else
+                    else if (app.Pattern == CoatPattern.SphynxSkin && facingCam > -0.35f)
                     {
-                        // Subtle chin/collar contour stroke on black cat
-                        if (facingCam > -0.4f)
+                        var browP = P(pose.Head + new Vec3(0.22f, 0.24f, 0f));
+                        using (var pen = new Pen(Color.FromArgb(145, furSec), Math.Max(1f, scale * 0.028f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                         {
-                            using (var pen = new Pen(furRim, Math.Max(1f, scale * 0.022f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                                c.DrawArc(pen, hd.Sx - headRx * 0.85f, hd.Sy - headRy * 0.65f, headRx * 1.70f, headRy * 1.50f, 25f, 110f);
+                            c.DrawLine(pen, browP.Sx - scale * 0.12f, browP.Sy - scale * 0.02f, browP.Sx + scale * 0.12f, browP.Sy - scale * 0.02f);
+                            c.DrawLine(pen, browP.Sx - scale * 0.09f, browP.Sy + scale * 0.04f, browP.Sx + scale * 0.09f, browP.Sy + scale * 0.04f);
                         }
+                    }
+                    else if (isDarkCoat && facingCam > -0.4f)
+                    {
+                        using (var pen = new Pen(furRim, Math.Max(1f, scale * 0.022f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            c.DrawArc(pen, hd.Sx - headRx * 0.85f, hd.Sy - headRy * 0.65f, headRx * 1.70f, headRy * 1.50f, 25f, 110f);
                     }
 
                     // Eyes
+                    Color arcEyeColor = isDarkCoat ? app.EyeColor : AdjustBrightness(app.EyeColor, 0.62f);
+                    if (app.UseEyeRim && (app.EyeColor.R + app.EyeColor.G + app.EyeColor.B) / 3 < 70)
+                        arcEyeColor = Color.FromArgb(86, 40, 14);
+
                     Action<Vec3> drawEye = localOffset =>
                     {
                         Vec3 eyeWorld = pose.Head + localOffset;
@@ -1344,32 +2283,36 @@ namespace CatCursorWin
 
                         var ep = P(eyeWorld);
                         float squashX = Math.Max(0.42f, Math.Min(1f, 0.44f + eyeDot * 0.66f));
-                        float er = scale * 0.112f;
+                        float er = scale * 0.114f;
 
                         if (pose.Eyes == EyeMode.Open)
                         {
-                            if (isBlack)
+                            if (app.UseEyeRim)
                             {
-                                // Signature bright golden-amber rings
-                                using (var br = new SolidBrush(Color.FromArgb(242, 180, 46)))
-                                    c.FillEllipse(br, ep.Sx - er * squashX, ep.Sy - er, er * 2f * squashX, er * 2f);
-                                using (var br = new SolidBrush(Color.FromArgb(14, 14, 16)))
-                                    c.FillEllipse(br, ep.Sx - er * 0.56f * squashX, ep.Sy - er * 0.56f, er * 1.12f * squashX, er * 1.12f);
+                                using (var rim = new SolidBrush(app.EyeRimColor))
+                                    c.FillEllipse(rim, ep.Sx - er * 1.06f * squashX, ep.Sy - er * 1.08f, er * 2.12f * squashX, er * 2.16f);
+                                using (var iris = new SolidBrush(app.EyeColor))
+                                    c.FillEllipse(iris, ep.Sx - er * 0.86f * squashX, ep.Sy - er * 0.88f, er * 1.72f * squashX, er * 1.76f);
+                                if ((app.EyeColor.R + app.EyeColor.G + app.EyeColor.B) / 3 > 70)
+                                {
+                                    using (var pup = new SolidBrush(Color.FromArgb(16, 16, 18)))
+                                        c.FillEllipse(pup, ep.Sx - er * 0.45f * squashX, ep.Sy - er * 0.52f, er * 0.90f * squashX, er * 1.04f);
+                                }
                             }
                             else
                             {
-                                // Orange cat: dark oval eyes with thin crisp cream-white ring
-                                using (var br = new SolidBrush(Color.FromArgb(255, 248, 238)))
-                                    c.FillEllipse(br, ep.Sx - er * 1.04f * squashX, ep.Sy - er * 1.06f, er * 2.08f * squashX, er * 2.12f);
-                                using (var br = new SolidBrush(Color.FromArgb(24, 18, 16)))
-                                    c.FillEllipse(br, ep.Sx - er * 0.84f * squashX, ep.Sy - er * 0.86f, er * 1.68f * squashX, er * 1.72f);
+                                using (var iris = new SolidBrush(app.EyeColor))
+                                    c.FillEllipse(iris, ep.Sx - er * squashX, ep.Sy - er, er * 2f * squashX, er * 2f);
+                                using (var pup = new SolidBrush(Color.FromArgb(14, 14, 16)))
+                                    c.FillEllipse(pup, ep.Sx - er * 0.56f * squashX, ep.Sy - er * 0.56f, er * 1.12f * squashX, er * 1.12f);
                             }
+                            // Subtle specular sparkle when eyes are open
+                            using (var glint = new SolidBrush(Color.FromArgb(205, 255, 255, 255)))
+                                c.FillEllipse(glint, ep.Sx - er * 0.42f * squashX, ep.Sy - er * 0.48f, er * 0.34f * squashX, er * 0.34f);
                         }
                         else if (pose.Eyes == EyeMode.Happy)
                         {
-                            // Upward-curved happy arcs (⌒ ⌒)
-                            Color lc = isBlack ? Color.FromArgb(242, 180, 46) : Color.FromArgb(86, 40, 14);
-                            using (var pen = new Pen(lc, Math.Max(2f, scale * 0.044f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            using (var pen = new Pen(arcEyeColor, Math.Max(2f, scale * 0.044f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                             {
                                 float rx = er * 0.88f * squashX, ry = er * 0.88f;
                                 c.DrawArc(pen, ep.Sx - rx, ep.Sy + er * 0.25f - ry, rx * 2f, ry * 2f, 205f, 130f);
@@ -1377,9 +2320,7 @@ namespace CatCursorWin
                         }
                         else if (pose.Eyes == EyeMode.Sleep || pose.Eyes == EyeMode.Blink)
                         {
-                            // Downward-curved sleep/blink arcs (︶ ︶)
-                            Color lc = isBlack ? Color.FromArgb(242, 180, 46) : Color.FromArgb(86, 40, 14);
-                            using (var pen = new Pen(lc, Math.Max(2f, scale * 0.044f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            using (var pen = new Pen(arcEyeColor, Math.Max(2f, scale * 0.044f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                             {
                                 float rx = er * 0.84f * squashX, ry = er * 0.84f;
                                 c.DrawArc(pen, ep.Sx - rx, ep.Sy - er * 0.14f - ry, rx * 2f, ry * 2f, 25f, 130f);
@@ -1387,17 +2328,36 @@ namespace CatCursorWin
                         }
                         else
                         {
-                            // Drowsy / squint half-closed eyes
-                            Color lc = isBlack ? Color.FromArgb(242, 180, 46) : Color.FromArgb(86, 40, 14);
-                            using (var pen = new Pen(lc, Math.Max(2f, scale * 0.044f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                            {
+                            using (var pen = new Pen(arcEyeColor, Math.Max(2f, scale * 0.044f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                                 c.DrawLine(pen, ep.Sx - er * 0.72f * squashX, ep.Sy - er * 0.08f, ep.Sx + er * 0.72f * squashX, ep.Sy + er * 0.04f);
-                            }
                         }
                     };
 
                     drawEye(new Vec3(0.37f, -0.05f, -0.20f));
                     drawEye(new Vec3(0.37f, -0.05f, 0.20f));
+
+                    // Cute subtle kitty nose when facing viewer
+                    if (facingCam > 0.10f)
+                    {
+                        var np = P(pose.Head + new Vec3(0.45f, -0.11f, 0f));
+                        float nr = scale * 0.042f;
+                        using (var nbr = new SolidBrush(app.NoseColor))
+                            c.FillEllipse(nbr, np.Sx - nr * 1.1f, np.Sy - nr * 0.7f, nr * 2.2f, nr * 1.4f);
+                    }
+
+                    // Round glasses overlay over eyes
+                    if (app.HatStyle == HatStyle.RoundGlasses && facingCam > -0.05f)
+                    {
+                        var el = P(pose.Head + new Vec3(0.42f, -0.05f, -0.20f));
+                        var erp = P(pose.Head + new Vec3(0.42f, -0.05f, 0.20f));
+                        float gr = scale * 0.145f;
+                        using (var gpen = new Pen(app.HatColor, Math.Max(1.6f, scale * 0.042f)))
+                        {
+                            c.DrawEllipse(gpen, el.Sx - gr, el.Sy - gr, gr * 2f, gr * 2f);
+                            c.DrawEllipse(gpen, erp.Sx - gr, erp.Sy - gr, gr * 2f, gr * 2f);
+                            c.DrawLine(gpen, el.Sx + gr * 0.7f, el.Sy, erp.Sx - gr * 0.7f, erp.Sy);
+                        }
+                    }
 
                     // Open Meow mouth
                     if (pose.MouthOpen > 0.05f && facingCam > -0.25f)
@@ -1427,6 +2387,121 @@ namespace CatCursorWin
                     }
                 }
             });
+
+            // Head accessories (Bow, Crown, Beret, Flower Clip)
+            if (app.HatStyle != HatStyle.None && app.HatStyle != HatStyle.RoundGlasses && pose.BallTuck < 0.5f)
+            {
+                if (app.HatStyle == HatStyle.HeadBow)
+                {
+                    var hp = PH(new Vec3(0.06f, 0.45f, -0.22f));
+                    prims.Add(new Primitive
+                    {
+                        Depth = hp.Depth + 0.09f,
+                        DrawBorder = (c, b) =>
+                        {
+                            using (var wb = new SolidBrush(Color.White))
+                                c.FillEllipse(wb, hp.Sx - (scale * 0.19f + b), hp.Sy - (scale * 0.11f + b), (scale * 0.19f + b) * 2f, (scale * 0.11f + b) * 2f);
+                        },
+                        DrawFill = c =>
+                        {
+                            float bw = scale * 0.18f, bh = scale * 0.10f;
+                            PointF[] lw = { new PointF(hp.Sx, hp.Sy), new PointF(hp.Sx - bw, hp.Sy - bh), new PointF(hp.Sx - bw * 0.9f, hp.Sy + bh) };
+                            PointF[] rw = { new PointF(hp.Sx, hp.Sy), new PointF(hp.Sx + bw, hp.Sy - bh), new PointF(hp.Sx + bw * 0.9f, hp.Sy + bh) };
+                            using (var br = new SolidBrush(app.HatColor))
+                            using (var br2 = new SolidBrush(BlendColor(app.HatColor, Color.White, 0.35f)))
+                            {
+                                c.FillPolygon(br, lw); c.FillPolygon(br, rw);
+                                c.FillEllipse(br2, hp.Sx - scale * 0.05f, hp.Sy - scale * 0.05f, scale * 0.10f, scale * 0.10f);
+                            }
+                        }
+                    });
+                }
+                else if (app.HatStyle == HatStyle.TinyCrown)
+                {
+                    var cp = PH(new Vec3(0.02f, 0.48f, 0f));
+                    float cw = scale * 0.22f, chH = scale * 0.22f;
+                    PointF[] cPts =
+                    {
+                        new PointF(cp.Sx - cw, cp.Sy + chH * 0.35f),
+                        new PointF(cp.Sx - cw * 1.05f, cp.Sy - chH * 0.55f),
+                        new PointF(cp.Sx - cw * 0.42f, cp.Sy - chH * 0.10f),
+                        new PointF(cp.Sx, cp.Sy - chH * 0.78f),
+                        new PointF(cp.Sx + cw * 0.42f, cp.Sy - chH * 0.10f),
+                        new PointF(cp.Sx + cw * 1.05f, cp.Sy - chH * 0.55f),
+                        new PointF(cp.Sx + cw, cp.Sy + chH * 0.35f)
+                    };
+                    prims.Add(new Primitive
+                    {
+                        Depth = cp.Depth + 0.09f,
+                        DrawBorder = (c, b) =>
+                        {
+                            using (var wp = new Pen(Color.White, b * 2f) { LineJoin = LineJoin.Round })
+                                c.DrawPolygon(wp, cPts);
+                        },
+                        DrawFill = c =>
+                        {
+                            using (var br = new SolidBrush(app.HatColor))
+                            using (var gem = new SolidBrush(Color.FromArgb(240, 72, 128)))
+                            {
+                                c.FillPolygon(br, cPts);
+                                c.FillEllipse(gem, cp.Sx - scale * 0.036f, cp.Sy - scale * 0.04f, scale * 0.072f, scale * 0.072f);
+                            }
+                        }
+                    });
+                }
+                else if (app.HatStyle == HatStyle.Beret)
+                {
+                    var bp = PH(new Vec3(-0.02f, 0.46f, 0.06f));
+                    float rx = scale * 0.32f, ry = scale * 0.15f;
+                    prims.Add(new Primitive
+                    {
+                        Depth = bp.Depth + 0.09f,
+                        DrawBorder = (c, b) =>
+                        {
+                            using (var wb = new SolidBrush(Color.White))
+                                c.FillEllipse(wb, bp.Sx - (rx + b), bp.Sy - (ry + b), (rx + b) * 2f, (ry + b) * 2f);
+                        },
+                        DrawFill = c =>
+                        {
+                            using (var br = new SolidBrush(app.HatColor))
+                            using (var stem = new Pen(ContrastStroke(app.HatColor), Math.Max(1.6f, scale * 0.04f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            {
+                                c.FillEllipse(br, bp.Sx - rx, bp.Sy - ry, rx * 2f, ry * 2f);
+                                c.DrawLine(stem, bp.Sx, bp.Sy - ry * 0.7f, bp.Sx + scale * 0.04f, bp.Sy - ry * 1.25f);
+                            }
+                        }
+                    });
+                }
+                else if (app.HatStyle == HatStyle.FlowerClip)
+                {
+                    var fp = PH(new Vec3(0.10f, 0.40f, -0.26f));
+                    float prR = scale * 0.082f;
+                    prims.Add(new Primitive
+                    {
+                        Depth = fp.Depth + 0.09f,
+                        DrawBorder = (c, b) =>
+                        {
+                            using (var wb = new SolidBrush(Color.White))
+                                c.FillEllipse(wb, fp.Sx - (prR * 2f + b), fp.Sy - (prR * 2f + b), (prR * 2f + b) * 2f, (prR * 2f + b) * 2f);
+                        },
+                        DrawFill = c =>
+                        {
+                            using (var pBr = new SolidBrush(app.HatColor))
+                            using (var ctr = new SolidBrush(Color.FromArgb(250, 212, 64)))
+                            {
+                                for (int k = 0; k < 5; k++)
+                                {
+                                    float a = k * (float)(Math.PI * 2.0 / 5.0);
+                                    float px = fp.Sx + (float)Math.Cos(a) * prR * 0.95f;
+                                    float py = fp.Sy + (float)Math.Sin(a) * prR * 0.95f;
+                                    c.FillEllipse(pBr, px - prR, py - prR, prR * 2f, prR * 2f);
+                                }
+                                c.FillEllipse(ctr, fp.Sx - prR * 0.65f, fp.Sy - prR * 0.65f, prR * 1.3f, prR * 1.3f);
+                            }
+                        }
+                    });
+                }
+            }
 
             prims.Sort((a, b) => a.Depth.CompareTo(b.Depth));
             foreach (var pr in prims) pr.DrawBorder(g, borderPx);
@@ -1709,24 +2784,60 @@ namespace CatCursorWin
             });
         }
 
+        private static float Lerp(float a, float b, float t) { return a + (b - a) * t; }
+        private static int _meowIdx;
+        private static readonly float[] MeowPresets = new[] { 1.0f, 1.12f, 0.92f };
+        private static readonly Dictionary<int, byte[]> PurrCache = new Dictionary<int, byte[]>();
+
         public static void PlayMeow(float volume, float pitchBoost = 1f)
+        {
+            if (volume <= 0.02f) return;
+            float pVar = MeowPresets[(_meowIdx++) % MeowPresets.Length] * pitchBoost;
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    float dur = 0.34f;
+                    int sr = 22050;
+                    double ph = 0.0;
+                    byte[] wav = BuildWav(dur, sr, t =>
+                    {
+                        float u = t / dur;
+                        float bend = u < 0.26f ? Lerp(720f, 1140f, u / 0.26f) : Lerp(1140f, 640f, (u - 0.26f) / 0.74f);
+                        float vibrato = 1f + (float)Math.Sin(2.0 * Math.PI * 6.5 * t) * 0.018f;
+                        float freq = bend * vibrato * pVar;
+                        ph += 2.0 * Math.PI * freq / sr;
+                        float env = (float)(Math.Pow(Math.Sin(Math.PI * Math.Pow(u, 0.65)), 1.15) * (u < 0.06f ? u / 0.06f : 1.0));
+                        float tone = (float)(Math.Sin(ph) * 0.64 + Math.Sin(ph * 2.0) * 0.24 + Math.Sin(ph * 3.0) * 0.09 + Math.Sin(ph * 4.0) * 0.03);
+                        return tone * env * volume * 0.32f;
+                    });
+                    using (var ms = new MemoryStream(wav))
+                    using (var sp = new SoundPlayer(ms))
+                        sp.PlaySync();
+                }
+                catch { }
+            });
+        }
+
+        public static void PlayTrill(float volume)
         {
             if (volume <= 0.02f) return;
             System.Threading.ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
                 {
-                    float dur = 0.28f;
+                    float dur = 0.21f;
                     int sr = 22050;
                     double ph = 0.0;
                     byte[] wav = BuildWav(dur, sr, t =>
                     {
                         float u = t / dur;
-                        float freq = (u < 0.30f ? 840f + 380f * (u / 0.30f) : 1220f - 440f * ((u - 0.30f) / 0.70f)) * pitchBoost;
+                        float freq = Lerp(520f, 960f, u * u) * (1f + (float)Math.Sin(2.0 * Math.PI * 26.0 * t) * 0.045f);
                         ph += 2.0 * Math.PI * freq / sr;
-                        float env = (float)Math.Pow(Math.Sin(Math.PI * Math.Pow(u, 0.72)), 1.3);
-                        float tone = (float)(Math.Sin(ph) * 0.74 + Math.Sin(ph * 2.0) * 0.20 + Math.Sin(ph * 3.0) * 0.06);
-                        return tone * env * volume * 0.34f;
+                        float env = (float)Math.Sin(Math.PI * u);
+                        float roll = 0.68f + 0.32f * (float)Math.Sin(2.0 * Math.PI * 28.0 * t);
+                        float tone = (float)(Math.Sin(ph) * 0.72 + Math.Sin(ph * 2.0) * 0.28);
+                        return tone * roll * env * volume * 0.26f;
                     });
                     using (var ms = new MemoryStream(wav))
                     using (var sp = new SoundPlayer(ms))
@@ -1739,26 +2850,37 @@ namespace CatCursorWin
         public static void PlayPurr(float volume)
         {
             if (volume <= 0.02f) return;
-            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            int qVol = Math.Max(1, Math.Min(20, (int)Math.Round(volume * 20f)));
+            byte[] cached;
+            lock (CacheLock)
             {
-                try
+                if (!PurrCache.TryGetValue(qVol, out cached))
                 {
-                    float dur = 0.44f;
+                    float v = qVol / 20f;
+                    float dur = 0.90f;
                     int sr = 22050;
-                    byte[] wav = BuildWav(dur, sr, t =>
+                    double ph = 0.0;
+                    uint seed = 0x51A7u;
+                    cached = BuildWav(dur, sr, t =>
                     {
                         float u = t / dur;
-                        float env = (float)Math.Sin(Math.PI * u);
-                        float mod = 0.45f + 0.55f * (float)Math.Sin(2.0 * Math.PI * 24.0 * t);
-                        float carrier = (float)(Math.Sin(2.0 * Math.PI * 95.0 * t) * 0.68 + Math.Sin(2.0 * Math.PI * 190.0 * t) * 0.32);
-                        return carrier * mod * env * volume * 0.26f;
+                        // Two-lobe inhale + exhale natural cat purr cadence
+                        float breathLobe = u < 0.45f
+                            ? (float)Math.Sin(Math.PI * (u / 0.45f)) * 0.82f
+                            : (float)Math.Sin(Math.PI * ((u - 0.45f) / 0.55f)) * 1.0f;
+                        float fade = (u < 0.05f ? u / 0.05f : (u > 0.92f ? (1f - u) / 0.08f : 1f));
+                        float f0 = 64f + 8f * (float)Math.Sin(Math.PI * u * 2.0);
+                        ph += 2.0 * Math.PI * f0 / sr;
+                        float flutter = 0.42f + 0.58f * (0.5f + 0.5f * (float)Math.Sin(2.0 * Math.PI * 26.5 * t));
+                        seed = seed * 1664525u + 1013904223u;
+                        float softBreath = ((seed >> 16) / 65535f - 0.5f) * 0.07f;
+                        float carrier = (float)(Math.Sin(ph) * 0.56 + Math.Sin(ph * 2.0) * 0.28 + Math.Sin(ph * 3.0) * 0.12 + softBreath);
+                        return carrier * flutter * breathLobe * fade * v * 0.30f;
                     });
-                    using (var ms = new MemoryStream(wav))
-                    using (var sp = new SoundPlayer(ms))
-                        sp.PlaySync();
+                    PurrCache[qVol] = cached;
                 }
-                catch { }
-            });
+            }
+            PlayWavAsync(cached);
         }
 
         public static void PlayPop(float volume)
@@ -1771,16 +2893,17 @@ namespace CatCursorWin
                 if (!PopCache.TryGetValue(qVol, out cached))
                 {
                     float v = qVol / 20f;
-                    float dur = 0.050f;
+                    float dur = 0.048f;
                     int sr = 22050;
                     double ph = 0.0;
                     cached = BuildWav(dur, sr, t =>
                     {
                         float u = t / dur;
-                        float freq = 480f - 260f * u;
+                        float freq = 510f - 280f * (float)Math.Sqrt(u);
                         ph += 2.0 * Math.PI * freq / sr;
-                        float env = (1f - u) * (1f - u);
-                        return (float)Math.Sin(ph) * env * v * 0.18f;
+                        float env = (u < 0.12f ? u / 0.12f : 1f) * (1f - u) * (1f - u);
+                        float body = (float)(Math.Sin(ph) * 0.80 + Math.Sin(ph * 2.0) * 0.20);
+                        return body * env * v * 0.20f;
                     });
                     PopCache[qVol] = cached;
                 }

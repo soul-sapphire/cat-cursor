@@ -1,23 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ANIMATION_MAP, AnimationId, CatSkin, DockActionId } from './cat/types';
+import { ANIMATION_MAP, AnimationId, BREED_LIST, CatAppearance, CatSkin, DockActionId, PLAY_ANIMATIONS, createBreedAppearance } from './cat/types';
 import { evaluateCatPose } from './cat/rig';
 import { renderCat } from './cat/renderer';
 import { PlaygroundTab } from './components/PlaygroundTab';
-import { SpriteSheetTab } from './components/SpriteSheetTab';
+import { CustomizeTab } from './components/CustomizeTab';
 import { MechanismTab } from './components/MechanismTab';
 import { catAudio } from './audio/sfx';
 
-type ActiveTab = 'playground' | 'spritesheet' | 'mechanism';
+type ActiveTab = 'playground' | 'customize' | 'mechanism';
 type YarnPhase = 'none' | 'dragging' | 'chasing' | 'playing';
 
 export function App() {
   const [tab, setTab] = useState<ActiveTab>('playground');
-  const [skin, setSkin] = useState<CatSkin>('black');
+  const [appearance, setAppearance] = useState<CatAppearance>(() => {
+    try {
+      const saved = localStorage.getItem('catcursor_appearance_v1');
+      if (saved) return { ...createBreedAppearance('bombayBlack'), ...JSON.parse(saved) };
+    } catch {}
+    return createBreedAppearance('bombayBlack');
+  });
+  const skin: CatSkin = appearance.breed === 'orangeTabby' ? 'orange' : 'black';
+  const [sizeMul, setSizeMul] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('catcursor_size_v1'));
+      if (saved >= 0.45 && saved <= 2.2) return saved;
+    } catch {}
+    return 1.0;
+  });
   const [hideOsCursor, setHideOsCursor] = useState<boolean>(true);
   const [activeDockAction, setActiveDockAction] = useState<DockActionId>('move');
   const [volume, setVolume] = useState<number>(0.72);
   const [muted, setMuted] = useState<boolean>(false);
   const [volumeOpen, setVolumeOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('catcursor_appearance_v1', JSON.stringify(appearance));
+      localStorage.setItem('catcursor_size_v1', sizeMul.toFixed(2));
+    } catch {}
+  }, [appearance, sizeMul]);
 
   const [yarnPos, setYarnPos] = useState<{ x: number; y: number }>({ x: 580, y: 315 });
   const [yarnAngle, setYarnAngle] = useState<number>(0);
@@ -113,12 +134,17 @@ export function App() {
           triggerOneShot('rightPaw', 'rightClick');
           break;
         case 'middleClick':
-          catAudio.playPop();
+          catAudio.playTrill();
           triggerOneShot('bothPaws', 'middleClick');
           break;
-        case 'dragYarn':
-          triggerOneShot('yarnPounce', 'dragYarn', 2000);
+        case 'dragYarn': {
+          const pm = PLAY_ANIMATIONS[catRef.current.yarnPlayStyle % PLAY_ANIMATIONS.length];
+          catRef.current.yarnPlayStyle = (catRef.current.yarnPlayStyle + 1) % PLAY_ANIMATIONS.length;
+          if (pm.id === 'biscuitKnead' || pm.id === 'bunnyKick' || pm.id === 'roll') catAudio.playPurr();
+          else catAudio.playTrill();
+          triggerOneShot(pm.id, 'dragYarn', Math.max(1900, (pm.frameCount / pm.fps) * 1000));
           break;
+        }
         case 'load':
           triggerOneShot('loading', 'load', 2600);
           break;
@@ -275,7 +301,7 @@ export function App() {
         triggerOneShot('leftPaw', 'leftClick');
       } else if (e.button === 1) {
         e.preventDefault();
-        catAudio.playPop();
+        catAudio.playTrill();
         triggerOneShot('bothPaws', 'middleClick');
       } else if (e.button === 2) {
         catAudio.playPop();
@@ -386,16 +412,17 @@ export function App() {
               c.anim = 'run';
             } else {
               c.yarnPhase = 'playing';
-              c.yarnPlayStyle = (c.yarnPlayStyle + 1) % 3;
-              const playAnim: AnimationId = c.yarnPlayStyle === 0 ? 'yarnPounce' : c.yarnPlayStyle === 1 ? 'yarnBat' : 'roll';
-              const dur = c.yarnPlayStyle === 0 ? 2200 : c.yarnPlayStyle === 1 ? 1850 : 1750;
-              c.anim = playAnim;
+              const idx = c.yarnPlayStyle % PLAY_ANIMATIONS.length;
+              c.yarnPlayStyle = (c.yarnPlayStyle + 1) % PLAY_ANIMATIONS.length;
+              const pm = PLAY_ANIMATIONS[idx];
+              const dur = Math.max(1750, (pm.frameCount / pm.fps) * 1000);
+              c.anim = pm.id;
               c.animStartMs = now;
               c.yarnPlayEndMs = now + dur;
               c.oneShotEndMs = now + dur;
               c.nextYarnNudgeMs = now + 350;
-              if (c.yarnPlayStyle === 0) catAudio.playMeow(1.15);
-              else if (c.yarnPlayStyle === 1) catAudio.playPop();
+              if (pm.id === 'yarnPounce' || pm.id === 'zoomies') catAudio.playTrill();
+              else if (pm.id === 'yarnBat') catAudio.playPop();
               else catAudio.playPurr();
             }
           } else if (c.yarnPhase === 'playing') {
@@ -446,7 +473,7 @@ export function App() {
             while (angDiff < -Math.PI) angDiff += Math.PI * 2;
             c.angle = Math.abs(angDiff) > 0.002 ? c.angle + angDiff * Math.min(1, dt * 16) : c.targetAngle;
 
-            const leadDist = ptr.dragging ? 23 : hideOsCursor ? 19 : 16;
+            const leadDist = (ptr.dragging ? 23 : hideOsCursor ? 19 : 16) * sizeMul;
             const targetX = ptr.x - Math.cos(c.angle) * leadDist;
             const targetY = ptr.y - Math.sin(c.angle) * (leadDist * 0.62);
             const dx = targetX - c.x;
@@ -470,6 +497,7 @@ export function App() {
                 c.anim = 'walk';
                 setActiveDockAction((prev) => (prev === 'move' ? prev : 'move'));
               } else if (idleTime > 8000) {
+                if (c.anim !== 'sleep') catAudio.playPurr();
                 c.anim = 'sleep';
                 setActiveDockAction((prev) => (prev === 'rest' ? prev : 'rest'));
               } else if (idleTime > 2600) {
@@ -501,11 +529,12 @@ export function App() {
 
           renderCat(ctx, {
             skin,
+            appearance,
             pose,
             angleRad: c.angle,
             cx: c.x,
             cy: c.y,
-            scale: 25,
+            scale: 25 * sizeMul,
             showShadow: true,
           });
         }
@@ -516,7 +545,7 @@ export function App() {
 
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [skin, hideOsCursor, yarnPos]);
+  }, [skin, appearance, sizeMul, hideOsCursor, yarnPos]);
 
   return (
     <div className="app-shell">
@@ -545,22 +574,15 @@ export function App() {
               </svg>
               <span>Cat cursor</span>
             </button>
-            <a
-              className="author-link"
-              href="https://github.com/soul-sapphire"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              by R.N. Hettiarachchi (@soul-sapphire)
-            </a>
+            <span className="author-link">by R.N. Hettiarachchi</span>
           </div>
 
           <nav className="tab-bar" aria-label="View Switcher">
             <button className={`tab-btn ${tab === 'playground' ? 'active' : ''}`} onClick={() => setTab('playground')}>
               Playground
             </button>
-            <button className={`tab-btn ${tab === 'spritesheet' ? 'active' : ''}`} onClick={() => setTab('spritesheet')}>
-              Sprite sheet
+            <button className={`tab-btn ${tab === 'customize' ? 'active' : ''}`} onClick={() => setTab('customize')}>
+              Customize
             </button>
             <button className={`tab-btn ${tab === 'mechanism' ? 'active' : ''}`} onClick={() => setTab('mechanism')}>
               Mechanism
@@ -571,6 +593,7 @@ export function App() {
         {tab === 'playground' && (
           <PlaygroundTab
             skin={skin}
+            appearance={appearance}
             activeDockAction={activeDockAction}
             volume={muted ? 0 : volume}
             volumeOpen={volumeOpen}
@@ -580,9 +603,11 @@ export function App() {
               catAudio.playMeow();
               triggerOneShot('meow', 'volume', 1300);
             }}
-            onToggleSkin={() => {
-              setSkin((s) => (s === 'black' ? 'orange' : 'black'));
-              catAudio.playMeow(skin === 'black' ? 1.12 : 0.96);
+            onCycleBreed={() => {
+              const curIdx = BREED_LIST.findIndex((b) => b.id === appearance.breed);
+              const nextBreed = BREED_LIST[(curIdx + 1) % BREED_LIST.length].id;
+              setAppearance(createBreedAppearance(nextBreed));
+              catAudio.playTrill();
             }}
             onDockTrigger={handleDockTrigger}
             yarnPos={yarnPos}
@@ -614,9 +639,9 @@ export function App() {
           />
         )}
 
-        {tab === 'spritesheet' && <SpriteSheetTab skin={skin} />}
+        {tab === 'customize' && <CustomizeTab appearance={appearance} onChange={setAppearance} />}
 
-        {tab === 'mechanism' && <MechanismTab skin={skin} />}
+        {tab === 'mechanism' && <MechanismTab appearance={appearance} />}
 
         <canvas
           ref={cursorCanvasRef}
@@ -635,30 +660,24 @@ export function App() {
         <button className="footer-pill" onClick={() => setHideOsCursor((v) => !v)}>
           {hideOsCursor ? 'System Arrow: Hidden (Cat Pointer)' : 'System Arrow: Visible (Companion)'}
         </button>
-        <button className="footer-pill" onClick={() => setSkin((s) => (s === 'black' ? 'orange' : 'black'))}>
-          Coat: {skin === 'black' ? 'Black Cat' : 'Orange Cat'}
+        <label className="footer-pill" style={{ gap: 8 }}>
+          <span>Size: {sizeMul.toFixed(2)}×</span>
+          <input
+            type="range"
+            min={0.45}
+            max={2.2}
+            step={0.05}
+            value={sizeMul}
+            onChange={(e) => setSizeMul(Number(e.target.value))}
+            style={{ width: 96, accentColor: '#ECC034', cursor: 'ew-resize' }}
+          />
+        </label>
+        <button className="footer-pill" onClick={() => setTab('customize')}>
+          Breed: {BREED_LIST.find((b) => b.id === appearance.breed)?.label ?? 'Custom'}
         </button>
         <button className="footer-pill" onClick={() => setMuted((m) => !m)}>
           {muted ? 'Sound: Muted' : 'Sound: On'}
         </button>
-        <a
-          className="footer-pill"
-          style={{ textDecoration: 'none' }}
-          href="https://github.com/soul-sapphire"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Made by @soul-sapphire
-        </a>
-        <a
-          className="footer-pill"
-          style={{ textDecoration: 'none' }}
-          href="https://github.com/soul-sapphire/cat-cursor"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          GitHub Repo
-        </a>
         <span style={{ opacity: 0.78 }}>
           Right-click <code>meow.txt</code> • Drag &amp; drop yarn • Shake gently/hard • Scroll to roll
         </span>
