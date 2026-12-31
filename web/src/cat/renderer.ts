@@ -1,5 +1,109 @@
 import { CatAppearance, CatPose, CatSkin, Vec3, createBreedAppearance } from './types';
-import { add3, clamp, lerp, lerp3, rotateX, rotateY, rotateZ, v3 } from './rig';
+import { add3, clamp, lerp, lerp3, rotateY, v3 } from './rig';
+
+function sub3(a: Vec3, b: Vec3): Vec3 {
+  return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+}
+
+function cross3(a: Vec3, b: Vec3): Vec3 {
+  return {
+    x: a.y * b.z - a.z * b.y,
+    y: a.z * b.x - a.x * b.z,
+    z: a.x * b.y - a.y * b.x,
+  };
+}
+
+function norm3(v: Vec3, fallback: Vec3): Vec3 {
+  const len = Math.hypot(v.x, v.y, v.z);
+  if (len < 1e-4) return fallback;
+  return { x: v.x / len, y: v.y / len, z: v.z / len };
+}
+
+function drawSkirt(
+  c: CanvasRenderingContext2D,
+  top: Projected,
+  hem: Projected,
+  topR: number,
+  hemR: number,
+  fillCol: string,
+  trimCol: string,
+  scale: number,
+  pad: number,
+  drawTrim: boolean,
+) {
+  const dx = hem.sx - top.sx;
+  const dy = hem.sy - top.sy;
+  const len = Math.hypot(dx, dy);
+  const ax = len < 1.0 ? 0 : dx / len;
+  const ay = len < 1.0 ? 1 : dy / len;
+  const px = -ay;
+  const py = ax;
+
+  const tR = topR + pad;
+  const hR = hemR + pad;
+  const tlx = top.sx - px * tR;
+  const tly = top.sy - py * tR;
+  const trx = top.sx + px * tR;
+  const try_ = top.sy + py * tR;
+  const blx = hem.sx - px * hR;
+  const bly = hem.sy - py * hR;
+  const brx = hem.sx + px * hR;
+  const bry = hem.sy + py * hR;
+  const archTop = Math.max(2, tR * 0.24);
+  const archHem = Math.max(3, hR * 0.26) + (drawTrim ? 0 : pad * 0.25);
+
+  const traceHemScallops = () => {
+    const scallops = 4;
+    for (let i = scallops - 1; i >= 0; i--) {
+      const f1 = (i + 1) / scallops;
+      const f0 = i / scallops;
+      const fm = (f0 + f1) * 0.5;
+      const ex = lerp(blx, brx, f0);
+      const ey = lerp(bly, bry, f0);
+      const bow = archHem + (i % 2 === 0 ? 0.14 : 0.06) * hR;
+      const cx = lerp(blx, brx, fm) + ax * bow;
+      const cy = lerp(bly, bry, fm) + ay * bow;
+      c.quadraticCurveTo(cx, cy, ex, ey);
+    }
+  };
+
+  c.beginPath();
+  c.moveTo(tlx, tly);
+  c.quadraticCurveTo(top.sx - ax * archTop, top.sy - ay * archTop, trx, try_);
+  c.quadraticCurveTo(lerp(trx, brx, 0.55) + px * hR * 0.08, lerp(try_, bry, 0.55), brx, bry);
+  traceHemScallops();
+  c.quadraticCurveTo(lerp(blx, tlx, 0.45) - px * hR * 0.08, lerp(bly, tly, 0.45), tlx, tly);
+  c.closePath();
+  c.fillStyle = fillCol;
+  c.fill();
+
+  if (drawTrim) {
+    c.save();
+    if (len >= scale * 0.16) {
+      c.strokeStyle = adjustHexBrightness(fillCol, 0.86);
+      c.lineCap = 'round';
+      c.lineWidth = Math.max(1.0, scale * 0.024);
+      for (const f of [0.28, 0.50, 0.72]) {
+        const sx = lerp(tlx, trx, f);
+        const sy = lerp(tly, try_, f);
+        const ex = lerp(blx, brx, f) + ax * archHem * 0.20;
+        const ey = lerp(bly, bry, f) + ay * archHem * 0.20;
+        c.beginPath();
+        c.moveTo(lerp(sx, ex, 0.26), lerp(sy, ey, 0.26));
+        c.lineTo(lerp(sx, ex, 0.78), lerp(sy, ey, 0.78));
+        c.stroke();
+      }
+    }
+    c.strokeStyle = trimCol;
+    c.lineWidth = Math.max(1.6, scale * 0.044);
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(brx, bry);
+    traceHemScallops();
+    c.stroke();
+    c.restore();
+  }
+}
 
 export interface RenderCatOptions {
   skin?: CatSkin;
@@ -175,16 +279,27 @@ export function renderCat(ctx: CanvasRenderingContext2D, opts: RenderCatOptions)
   const borderPx = Math.max(2.2, scale * 0.112 * borderScale);
 
   const P = (pt: Vec3) => projectPoint(pt, yaw, cx, cy, scale);
-  const PH = (localPt: Vec3) => {
-    let q = rotateZ(localPt, pose.headPitch);
-    q = rotateY(q, pose.headYaw);
-    q = rotateX(q, pose.headRoll);
-    const pivot = { x: 0, y: 0.52, z: 0 };
-    const wp = add3(pose.head, q);
-    let bq = rotateZ({ x: wp.x - pivot.x, y: wp.y - pivot.y, z: wp.z - pivot.z }, pose.bodyPitch);
-    bq = rotateX(bq, pose.bodyRoll);
-    return P(add3(bq, pivot));
-  };
+  const torsoFwd = norm3(sub3(pose.chest, pose.pelvis), v3(1, 0, 0));
+  const torsoLRRaw = norm3(sub3(pose.frShoulder, pose.flShoulder), v3(0, 0, 1));
+  const torsoUp = norm3(cross3(torsoLRRaw, torsoFwd), v3(0, 1, 0));
+  const torsoRight = norm3(cross3(torsoFwd, torsoUp), v3(0, 0, 1));
+  const neckAxis = norm3(sub3(pose.neck, pose.chest), torsoUp);
+  const neckFront = norm3(cross3(neckAxis, torsoRight), torsoFwd);
+  const neckRight = norm3(cross3(neckFront, neckAxis), torsoRight);
+
+  const headRightRaw = norm3(sub3(pose.earRBase, pose.earLBase), torsoRight);
+  const earMid = lerp3(pose.earLBase, pose.earRBase, 0.5);
+  const headTopRough = norm3(sub3(earMid, pose.head), torsoUp);
+  const headFwd = norm3(cross3(headTopRough, headRightRaw), torsoFwd);
+  const headUp = norm3(cross3(headRightRaw, headFwd), torsoUp);
+  const headRight = norm3(cross3(headFwd, headUp), headRightRaw);
+
+  const PH = (localPt: Vec3) =>
+    P({
+      x: pose.head.x + headFwd.x * localPt.x + headUp.x * localPt.y + headRight.x * localPt.z,
+      y: pose.head.y + headFwd.y * localPt.x + headUp.y * localPt.y + headRight.y * localPt.z,
+      z: pose.head.z + headFwd.z * localPt.x + headUp.z * localPt.y + headRight.z * localPt.z,
+    });
 
   if (showShadow) {
     const pelS = projectShadow(pose.pelvis, yaw, cx, cy, scale);
@@ -277,23 +392,21 @@ export function renderCat(ctx: CanvasRenderingContext2D, opts: RenderCatOptions)
       depth: (e.depth + p.depth) * 0.5 + 0.01,
       drawBorder: (c, b) => drawCapsule(c, e, p, lowerR + b, pawR + b, '#FFFFFF'),
       drawFill: (c) => {
-        const lowerBase = sockFront ? app.sockColor : (app.pattern === 'siamesePoint' ? furSec : furMain);
+        const lowerBase = app.pattern === 'siamesePoint' ? furSec : furMain;
+        drawCapsule(c, e, p, lowerR, pawR, lowerBase);
         if (sockFront) {
-          const midPt = { sx: lerp(e.sx, p.sx, 0.35), sy: lerp(e.sy, p.sy, 0.35), depth: lerp(e.depth, p.depth, 0.35) };
-          const smR = lerp(lowerR, pawR, 0.35);
-          drawCapsule(c, e, midPt, lowerR, smR, furMain);
-          drawCapsule(c, midPt, p, smR * 1.04, pawR, lowerBase);
+          const sockMid = { sx: lerp(e.sx, p.sx, 0.52), sy: lerp(e.sy, p.sy, 0.52), depth: lerp(e.depth, p.depth, 0.52) };
+          const smR = lerp(lowerR, pawR, 0.52);
+          drawCapsule(c, sockMid, p, smR * 1.05, pawR * 1.02, app.sockColor);
           if (stripedSock) {
             c.strokeStyle = contrastStroke(app.sockColor);
             c.lineCap = 'round';
-            c.lineWidth = Math.max(1.3, scale * 0.038);
+            c.lineWidth = Math.max(1.3, scale * 0.036);
             c.beginPath();
-            c.moveTo(midPt.sx - smR * 0.72, midPt.sy);
-            c.lineTo(midPt.sx + smR * 0.72, midPt.sy);
+            c.moveTo(sockMid.sx - smR * 0.72, sockMid.sy);
+            c.lineTo(sockMid.sx + smR * 0.72, sockMid.sy);
             c.stroke();
           }
-        } else {
-          drawCapsule(c, e, p, lowerR, pawR, lowerBase);
         }
         if ((app.pattern === 'tabby' || app.pattern === 'bengalSpots') && !sockFront) {
           const mx = lerp(e.sx, p.sx, 0.45);
@@ -448,6 +561,11 @@ export function renderCat(ctx: CanvasRenderingContext2D, opts: RenderCatOptions)
     },
   });
 
+  const midP = P(pose.midSpine);
+  const dPelMid = (pel.depth + midP.depth) * 0.5;
+  const dMidCh = (midP.depth + ch.depth) * 0.5;
+  const dChNk = (ch.depth + nk.depth) * 0.5;
+
   // Cute Dresses & Outfits
   if (app.dressStyle !== 'none' && pose.ballTuck < 0.5) {
     const waist = P(lerp3(pose.pelvis, pose.midSpine, 0.35));
@@ -456,139 +574,237 @@ export function renderCat(ctx: CanvasRenderingContext2D, opts: RenderCatOptions)
     const dt = app.dressTrimColor;
 
     if (app.dressStyle === 'cozySweater' || app.dressStyle === 'sailorSuit') {
-      const wR = midR * 1.12; const cR = chR * 1.10;
+      const wR = midR * 1.12;
+      const mR = midR * 1.11;
+      const cR = chR * 1.09;
       primitives.push({
-        depth: (waist.depth + chestTop.depth) * 0.5 + 0.032,
-        drawBorder: (c, b) => drawCapsule(c, waist, chestTop, wR + b, cR + b, '#FFFFFF'),
+        depth: dPelMid + 0.006,
+        drawBorder: (c, b) => drawCapsule(c, waist, midP, wR + b, mR + b, '#FFFFFF'),
         drawFill: (c) => {
-          drawCapsule(c, waist, chestTop, wR, cR, dc);
-          const dx = chestTop.sx - waist.sx; const dy = chestTop.sy - waist.sy;
+          drawCapsule(c, waist, midP, wR, mR, dc);
+          const dx = midP.sx - waist.sx;
+          const dy = midP.sy - waist.sy;
           const len = Math.hypot(dx, dy) + 0.001;
-          const nx = -dy / len; const ny = dx / len;
-          c.strokeStyle = dt; c.lineCap = 'round'; c.lineWidth = Math.max(1.8, scale * 0.052);
+          const nx = -dy / len;
+          const ny = dx / len;
+          c.strokeStyle = dt;
+          c.lineCap = 'round';
+          c.lineWidth = Math.max(1.8, scale * 0.052);
           c.beginPath();
           c.moveTo(waist.sx - nx * wR * 0.72, waist.sy - ny * wR * 0.72);
           c.lineTo(waist.sx + nx * wR * 0.72, waist.sy + ny * wR * 0.72);
-          const f = app.dressStyle === 'sailorSuit' ? 0.78 : 0.50;
-          const rM = app.dressStyle === 'sailorSuit' ? cR * 0.78 : midR * 0.80;
-          const sx = lerp(waist.sx, chestTop.sx, f); const sy = lerp(waist.sy, chestTop.sy, f);
-          c.moveTo(sx - nx * rM, sy - ny * rM); c.lineTo(sx + nx * rM, sy + ny * rM);
+          c.stroke();
+        },
+      });
+      primitives.push({
+        depth: dMidCh + 0.006,
+        drawBorder: (c, b) => drawCapsule(c, midP, chestTop, mR + b, cR + b, '#FFFFFF'),
+        drawFill: (c) => {
+          drawCapsule(c, midP, chestTop, mR, cR, dc);
+          const dx = chestTop.sx - midP.sx;
+          const dy = chestTop.sy - midP.sy;
+          const len = Math.hypot(dx, dy) + 0.001;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const f = app.dressStyle === 'sailorSuit' ? 0.68 : 0.25;
+          const rM = app.dressStyle === 'sailorSuit' ? cR * 0.78 : mR * 0.80;
+          const sx = lerp(midP.sx, chestTop.sx, f);
+          const sy = lerp(midP.sy, chestTop.sy, f);
+          c.strokeStyle = dt;
+          c.lineCap = 'round';
+          c.lineWidth = Math.max(1.8, scale * 0.052);
+          c.beginPath();
+          c.moveTo(sx - nx * rM, sy - ny * rM);
+          c.lineTo(sx + nx * rM, sy + ny * rM);
           c.stroke();
         },
       });
     } else if (app.dressStyle === 'maidDress' || app.dressStyle === 'princessTutu') {
+      const mR = midR * 1.08;
+      const cR = chR * 1.06;
       primitives.push({
-        depth: (waist.depth + chestTop.depth) * 0.5 + 0.032,
-        drawBorder: (c, b) => drawCapsule(c, waist, chestTop, midR * 1.08 + b, chR * 1.05 + b, '#FFFFFF'),
+        depth: dMidCh + 0.006,
+        drawBorder: (c, b) => drawCapsule(c, midP, chestTop, mR + b, cR + b, '#FFFFFF'),
         drawFill: (c) => {
-          drawCapsule(c, waist, chestTop, midR * 1.08, chR * 1.05, dc);
-          const fwd = rotateY({ x: 1, y: 0, z: 0 }, yaw);
-          if (app.dressStyle === 'maidDress' && fwd.z * COS_P > -0.25) {
-            const ap = P(add3(lerp3(pose.pelvis, pose.chest, 0.55), v3(0.18, -0.05, 0)));
-            c.fillStyle = dt; c.beginPath(); c.ellipse(ap.sx, ap.sy, scale * 0.16, scale * 0.17, 0, 0, Math.PI * 2); c.fill();
+          drawCapsule(c, midP, chestTop, mR, cR, dc);
+          const fwdCam = rotateY(torsoFwd, yaw);
+          if (app.dressStyle === 'maidDress' && fwdCam.z * COS_P + torsoFwd.y * SIN_P > -0.25) {
+            const ap = P(add3(lerp3(pose.midSpine, pose.chest, 0.52), { x: torsoFwd.x * 0.16, y: torsoFwd.y * 0.16 - 0.04, z: torsoFwd.z * 0.16 }));
+            c.fillStyle = dt;
+            c.beginPath();
+            c.ellipse(ap.sx, ap.sy, scale * 0.16, scale * 0.17, 0, 0, Math.PI * 2);
+            c.fill();
           }
         },
       });
-      const skirtC = lerp3(pose.pelvis, pose.midSpine, 0.25);
-      for (let li = 0; li < 7; li++) {
-        const aRing = (li / 7) * Math.PI * 2;
-        const pp = P(add3(skirtC, v3(Math.cos(aRing) * 0.34, -0.14, Math.sin(aRing) * 0.34)));
-        const prR = scale * (app.dressStyle === 'princessTutu' ? 0.22 : 0.20);
-        const lobeCol = (app.dressStyle === 'princessTutu' && li % 2 === 1) ? blendHex(dc, dt, 0.55) : dc;
-        primitives.push({
-          depth: pp.depth + 0.036,
-          drawBorder: (c, b) => { c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(pp.sx, pp.sy, prR + b, prR * 0.82 + b, 0, 0, Math.PI * 2); c.fill(); },
-          drawFill: (c) => {
-            c.fillStyle = lobeCol; c.beginPath(); c.ellipse(pp.sx, pp.sy, prR, prR * 0.82, 0, 0, Math.PI * 2); c.fill();
-            c.strokeStyle = dt; c.lineWidth = Math.max(1.3, scale * 0.035);
-            c.beginPath(); c.ellipse(pp.sx, pp.sy, prR * 0.88, prR * 0.72, 0, 0.25, Math.PI - 0.25); c.stroke();
-          },
-        });
-      }
-    } else if (app.dressStyle === 'wizardCape') {
-      const capeNeck = P(lerp3(pose.chest, pose.neck, 0.55));
-      const capeTail = P(add3(pose.pelvis, v3(-0.36, -0.06, 0)));
+      const skirtTopW = lerp3(pose.pelvis, pose.midSpine, 0.50);
+      const skirtTop = P(skirtTopW);
+      const skirtHem = P(sub3(pose.pelvis, {
+        x: torsoFwd.x * 0.05 + torsoUp.x * 0.24,
+        y: torsoFwd.y * 0.05 + torsoUp.y * 0.24,
+        z: torsoFwd.z * 0.05 + torsoUp.z * 0.24,
+      }));
+      const topR = mR * 1.04;
+      const hemR = scale * (app.dressStyle === 'princessTutu' ? 0.56 : 0.52);
       primitives.push({
-        depth: Math.min(pel.depth, ch.depth) + 0.034,
-        drawBorder: (c, b) => drawCapsule(c, capeTail, capeNeck, scale * 0.44 + b, scale * 0.30 + b, '#FFFFFF'),
+        depth: (dPelMid + pel.depth) * 0.5 + 0.028,
+        drawBorder: (c, b) => drawSkirt(c, skirtTop, skirtHem, topR, hemR, '#FFFFFF', '#FFFFFF', scale, b, false),
         drawFill: (c) => {
-          drawCapsule(c, capeTail, capeNeck, scale * 0.44, scale * 0.30, dc);
-          c.strokeStyle = dt; c.lineCap = 'round'; c.lineWidth = Math.max(1.6, scale * 0.042);
-          c.beginPath(); c.ellipse(capeTail.sx, capeTail.sy, scale * 0.34, scale * 0.24, 0, 0.35, Math.PI - 0.35); c.stroke();
+          drawSkirt(c, skirtTop, skirtHem, topR, hemR, dc, dt, scale, 0, true);
+          const fwdCam = rotateY(torsoFwd, yaw);
+          if (app.dressStyle === 'maidDress' && fwdCam.z * COS_P + torsoFwd.y * SIN_P > -0.25) {
+            const apS = P(add3(skirtTopW, { x: torsoFwd.x * 0.12, y: torsoFwd.y * 0.12, z: torsoFwd.z * 0.12 }));
+            c.fillStyle = dt;
+            c.beginPath();
+            c.ellipse(apS.sx, apS.sy, scale * 0.16, scale * 0.11, 0, 0, Math.PI * 2);
+            c.fill();
+          }
         },
+      });
+    } else if (app.dressStyle === 'wizardCape') {
+      const capeNeck = P(lerp3(pose.chest, pose.neck, 0.46));
+      const capeTail = P(sub3(pose.pelvis, {
+        x: torsoFwd.x * 0.26 - torsoUp.x * 0.04,
+        y: torsoFwd.y * 0.26 - torsoUp.y * 0.04,
+        z: torsoFwd.z * 0.26 - torsoUp.z * 0.04,
+      }));
+      const fwdCam = rotateY(torsoFwd, yaw);
+      const facingAway = fwdCam.z * COS_P < 0.05;
+      primitives.push({
+        depth: facingAway ? Math.max(dPelMid, dMidCh) + 0.032 : Math.min(dPelMid, pel.depth) - 0.12,
+        drawBorder: (c, b) => drawSkirt(c, capeNeck, capeTail, scale * 0.28, scale * 0.48, '#FFFFFF', '#FFFFFF', scale, b, false),
+        drawFill: (c) => drawSkirt(c, capeNeck, capeTail, scale * 0.28, scale * 0.48, dc, dt, scale, 0, true),
       });
     }
   }
 
   // Collars & Bells/Charms
   if ((app.collarStyle !== 'none' || app.bellStyle !== 'none') && pose.ballTuck < 0.5) {
-    const colBase = lerp3(pose.chest, pose.neck, 0.52);
-    const colL = P(add3(colBase, v3(0.06, -0.02, -0.25)));
-    const colR = P(add3(colBase, v3(0.06, -0.02, 0.25)));
-    const colFront = P(add3(colBase, v3(0.28, -0.04, 0)));
-    const colBack = P(add3(colBase, v3(-0.22, 0.02, 0)));
+    const colBase = lerp3(pose.chest, pose.neck, 0.26);
+    const BNeck = (fwd: number, up: number, right: number) =>
+      P(add3(colBase, {
+        x: neckFront.x * fwd + neckAxis.x * up + neckRight.x * right,
+        y: neckFront.y * fwd + neckAxis.y * up + neckRight.y * right,
+        z: neckFront.z * fwd + neckAxis.z * up + neckRight.z * right,
+      }));
+    const colL = BNeck(0.06, -0.02, -0.25);
+    const colR = BNeck(0.06, -0.02, 0.25);
+    const colFront = BNeck(0.28, -0.04, 0);
+    const colBack = BNeck(-0.22, 0.02, 0);
 
     if (app.collarStyle !== 'none') {
       const bandR = app.collarStyle === 'cozyScarf' ? scale * 0.105 : scale * 0.068;
       primitives.push({
-        depth: (colL.depth + colFront.depth) * 0.5 + 0.045,
-        drawBorder: (c, b) => {
-          drawCapsule(c, colL, colFront, bandR + b * 0.65, bandR + b * 0.65, '#FFFFFF');
-          drawCapsule(c, colFront, colR, bandR + b * 0.65, bandR + b * 0.65, '#FFFFFF');
-        },
-        drawFill: (c) => {
-          drawCapsule(c, colL, colFront, bandR, bandR, app.collarColor);
-          drawCapsule(c, colFront, colR, bandR, bandR, app.collarColor);
-          if (app.collarStyle === 'studded' && colFront.depth > colBack.depth - 0.12) {
-            c.fillStyle = '#F5F6FA';
-            const sr = scale * 0.032;
-            c.beginPath(); c.arc(colFront.sx, colFront.sy, sr, 0, Math.PI * 2); c.fill();
-            c.beginPath(); c.arc(lerp(colL.sx, colFront.sx, 0.5), lerp(colL.sy, colFront.sy, 0.5), sr * 0.8, 0, Math.PI * 2); c.fill();
-            c.beginPath(); c.arc(lerp(colR.sx, colFront.sx, 0.5), lerp(colR.sy, colFront.sy, 0.5), sr * 0.8, 0, Math.PI * 2); c.fill();
-          } else if (app.collarStyle === 'ribbonBow' && colFront.depth > colBack.depth - 0.18) {
-            const bw = scale * 0.15; const bh = scale * 0.095;
-            c.fillStyle = app.collarColor; c.strokeStyle = contrastStroke(app.collarColor); c.lineWidth = Math.max(1.2, scale * 0.028);
-            c.beginPath();
-            c.moveTo(colFront.sx, colFront.sy); c.lineTo(colFront.sx - bw, colFront.sy - bh); c.lineTo(colFront.sx - bw, colFront.sy + bh); c.closePath();
-            c.moveTo(colFront.sx, colFront.sy); c.lineTo(colFront.sx + bw, colFront.sy - bh); c.lineTo(colFront.sx + bw, colFront.sy + bh); c.closePath();
-            c.fill(); c.stroke();
-            c.beginPath(); c.arc(colFront.sx, colFront.sy, scale * 0.048, 0, Math.PI * 2); c.fill();
-          } else if (app.collarStyle === 'cozyScarf') {
-            const tailEnd = P(add3(colBase, v3(0.32, -0.34, 0.10)));
-            drawCapsule(c, colFront, tailEnd, bandR * 0.9, bandR * 0.72, adjustHexBrightness(app.collarColor, 0.88));
-          }
-        },
+        depth: (colL.depth + colFront.depth) * 0.5 + 0.028,
+        drawBorder: (c, b) => drawCapsule(c, colL, colFront, bandR + b * 0.65, bandR + b * 0.65, '#FFFFFF'),
+        drawFill: (c) => drawCapsule(c, colL, colFront, bandR, bandR, app.collarColor),
       });
+      primitives.push({
+        depth: (colR.depth + colFront.depth) * 0.5 + 0.028,
+        drawBorder: (c, b) => drawCapsule(c, colFront, colR, bandR + b * 0.65, bandR + b * 0.65, '#FFFFFF'),
+        drawFill: (c) => drawCapsule(c, colFront, colR, bandR, bandR, app.collarColor),
+      });
+
+      const showFrontDetail =
+        (app.collarStyle === 'studded' && colFront.depth > colBack.depth - 0.12) ||
+        (app.collarStyle === 'ribbonBow' && colFront.depth > colBack.depth - 0.18) ||
+        app.collarStyle === 'cozyScarf';
+      if (showFrontDetail) {
+        const tailEnd = BNeck(0.32, -0.34, 0.10);
+        primitives.push({
+          depth: Math.max(colFront.depth, dChNk) + 0.036,
+          drawBorder: (c, b) => {
+            if (app.collarStyle === 'cozyScarf') {
+              drawCapsule(c, colFront, tailEnd, bandR * 0.9 + b * 0.6, bandR * 0.72 + b * 0.6, '#FFFFFF');
+            }
+          },
+          drawFill: (c) => {
+            if (app.collarStyle === 'studded') {
+              c.fillStyle = '#F5F6FA';
+              const sr = scale * 0.032;
+              c.beginPath(); c.arc(colFront.sx, colFront.sy, sr, 0, Math.PI * 2); c.fill();
+              c.beginPath(); c.arc(lerp(colL.sx, colFront.sx, 0.5), lerp(colL.sy, colFront.sy, 0.5), sr * 0.8, 0, Math.PI * 2); c.fill();
+              c.beginPath(); c.arc(lerp(colR.sx, colFront.sx, 0.5), lerp(colR.sy, colFront.sy, 0.5), sr * 0.8, 0, Math.PI * 2); c.fill();
+            } else if (app.collarStyle === 'ribbonBow') {
+              const bw = scale * 0.15;
+              const bh = scale * 0.095;
+              c.fillStyle = app.collarColor;
+              c.strokeStyle = contrastStroke(app.collarColor);
+              c.lineWidth = Math.max(1.2, scale * 0.028);
+              c.beginPath();
+              c.moveTo(colFront.sx, colFront.sy);
+              c.lineTo(colFront.sx - bw, colFront.sy - bh);
+              c.lineTo(colFront.sx - bw, colFront.sy + bh);
+              c.closePath();
+              c.fill();
+              c.stroke();
+              c.beginPath();
+              c.moveTo(colFront.sx, colFront.sy);
+              c.lineTo(colFront.sx + bw, colFront.sy - bh);
+              c.lineTo(colFront.sx + bw, colFront.sy + bh);
+              c.closePath();
+              c.fill();
+              c.stroke();
+              c.beginPath();
+              c.arc(colFront.sx, colFront.sy, scale * 0.048, 0, Math.PI * 2);
+              c.fill();
+            } else if (app.collarStyle === 'cozyScarf') {
+              drawCapsule(c, colFront, tailEnd, bandR * 0.9, bandR * 0.72, adjustHexBrightness(app.collarColor, 0.88));
+            }
+          },
+        });
+      }
     }
 
     if (app.bellStyle !== 'none' && colFront.depth >= colBack.depth - 0.15) {
-      const bellP = P(add3(colBase, v3(0.33, -0.17, 0)));
+      const bellP = BNeck(0.33, -0.17, 0);
       const br = scale * 0.105;
       primitives.push({
-        depth: bellP.depth + 0.068,
-        drawBorder: (c, b) => { c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(bellP.sx, bellP.sy, br + b * 0.6, 0, Math.PI * 2); c.fill(); },
+        depth: Math.max(colFront.depth, dChNk) + 0.042,
+        drawBorder: (c, b) => {
+          c.fillStyle = '#FFFFFF';
+          c.beginPath();
+          c.arc(bellP.sx, bellP.sy, br + b * 0.6, 0, Math.PI * 2);
+          c.fill();
+        },
         drawFill: (c) => {
           if (app.bellStyle === 'goldBell') {
-            c.fillStyle = app.bellColor; c.strokeStyle = contrastStroke(app.bellColor); c.lineWidth = Math.max(1.2, scale * 0.026);
-            c.beginPath(); c.arc(bellP.sx, bellP.sy, br, 0, Math.PI * 2); c.fill(); c.stroke();
-            c.fillStyle = 'rgba(255,255,255,0.78)'; c.beginPath(); c.ellipse(bellP.sx - br * 0.25, bellP.sy - br * 0.35, br * 0.22, br * 0.17, 0, 0, Math.PI * 2); c.fill();
-            c.fillStyle = '#37260C'; c.beginPath(); c.arc(bellP.sx, bellP.sy + br * 0.44, br * 0.22, 0, Math.PI * 2); c.fill();
+            c.fillStyle = app.bellColor;
+            c.strokeStyle = contrastStroke(app.bellColor);
+            c.lineWidth = Math.max(1.2, scale * 0.026);
+            c.beginPath();
+            c.arc(bellP.sx, bellP.sy, br, 0, Math.PI * 2);
+            c.fill();
+            c.stroke();
+            c.fillStyle = 'rgba(255,255,255,0.78)';
+            c.beginPath();
+            c.ellipse(bellP.sx - br * 0.25, bellP.sy - br * 0.35, br * 0.22, br * 0.17, 0, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#37260C';
+            c.beginPath();
+            c.arc(bellP.sx, bellP.sy + br * 0.44, br * 0.22, 0, Math.PI * 2);
+            c.fill();
           } else if (app.bellStyle === 'heartTag') {
             const hs = br * 1.15;
-            c.fillStyle = app.bellColor; c.beginPath();
+            c.fillStyle = app.bellColor;
+            c.beginPath();
             c.moveTo(bellP.sx, bellP.sy + hs * 0.8);
             c.bezierCurveTo(bellP.sx - hs * 1.15, bellP.sy - hs * 0.05, bellP.sx - hs * 0.55, bellP.sy - hs * 0.9, bellP.sx, bellP.sy - hs * 0.22);
             c.bezierCurveTo(bellP.sx + hs * 0.55, bellP.sy - hs * 0.9, bellP.sx + hs * 1.15, bellP.sy - hs * 0.05, bellP.sx, bellP.sy + hs * 0.8);
             c.fill();
           } else {
-            c.fillStyle = app.bellColor; c.beginPath();
+            c.fillStyle = app.bellColor;
+            c.beginPath();
             for (let k = 0; k < 10; k++) {
               const rr = k % 2 === 0 ? br * 1.25 : br * 0.52;
               const a = (k * Math.PI) / 5 - Math.PI / 2;
-              const px = bellP.sx + Math.cos(a) * rr; const py = bellP.sy + Math.sin(a) * rr;
-              if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+              const px = bellP.sx + Math.cos(a) * rr;
+              const py = bellP.sy + Math.sin(a) * rr;
+              if (k === 0) c.moveTo(px, py);
+              else c.lineTo(px, py);
             }
-            c.closePath(); c.fill();
+            c.closePath();
+            c.fill();
           }
         },
       });
@@ -738,13 +954,19 @@ export function renderCat(ctx: CanvasRenderingContext2D, opts: RenderCatOptions)
       }
 
       if (app.hatStyle === 'roundGlasses' && facingCam > -0.05) {
-        const el = P(add3(pose.head, v3(0.42, -0.05, -0.20)));
-        const erp = P(add3(pose.head, v3(0.42, -0.05, 0.20)));
-        const gr = scale * 0.145;
-        c.strokeStyle = app.hatColor; c.lineWidth = Math.max(1.6, scale * 0.042);
-        c.beginPath(); c.arc(el.sx, el.sy, gr, 0, Math.PI * 2); c.stroke();
-        c.beginPath(); c.arc(erp.sx, erp.sy, gr, 0, Math.PI * 2); c.stroke();
-        c.beginPath(); c.moveTo(el.sx + gr * 0.7, el.sy); c.lineTo(erp.sx - gr * 0.7, erp.sy); c.stroke();
+        const el = P(add3(pose.head, v3(0.38, -0.05, -0.20)));
+        const erp = P(add3(pose.head, v3(0.38, -0.05, 0.20)));
+        const squashX = Math.max(0.45, clamp(0.44 + facingCam * 0.66, 0.42, 1.0));
+        const gr = scale * 0.128;
+        const grX = gr * squashX;
+        c.strokeStyle = app.hatColor; c.lineWidth = Math.max(1.6, scale * 0.040);
+        c.beginPath(); c.ellipse(el.sx, el.sy, grX, gr, 0, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.ellipse(erp.sx, erp.sy, grX, gr, 0, 0, Math.PI * 2); c.stroke();
+        const spanX = erp.sx - el.sx;
+        if (Math.abs(spanX) > grX * 1.8) {
+          const dir = spanX >= 0 ? 1 : -1;
+          c.beginPath(); c.moveTo(el.sx + dir * grX * 0.85, el.sy); c.lineTo(erp.sx - dir * grX * 0.85, erp.sy); c.stroke();
+        }
       }
 
       if (pose.mouthOpen > 0.05 && facingCam > -0.25) {
@@ -777,69 +999,147 @@ export function renderCat(ctx: CanvasRenderingContext2D, opts: RenderCatOptions)
   });
 
   if (app.hatStyle !== 'none' && app.hatStyle !== 'roundGlasses' && pose.ballTuck < 0.5) {
+    const hdTopRef = PH(v3(0, 0.5, 0));
+    const htDx = hdTopRef.sx - hd.sx;
+    const htDy = hdTopRef.sy - hd.sy;
+    const htLen = Math.hypot(htDx, htDy);
+    const hUx = htLen > 1.0 ? htDx / htLen : 0;
+    const hUy = htLen > 1.0 ? htDy / htLen : -1;
+    const hRx = -hUy;
+    const hRy = hUx;
+    const hatRot = Math.atan2(hRy, hRx);
+    const hpt = (p: Projected, u: number, r: number): [number, number] => [
+      p.sx + hRx * r + hUx * u,
+      p.sy + hRy * r + hUy * u,
+    ];
+
     if (app.hatStyle === 'headBow') {
-      const hp = PH(v3(0.06, 0.45, -0.22));
+      const hp = PH(v3(0.06, 0.44, -0.22));
+      const bw = scale * 0.18;
+      const bh = scale * 0.10;
+      const traceBow = (c: CanvasRenderingContext2D, wingScale: number) => {
+        const bws = bw * wingScale;
+        const bhs = bh * wingScale;
+        const [lx1, ly1] = hpt(hp, bhs, -bws);
+        const [lx2, ly2] = hpt(hp, -bhs, -bws * 0.9);
+        const [rx1, ry1] = hpt(hp, bhs, bws);
+        const [rx2, ry2] = hpt(hp, -bhs, bws * 0.9);
+        c.beginPath();
+        c.moveTo(hp.sx, hp.sy); c.lineTo(lx1, ly1); c.lineTo(lx2, ly2); c.closePath();
+        c.fill();
+        c.beginPath();
+        c.moveTo(hp.sx, hp.sy); c.lineTo(rx1, ry1); c.lineTo(rx2, ry2); c.closePath();
+        c.fill();
+      };
       primitives.push({
-        depth: hp.depth + 0.09,
-        drawBorder: (c, b) => { c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(hp.sx, hp.sy, scale * 0.19 + b, scale * 0.11 + b, 0, 0, Math.PI * 2); c.fill(); },
-        drawFill: (c) => {
-          const bw = scale * 0.18; const bh = scale * 0.10;
-          c.fillStyle = app.hatColor;
+        depth: Math.max(hd.depth + 0.08, hp.depth + 0.04),
+        drawBorder: (c, b) => {
+          c.fillStyle = '#FFFFFF';
           c.beginPath();
-          c.moveTo(hp.sx, hp.sy); c.lineTo(hp.sx - bw, hp.sy - bh); c.lineTo(hp.sx - bw * 0.9, hp.sy + bh); c.closePath();
-          c.moveTo(hp.sx, hp.sy); c.lineTo(hp.sx + bw, hp.sy - bh); c.lineTo(hp.sx + bw * 0.9, hp.sy + bh); c.closePath();
+          c.ellipse(hp.sx, hp.sy, scale * 0.19 + b, scale * 0.11 + b, hatRot, 0, Math.PI * 2);
           c.fill();
+        },
+        drawFill: (c) => {
+          c.fillStyle = app.hatColor;
+          traceBow(c, 1);
           c.fillStyle = blendHex(app.hatColor, '#FFFFFF', 0.35);
-          c.beginPath(); c.arc(hp.sx, hp.sy, scale * 0.05, 0, Math.PI * 2); c.fill();
+          c.beginPath();
+          c.arc(hp.sx, hp.sy, scale * 0.05, 0, Math.PI * 2);
+          c.fill();
         },
       });
     } else if (app.hatStyle === 'tinyCrown') {
-      const cp = PH(v3(0.02, 0.48, 0));
-      const cw = scale * 0.22; const chH = scale * 0.22;
-      const drawPoly = (c: CanvasRenderingContext2D) => {
+      const cp = PH(v3(0.02, 0.47, 0));
+      const cw = scale * 0.22;
+      const chH = scale * 0.22;
+      const traceCrown = (c: CanvasRenderingContext2D) => {
+        const pts: [number, number][] = [
+          hpt(cp, -chH * 0.35, -cw),
+          hpt(cp, chH * 0.55, -cw * 1.05),
+          hpt(cp, chH * 0.10, -cw * 0.42),
+          hpt(cp, chH * 0.78, 0),
+          hpt(cp, chH * 0.10, cw * 0.42),
+          hpt(cp, chH * 0.55, cw * 1.05),
+          hpt(cp, -chH * 0.35, cw),
+        ];
         c.beginPath();
-        c.moveTo(cp.sx - cw, cp.sy + chH * 0.35);
-        c.lineTo(cp.sx - cw * 1.05, cp.sy - chH * 0.55);
-        c.lineTo(cp.sx - cw * 0.42, cp.sy - chH * 0.10);
-        c.lineTo(cp.sx, cp.sy - chH * 0.78);
-        c.lineTo(cp.sx + cw * 0.42, cp.sy - chH * 0.10);
-        c.lineTo(cp.sx + cw * 1.05, cp.sy - chH * 0.55);
-        c.lineTo(cp.sx + cw, cp.sy + chH * 0.35);
+        c.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
         c.closePath();
       };
       primitives.push({
-        depth: cp.depth + 0.09,
-        drawBorder: (c, b) => { c.strokeStyle = '#FFFFFF'; c.lineJoin = 'round'; c.lineWidth = b * 2; drawPoly(c); c.stroke(); },
+        depth: Math.max(hd.depth + 0.08, cp.depth + 0.04),
+        drawBorder: (c, b) => {
+          c.strokeStyle = '#FFFFFF';
+          c.lineJoin = 'round';
+          c.lineWidth = b * 2;
+          traceCrown(c);
+          c.stroke();
+          c.fillStyle = '#FFFFFF';
+          traceCrown(c);
+          c.fill();
+        },
         drawFill: (c) => {
-          c.fillStyle = app.hatColor; drawPoly(c); c.fill();
-          c.fillStyle = '#F04880'; c.beginPath(); c.arc(cp.sx, cp.sy, scale * 0.036, 0, Math.PI * 2); c.fill();
+          c.fillStyle = app.hatColor;
+          traceCrown(c);
+          c.fill();
+          c.fillStyle = '#F04880';
+          c.beginPath();
+          c.arc(cp.sx, cp.sy, scale * 0.036, 0, Math.PI * 2);
+          c.fill();
         },
       });
     } else if (app.hatStyle === 'beret') {
-      const bp = PH(v3(-0.02, 0.46, 0.06));
-      const rx = scale * 0.32; const ry = scale * 0.15;
+      const bp = PH(v3(-0.02, 0.45, 0.06));
+      const rx = scale * 0.32;
+      const ry = scale * 0.15;
       primitives.push({
-        depth: bp.depth + 0.09,
-        drawBorder: (c, b) => { c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(bp.sx, bp.sy, rx + b, ry + b, 0, 0, Math.PI * 2); c.fill(); },
+        depth: Math.max(hd.depth + 0.08, bp.depth + 0.04),
+        drawBorder: (c, b) => {
+          c.fillStyle = '#FFFFFF';
+          c.beginPath();
+          c.ellipse(bp.sx, bp.sy, rx + b, ry + b, hatRot, 0, Math.PI * 2);
+          c.fill();
+        },
         drawFill: (c) => {
-          c.fillStyle = app.hatColor; c.beginPath(); c.ellipse(bp.sx, bp.sy, rx, ry, 0, 0, Math.PI * 2); c.fill();
-          c.strokeStyle = contrastStroke(app.hatColor); c.lineCap = 'round'; c.lineWidth = Math.max(1.6, scale * 0.04);
-          c.beginPath(); c.moveTo(bp.sx, bp.sy - ry * 0.7); c.lineTo(bp.sx + scale * 0.04, bp.sy - ry * 1.25); c.stroke();
+          c.fillStyle = app.hatColor;
+          c.beginPath();
+          c.ellipse(bp.sx, bp.sy, rx, ry, hatRot, 0, Math.PI * 2);
+          c.fill();
+          const [sx, sy] = hpt(bp, ry * 0.7, 0);
+          const [ex, ey] = hpt(bp, ry * 1.25, scale * 0.04);
+          c.strokeStyle = contrastStroke(app.hatColor);
+          c.lineCap = 'round';
+          c.lineWidth = Math.max(1.6, scale * 0.04);
+          c.beginPath();
+          c.moveTo(sx, sy);
+          c.lineTo(ex, ey);
+          c.stroke();
         },
       });
     } else if (app.hatStyle === 'flowerClip') {
-      const fp = PH(v3(0.10, 0.40, -0.26));
+      const fp = PH(v3(0.10, 0.39, -0.26));
       const prR = scale * 0.082;
       primitives.push({
-        depth: fp.depth + 0.09,
-        drawBorder: (c, b) => { c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(fp.sx, fp.sy, prR * 2 + b, 0, Math.PI * 2); c.fill(); },
+        depth: Math.max(hd.depth + 0.08, fp.depth + 0.04),
+        drawBorder: (c, b) => {
+          c.fillStyle = '#FFFFFF';
+          c.beginPath();
+          c.arc(fp.sx, fp.sy, prR * 2 + b, 0, Math.PI * 2);
+          c.fill();
+        },
         drawFill: (c) => {
           c.fillStyle = app.hatColor;
           for (let k = 0; k < 5; k++) {
-            const a = (k * Math.PI * 2) / 5;
-            c.beginPath(); c.arc(fp.sx + Math.cos(a) * prR * 0.95, fp.sy + Math.sin(a) * prR * 0.95, prR, 0, Math.PI * 2); c.fill();
+            const a = (k * Math.PI * 2) / 5 + hatRot;
+            c.beginPath();
+            c.arc(fp.sx + Math.cos(a) * prR * 0.95, fp.sy + Math.sin(a) * prR * 0.95, prR, 0, Math.PI * 2);
+            c.fill();
           }
-          c.fillStyle = '#FAD440'; c.beginPath(); c.arc(fp.sx, fp.sy, prR * 0.65, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#FAD440';
+          c.beginPath();
+          c.arc(fp.sx, fp.sy, prR * 0.65, 0, Math.PI * 2);
+          c.fill();
         },
       });
     }

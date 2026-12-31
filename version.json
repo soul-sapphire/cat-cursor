@@ -1,7 +1,7 @@
 {
-    "version":  "1.2.0",
-    "sha256":  "717934bfaf86ef917b8dab643b156a417c32cd20595d0f8c5564b392df7af25e",
+    "version":  "1.2.1",
+    "sha256":  "f130c212a509fc607a8aeb05cd2c79c485d564553c0868afb654d3681b17784d",
     "downloadUrl":  "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/CatCursor.exe",
     "releaseUrl":  "https://github.com/soul-sapphire/cat-cursor",
-    "notes":  "12 famous breeds, full outfit \u0026 color customization, draggable size slider, playful jumps \u0026 runs, 6 play animations, upgraded purr SFX"
+    "notes":  "Fix outfit, skirt, collar, sock, and hat depth/alignment glitches during movement"
 }

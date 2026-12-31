@@ -12,14 +12,14 @@ using System.Text;
 [assembly: AssemblyDescription("Animated 3D-rigged desktop cat cursor by R.N. Hettiarachchi")]
 [assembly: AssemblyCompany("R.N. Hettiarachchi")]
 [assembly: AssemblyCopyright("Made by R.N. Hettiarachchi")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
 
 namespace CatCursorWin
 {
     public static class CatVersion
     {
-        public const string Current = "1.2.0";
+        public const string Current = "1.2.1";
         public const string AuthorDisplay = "R.N. Hettiarachchi";
     }
 
@@ -1511,6 +1511,110 @@ namespace CatCursorWin
             }
         }
 
+        private static Vec3 Cross3(Vec3 a, Vec3 b)
+        {
+            return new Vec3(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X);
+        }
+
+        private static Vec3 Norm3(Vec3 v, Vec3 fallback)
+        {
+            float len = (float)Math.Sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z);
+            if (len < 1e-4f) return fallback;
+            return new Vec3(v.X / len, v.Y / len, v.Z / len);
+        }
+
+        private static void DrawSkirt(Graphics g, Projected top, Projected hem, float topR, float hemR, Color fillCol, Color trimCol, float scale, float pad, bool drawTrim)
+        {
+            float dx = hem.Sx - top.Sx;
+            float dy = hem.Sy - top.Sy;
+            float len = (float)Math.Sqrt(dx * dx + dy * dy);
+            float tR = topR + pad;
+            float hR = hemR + pad;
+
+            if (len < 2.5f)
+            {
+                using (var smallBr = new SolidBrush(fillCol))
+                    g.FillEllipse(smallBr, hem.Sx - hR, hem.Sy - hR * 0.90f, hR * 2f, hR * 1.80f);
+                if (drawTrim)
+                {
+                    using (var pen = new Pen(trimCol, Math.Max(1.4f, scale * 0.042f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        g.DrawArc(pen, hem.Sx - hR * 0.90f, hem.Sy - hR * 0.80f, hR * 1.80f, hR * 1.60f, 15f, 150f);
+                }
+                return;
+            }
+
+            float ux = dx / len, uy = dy / len;
+            float nx = -uy, ny = ux;
+            PointF tl = new PointF(top.Sx + nx * tR, top.Sy + ny * tR);
+            PointF tr = new PointF(top.Sx - nx * tR, top.Sy - ny * tR);
+            PointF bl = new PointF(hem.Sx + nx * hR, hem.Sy + ny * hR);
+            PointF br = new PointF(hem.Sx - nx * hR, hem.Sy - ny * hR);
+
+            using (var fillBr = new SolidBrush(fillCol))
+            using (var path = new GraphicsPath())
+            {
+                path.AddBezier(tl, new PointF(Lerp(tl.X, bl.X, 0.35f), Lerp(tl.Y, bl.Y, 0.35f)),
+                    new PointF(Lerp(tl.X, bl.X, 0.72f) + nx * scale * 0.04f, Lerp(tl.Y, bl.Y, 0.72f) + ny * scale * 0.04f), bl);
+                // Ruffled scalloped lower hem from bl -> br
+                int scallops = 4;
+                for (int i = 0; i < scallops; i++)
+                {
+                    float u0 = i / (float)scallops;
+                    float u1 = (i + 1) / (float)scallops;
+                    float uc = (u0 + u1) * 0.5f;
+                    PointF p0 = new PointF(Lerp(bl.X, br.X, u0) + ux * (float)Math.Sin(u0 * Math.PI) * hR * 0.24f,
+                                           Lerp(bl.Y, br.Y, u0) + uy * (float)Math.Sin(u0 * Math.PI) * hR * 0.24f);
+                    PointF p1 = new PointF(Lerp(bl.X, br.X, u1) + ux * (float)Math.Sin(u1 * Math.PI) * hR * 0.24f,
+                                           Lerp(bl.Y, br.Y, u1) + uy * (float)Math.Sin(u1 * Math.PI) * hR * 0.24f);
+                    PointF ctrl = new PointF(Lerp(bl.X, br.X, uc) + ux * (hR * 0.36f + (float)Math.Sin(uc * Math.PI) * hR * 0.26f),
+                                             Lerp(bl.Y, br.Y, uc) + uy * (hR * 0.36f + (float)Math.Sin(uc * Math.PI) * hR * 0.26f));
+                    path.AddBezier(p0, ctrl, ctrl, p1);
+                }
+                path.AddBezier(br, new PointF(Lerp(tr.X, br.X, 0.72f) - nx * scale * 0.04f, Lerp(tr.Y, br.Y, 0.72f) - ny * scale * 0.04f),
+                    new PointF(Lerp(tr.X, br.X, 0.35f), Lerp(tr.Y, br.Y, 0.35f)), tr);
+                path.CloseFigure();
+                g.FillPath(fillBr, path);
+
+                if (drawTrim)
+                {
+                    if (len >= scale * 0.16f)
+                    {
+                        using (var foldPen = new Pen(BlendColor(fillCol, ContrastStroke(fillCol), 0.36f), Math.Max(1.0f, scale * 0.022f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        {
+                            for (int f = -1; f <= 1; f++)
+                            {
+                                float wOff = f * 0.40f;
+                                float sx = top.Sx + nx * tR * wOff;
+                                float sy = top.Sy + ny * tR * wOff;
+                                float ex = hem.Sx + nx * hR * wOff * 1.12f;
+                                float ey = hem.Sy + ny * hR * wOff * 1.12f;
+                                g.DrawLine(foldPen, Lerp(sx, ex, 0.26f), Lerp(sy, ey, 0.26f), Lerp(sx, ex, 0.78f), Lerp(sy, ey, 0.78f));
+                            }
+                        }
+                    }
+                    using (var trimPen = new Pen(trimCol, Math.Max(1.4f, scale * 0.042f)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                    {
+                        float tHemR = hR * 0.94f;
+                        PointF tbl = new PointF(hem.Sx + nx * tHemR, hem.Sy + ny * tHemR);
+                        PointF tbr = new PointF(hem.Sx - nx * tHemR, hem.Sy - ny * tHemR);
+                        for (int i = 0; i < scallops; i++)
+                        {
+                            float u0 = i / (float)scallops;
+                            float u1 = (i + 1) / (float)scallops;
+                            float uc = (u0 + u1) * 0.5f;
+                            PointF p0 = new PointF(Lerp(tbl.X, tbr.X, u0) + ux * (float)Math.Sin(u0 * Math.PI) * tHemR * 0.22f,
+                                                   Lerp(tbl.Y, tbr.Y, u0) + uy * (float)Math.Sin(u0 * Math.PI) * tHemR * 0.22f);
+                            PointF p1 = new PointF(Lerp(tbl.X, tbr.X, u1) + ux * (float)Math.Sin(u1 * Math.PI) * tHemR * 0.22f,
+                                                   Lerp(tbl.Y, tbr.Y, u1) + uy * (float)Math.Sin(u1 * Math.PI) * tHemR * 0.22f);
+                            PointF ctrl = new PointF(Lerp(tbl.X, tbr.X, uc) + ux * (tHemR * 0.34f + (float)Math.Sin(uc * Math.PI) * tHemR * 0.24f),
+                                                     Lerp(tbl.Y, tbr.Y, uc) + uy * (tHemR * 0.34f + (float)Math.Sin(uc * Math.PI) * tHemR * 0.24f));
+                            g.DrawBezier(trimPen, p0, ctrl, ctrl, p1);
+                        }
+                    }
+                }
+            }
+        }
+
         private static float Clamp01(float v) { return v < 0f ? 0f : (v > 1f ? 1f : v); }
         private static float Lerp(float a, float b, float t) { return a + (b - a) * t; }
 
@@ -1560,18 +1664,27 @@ namespace CatCursorWin
             float borderPx = Math.Max(2.2f, scale * 0.112f);
             bool isDarkCoat = (furMain.R * 299 + furMain.G * 587 + furMain.B * 114) / 1000 < 75;
 
+            // Derive smooth orthonormal bone bases from live pose joints (never drift/double-rotate!)
+            Vec3 torsoFwd = Norm3(pose.Chest - pose.Pelvis, new Vec3(1f, 0f, 0f));
+            Vec3 torsoLR = Norm3(pose.FrShoulder - pose.FlShoulder, new Vec3(0f, 0f, 1f));
+            Vec3 torsoUp = Norm3(Cross3(torsoLR, torsoFwd), new Vec3(0f, 1f, 0f));
+
+            Vec3 neckAxis = Norm3(pose.Neck - pose.Chest, torsoUp);
+            Vec3 neckFront = Norm3(Cross3(neckAxis, torsoLR), torsoFwd);
+
+            Vec3 headRight = Norm3(pose.EarRBase - pose.EarLBase, torsoLR);
+            Vec3 earMid = Vec3.Lerp(pose.EarLBase, pose.EarRBase, 0.5f);
+            Vec3 headTopRaw = Norm3(earMid - pose.Head, torsoUp);
+            Vec3 headFwd = Norm3(Cross3(headTopRaw, headRight), torsoFwd);
+            Vec3 headTop = Norm3(Cross3(headRight, headFwd), torsoUp);
+
             Func<Vec3, Projected> P = pt => Project(pt, yaw, cx, cy, scale);
             Func<Vec3, Projected> PH = localPt =>
             {
-                Vec3 world = CatRig.RotateY(localPt, 0f); // identity, transform relative to Head
-                Vec3 q = world;
-                q = CatRig.RotateZ(q, pose.HeadPitch);
-                q = CatRig.RotateY(q, pose.HeadYaw);
-                q = CatRig.RotateX(q, pose.HeadRoll);
-                Vec3 pivot = new Vec3(0f, 0.52f, 0f);
-                Vec3 wp = pose.Head + q;
-                wp = CatRig.RotateZ(wp - pivot, pose.BodyPitch);
-                wp = CatRig.RotateX(wp, pose.BodyRoll) + pivot;
+                Vec3 wp = pose.Head
+                    + new Vec3(headFwd.X * localPt.X + headTop.X * localPt.Y + headRight.X * localPt.Z,
+                               headFwd.Y * localPt.X + headTop.Y * localPt.Y + headRight.Y * localPt.Z,
+                               headFwd.Z * localPt.X + headTop.Z * localPt.Y + headRight.Z * localPt.Z);
                 return P(wp);
             };
 
@@ -1684,24 +1797,24 @@ namespace CatCursorWin
                     DrawBorder = (c, b) => DrawCapsule(c, e, p, lR + b, pR + b, Color.White),
                     DrawFill = c =>
                     {
-                        Color lowerBase = sockFront ? app.SockColor : (app.Pattern == CoatPattern.SiamesePoint ? furSec : furMain);
+                        DrawCapsule(c, e, p, lR, pR, furMain);
                         if (sockFront)
                         {
-                            // Split at ankle mid so sock pulls neatly up from mid-shin to paw!
-                            var midPt = new Projected { Sx = Lerp(e.Sx, p.Sx, 0.35f), Sy = Lerp(e.Sy, p.Sy, 0.35f), Depth = Lerp(e.Depth, p.Depth, 0.35f) };
-                            float sockMidR = Lerp(lR, pR, 0.35f);
-                            DrawCapsule(c, e, midPt, lR, sockMidR, furMain);
-                            DrawCapsule(c, midPt, p, sockMidR * 1.04f, pR, lowerBase);
+                            // Keep upper ankle in furMain and paint crisp cute lower sock boot (prevents foreshortening flash)
+                            var sockStart = new Projected { Sx = Lerp(e.Sx, p.Sx, 0.52f), Sy = Lerp(e.Sy, p.Sy, 0.52f), Depth = Lerp(e.Depth, p.Depth, 0.52f) };
+                            float sockStartR = Lerp(lR, pR, 0.52f) * 1.04f;
+                            DrawCapsule(c, sockStart, p, sockStartR, pR * 1.03f, app.SockColor);
                             if (stripedSock)
                             {
                                 Color cuff = ContrastStroke(app.SockColor);
                                 using (var pen = new Pen(cuff, Math.Max(1.3f, scale * 0.038f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                                    c.DrawLine(pen, midPt.Sx - sockMidR * 0.72f, midPt.Sy, midPt.Sx + sockMidR * 0.72f, midPt.Sy);
+                                    c.DrawLine(pen, sockStart.Sx - sockStartR * 0.72f, sockStart.Sy, sockStart.Sx + sockStartR * 0.72f, sockStart.Sy);
                             }
                         }
-                        else
+                        else if (app.Pattern == CoatPattern.SiamesePoint)
                         {
-                            DrawCapsule(c, e, p, lR, pR, lowerBase);
+                            var pointStart = new Projected { Sx = Lerp(e.Sx, p.Sx, 0.45f), Sy = Lerp(e.Sy, p.Sy, 0.45f), Depth = Lerp(e.Depth, p.Depth, 0.45f) };
+                            DrawCapsule(c, pointStart, p, Lerp(lR, pR, 0.45f), pR, furSec);
                         }
                         if ((app.Pattern == CoatPattern.Tabby || app.Pattern == CoatPattern.BengalSpots) && !sockFront)
                         {
@@ -1921,174 +2034,224 @@ namespace CatCursorWin
                 }
             });
 
-            // Cute Dresses & Outfits (3D-projected primitives sorted inside prims!)
+            // Cute Dresses & Outfits (locked tightly to torso segments so zero Z-fighting!)
+            float dPelMid = (pel.Depth + mid.Depth) * 0.5f;
+            float dMidCh = (mid.Depth + ch.Depth) * 0.5f + 0.02f;
+            float dChNk = (ch.Depth + nk.Depth) * 0.5f + 0.02f;
+
             if (app.DressStyle != DressStyle.None && pose.BallTuck < 0.5f)
             {
-                var waist = P(Vec3.Lerp(pose.Pelvis, pose.MidSpine, 0.35f));
-                var chestTop = P(Vec3.Lerp(pose.Chest, pose.Neck, 0.18f));
+                Vec3 waistWorld = Vec3.Lerp(pose.Pelvis, pose.MidSpine, 0.38f);
+                Vec3 chestTopWorld = Vec3.Lerp(pose.Chest, pose.Neck, 0.14f);
+                var waist = P(waistWorld);
+                var chestTop = P(chestTopWorld);
                 Color dc = app.DressColor;
                 Color dt = app.DressTrimColor;
 
                 if (app.DressStyle == DressStyle.CozySweater || app.DressStyle == DressStyle.SailorSuit)
                 {
-                    float wR = midR * 1.12f;
-                    float cR = chR * 1.10f;
+                    float wR = Lerp(pelR, midR, 0.38f) * 1.07f;
+                    float mR = midR * 1.08f;
+                    float cR = chR * 1.08f;
+
                     prims.Add(new Primitive
                     {
-                        Depth = (waist.Depth + chestTop.Depth) * 0.5f + 0.032f,
-                        DrawBorder = (c, b) => DrawCapsule(c, waist, chestTop, wR + b, cR + b, Color.White),
+                        Depth = dPelMid + 0.005f,
+                        DrawBorder = (c, b) => DrawCapsule(c, waist, mid, wR + b, mR + b, Color.White),
                         DrawFill = c =>
                         {
-                            DrawCapsule(c, waist, chestTop, wR, cR, dc);
-                            float dx = chestTop.Sx - waist.Sx, dy = chestTop.Sy - waist.Sy;
+                            DrawCapsule(c, waist, mid, wR, mR, dc);
+                            float dx = mid.Sx - waist.Sx, dy = mid.Sy - waist.Sy;
                             float len = (float)Math.Sqrt(dx * dx + dy * dy) + 0.001f;
                             float nx = -dy / len, ny = dx / len;
-                            using (var pen = new Pen(dt, Math.Max(1.8f, scale * 0.052f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                            {
+                            using (var pen = new Pen(dt, Math.Max(1.8f, scale * 0.050f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                                 c.DrawLine(pen, waist.Sx - nx * wR * 0.72f, waist.Sy - ny * wR * 0.72f, waist.Sx + nx * wR * 0.72f, waist.Sy + ny * wR * 0.72f);
-                                if (app.DressStyle == DressStyle.SailorSuit)
-                                {
-                                    float sx = Lerp(waist.Sx, chestTop.Sx, 0.78f), sy = Lerp(waist.Sy, chestTop.Sy, 0.78f);
-                                    c.DrawLine(pen, sx - nx * cR * 0.78f, sy - ny * cR * 0.78f, sx + nx * cR * 0.78f, sy + ny * cR * 0.78f);
-                                }
-                                else
-                                {
-                                    float sx = Lerp(waist.Sx, chestTop.Sx, 0.50f), sy = Lerp(waist.Sy, chestTop.Sy, 0.50f);
-                                    c.DrawLine(pen, sx - nx * midR * 0.80f, sy - ny * midR * 0.80f, sx + nx * midR * 0.80f, sy + ny * midR * 0.80f);
-                                }
-                            }
+                        }
+                    });
+                    prims.Add(new Primitive
+                    {
+                        Depth = dMidCh + 0.005f,
+                        DrawBorder = (c, b) => DrawCapsule(c, mid, chestTop, mR + b, cR + b, Color.White),
+                        DrawFill = c =>
+                        {
+                            DrawCapsule(c, mid, chestTop, mR, cR, dc);
+                            float dx = chestTop.Sx - mid.Sx, dy = chestTop.Sy - mid.Sy;
+                            float len = (float)Math.Sqrt(dx * dx + dy * dy) + 0.001f;
+                            float nx = -dy / len, ny = dx / len;
+                            float f = app.DressStyle == DressStyle.SailorSuit ? 0.76f : 0.34f;
+                            float rr = Lerp(mR, cR, f) * 0.78f;
+                            float sx = Lerp(mid.Sx, chestTop.Sx, f), sy = Lerp(mid.Sy, chestTop.Sy, f);
+                            using (var pen = new Pen(dt, Math.Max(1.7f, scale * 0.048f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                                c.DrawLine(pen, sx - nx * rr, sy - ny * rr, sx + nx * rr, sy + ny * rr);
                         }
                     });
                 }
                 else if (app.DressStyle == DressStyle.MaidDress || app.DressStyle == DressStyle.PrincessTutu)
                 {
-                    // Bodice over chest-waist
+                    float mR = midR * 1.07f;
+                    float cR = chR * 1.06f;
+                    // Upper bodice locked above mid->ch
                     prims.Add(new Primitive
                     {
-                        Depth = (waist.Depth + chestTop.Depth) * 0.5f + 0.032f,
-                        DrawBorder = (c, b) => DrawCapsule(c, waist, chestTop, midR * 1.08f + b, chR * 1.05f + b, Color.White),
+                        Depth = dMidCh + 0.005f,
+                        DrawBorder = (c, b) => DrawCapsule(c, mid, chestTop, mR + b, cR + b, Color.White),
                         DrawFill = c =>
                         {
-                            DrawCapsule(c, waist, chestTop, midR * 1.08f, chR * 1.05f, dc);
+                            DrawCapsule(c, mid, chestTop, mR, cR, dc);
                             Vec3 fwd = CatRig.RotateY(new Vec3(1f, 0f, 0f), yaw);
                             if (app.DressStyle == DressStyle.MaidDress && fwd.Z * CosP > -0.25f)
                             {
-                                var ap = P(Vec3.Lerp(pose.Pelvis, pose.Chest, 0.55f) + new Vec3(0.18f, -0.05f, 0f));
+                                var ap = P(pose.Chest + new Vec3(torsoFwd.X * 0.10f - torsoUp.X * 0.04f,
+                                                                 torsoFwd.Y * 0.10f - torsoUp.Y * 0.04f,
+                                                                 torsoFwd.Z * 0.10f - torsoUp.Z * 0.04f));
                                 using (var abr = new SolidBrush(dt))
-                                    c.FillEllipse(abr, ap.Sx - scale * 0.16f, ap.Sy - scale * 0.16f, scale * 0.32f, scale * 0.34f);
+                                    c.FillEllipse(abr, ap.Sx - scale * 0.15f, ap.Sy - scale * 0.15f, scale * 0.30f, scale * 0.30f);
                             }
                         }
                     });
-                    // Flared 3D pleated skirt petals circling pelvis
-                    Vec3 skirtCenter = Vec3.Lerp(pose.Pelvis, pose.MidSpine, 0.25f);
-                    int lobes = 7;
-                    for (int li = 0; li < lobes; li++)
+                    // Cohesive 1-piece flared skirt locked above hips (never inverts facing away)
+                    Vec3 skirtTopW = Vec3.Lerp(pose.Pelvis, pose.MidSpine, 0.50f);
+                    Vec3 skirtHemW = pose.Pelvis - new Vec3(torsoFwd.X * 0.05f + torsoUp.X * 0.24f,
+                                                            torsoFwd.Y * 0.05f + torsoUp.Y * 0.24f,
+                                                            torsoFwd.Z * 0.05f + torsoUp.Z * 0.24f);
+                    var skTop = P(skirtTopW);
+                    var skHem = P(skirtHemW);
+                    float topR = mR * 1.04f;
+                    float hemR = pelR * (app.DressStyle == DressStyle.PrincessTutu ? 1.44f : 1.36f);
+
+                    prims.Add(new Primitive
                     {
-                        float aRing = (li / (float)lobes) * (float)(Math.PI * 2.0);
-                        Vec3 petalPos = skirtCenter + new Vec3((float)Math.Cos(aRing) * 0.34f, -0.14f, (float)Math.Sin(aRing) * 0.34f);
-                        var pp = P(petalPos);
-                        float prR = scale * (app.DressStyle == DressStyle.PrincessTutu ? 0.22f : 0.20f);
-                        bool isTrimLobe = (app.DressStyle == DressStyle.PrincessTutu && li % 2 == 1);
-                        Color lobeCol = isTrimLobe ? BlendColor(dc, dt, 0.55f) : dc;
-                        prims.Add(new Primitive
+                        Depth = (dPelMid + pel.Depth) * 0.5f + 0.028f,
+                        DrawBorder = (c, b) => DrawSkirt(c, skTop, skHem, topR, hemR, Color.White, Color.White, scale, b, false),
+                        DrawFill = c =>
                         {
-                            Depth = pp.Depth + 0.036f,
-                            DrawBorder = (c, b) =>
+                            DrawSkirt(c, skTop, skHem, topR, hemR, dc, dt, scale, 0f, true);
+                            Vec3 fwd = CatRig.RotateY(new Vec3(1f, 0f, 0f), yaw);
+                            if (app.DressStyle == DressStyle.MaidDress && fwd.Z * CosP > -0.25f)
                             {
-                                using (var br = new SolidBrush(Color.White))
-                                    c.FillEllipse(br, pp.Sx - (prR + b), pp.Sy - (prR * 0.82f + b), (prR + b) * 2f, (prR * 0.82f + b) * 2f);
-                            },
-                            DrawFill = c =>
-                            {
-                                using (var br = new SolidBrush(lobeCol))
-                                    c.FillEllipse(br, pp.Sx - prR, pp.Sy - prR * 0.82f, prR * 2f, prR * 1.64f);
-                                using (var trimP = new Pen(dt, Math.Max(1.3f, scale * 0.035f)))
-                                    c.DrawArc(trimP, pp.Sx - prR * 0.88f, pp.Sy - prR * 0.72f, prR * 1.76f, prR * 1.44f, 15f, 150f);
+                                var apS = P(skirtTopW + new Vec3(torsoFwd.X * 0.12f, torsoFwd.Y * 0.12f, torsoFwd.Z * 0.12f));
+                                using (var abr = new SolidBrush(dt))
+                                    c.FillEllipse(abr, apS.Sx - scale * 0.16f, apS.Sy - scale * 0.11f, scale * 0.32f, scale * 0.22f);
                             }
-                        });
-                    }
+                        }
+                    });
                 }
                 else if (app.DressStyle == DressStyle.WizardCape)
                 {
-                    var capeNeck = P(Vec3.Lerp(pose.Chest, pose.Neck, 0.55f));
-                    var capeTail = P(pose.Pelvis + new Vec3(-0.36f, -0.06f, 0f));
+                    var capeNeck = P(Vec3.Lerp(pose.Chest, pose.Neck, 0.46f));
+                    var capeTail = P(pose.Pelvis - new Vec3(torsoFwd.X * 0.26f - torsoUp.X * 0.04f,
+                                                            torsoFwd.Y * 0.26f - torsoUp.Y * 0.04f,
+                                                            torsoFwd.Z * 0.26f - torsoUp.Z * 0.04f));
+                    Vec3 chFwd = CatRig.RotateY(new Vec3(1f, 0f, 0f), yaw);
+                    float capeDepth = (chFwd.Z * CosP < 0.05f)
+                        ? (Math.Max(dPelMid, dMidCh) + 0.032f)
+                        : (Math.Min(dPelMid, Math.Min(blH.Depth, brH.Depth)) - 0.08f);
                     prims.Add(new Primitive
                     {
-                        Depth = Math.Min(pel.Depth, ch.Depth) + 0.034f,
-                        DrawBorder = (c, b) => DrawCapsule(c, capeTail, capeNeck, scale * 0.44f + b, scale * 0.30f + b, Color.White),
-                        DrawFill = c =>
-                        {
-                            DrawCapsule(c, capeTail, capeNeck, scale * 0.44f, scale * 0.30f, dc);
-                            using (var pen = new Pen(dt, Math.Max(1.6f, scale * 0.042f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                                c.DrawArc(pen, capeTail.Sx - scale * 0.34f, capeTail.Sy - scale * 0.24f, scale * 0.68f, scale * 0.48f, 20f, 140f);
-                        }
+                        Depth = capeDepth,
+                        DrawBorder = (c, b) => DrawSkirt(c, capeNeck, capeTail, scale * 0.28f, scale * 0.48f, Color.White, Color.White, scale, b, false),
+                        DrawFill = c => DrawSkirt(c, capeNeck, capeTail, scale * 0.28f, scale * 0.48f, dc, dt, scale, 0f, true)
                     });
                 }
             }
 
-            // Collars & Swinging Bells/Charms
+            // Bone-aligned Collars & Swinging Bells/Charms
             if ((app.CollarStyle != CollarStyle.None || app.BellStyle != BellStyle.None) && pose.BallTuck < 0.5f)
             {
-                Vec3 colBase = Vec3.Lerp(pose.Chest, pose.Neck, 0.52f);
-                var colL = P(colBase + new Vec3(0.06f, -0.02f, -0.25f));
-                var colR = P(colBase + new Vec3(0.06f, -0.02f, 0.25f));
-                var colFront = P(colBase + new Vec3(0.28f, -0.04f, 0f));
-                var colBack = P(colBase + new Vec3(-0.22f, 0.02f, 0f));
+                Vec3 colBase = Vec3.Lerp(pose.Chest, pose.Neck, 0.26f);
+                var colL = P(colBase - new Vec3(torsoLR.X * 0.24f - neckFront.X * 0.04f, torsoLR.Y * 0.24f - neckFront.Y * 0.04f, torsoLR.Z * 0.24f - neckFront.Z * 0.04f));
+                var colR = P(colBase + new Vec3(torsoLR.X * 0.24f + neckFront.X * 0.04f, torsoLR.Y * 0.24f + neckFront.Y * 0.04f, torsoLR.Z * 0.24f + neckFront.Z * 0.04f));
+                var colFront = P(colBase + new Vec3(neckFront.X * 0.29f - neckAxis.X * 0.03f, neckFront.Y * 0.29f - neckAxis.Y * 0.03f, neckFront.Z * 0.29f - neckAxis.Z * 0.03f));
+                var colBack = P(colBase - new Vec3(neckFront.X * 0.22f - neckAxis.X * 0.02f, neckFront.Y * 0.22f - neckAxis.Y * 0.02f, neckFront.Z * 0.22f - neckAxis.Z * 0.02f));
 
                 if (app.CollarStyle != CollarStyle.None)
                 {
                     float bandR = app.CollarStyle == CollarStyle.CozyScarf ? scale * 0.105f : scale * 0.068f;
+                    // Split left/right arcs for accurate 3D neck wrap depth sorting
                     prims.Add(new Primitive
                     {
-                        Depth = (colL.Depth + colFront.Depth) * 0.5f + 0.045f,
-                        DrawBorder = (c, b) =>
-                        {
-                            DrawCapsule(c, colL, colFront, bandR + b * 0.65f, bandR + b * 0.65f, Color.White);
-                            DrawCapsule(c, colFront, colR, bandR + b * 0.65f, bandR + b * 0.65f, Color.White);
-                        },
-                        DrawFill = c =>
-                        {
-                            DrawCapsule(c, colL, colFront, bandR, bandR, app.CollarColor);
-                            DrawCapsule(c, colFront, colR, bandR, bandR, app.CollarColor);
-                            if (app.CollarStyle == CollarStyle.Studded && colFront.Depth > colBack.Depth - 0.12f)
-                            {
-                                using (var stBr = new SolidBrush(Color.FromArgb(245, 246, 250)))
-                                {
-                                    float sr = scale * 0.032f;
-                                    c.FillEllipse(stBr, colFront.Sx - sr, colFront.Sy - sr, sr * 2f, sr * 2f);
-                                    c.FillEllipse(stBr, Lerp(colL.Sx, colFront.Sx, 0.5f) - sr * 0.8f, Lerp(colL.Sy, colFront.Sy, 0.5f) - sr * 0.8f, sr * 1.6f, sr * 1.6f);
-                                    c.FillEllipse(stBr, Lerp(colR.Sx, colFront.Sx, 0.5f) - sr * 0.8f, Lerp(colR.Sy, colFront.Sy, 0.5f) - sr * 0.8f, sr * 1.6f, sr * 1.6f);
-                                }
-                            }
-                            else if (app.CollarStyle == CollarStyle.RibbonBow && colFront.Depth > colBack.Depth - 0.18f)
-                            {
-                                float bw = scale * 0.15f, bh = scale * 0.095f;
-                                PointF[] lw = { new PointF(colFront.Sx, colFront.Sy), new PointF(colFront.Sx - bw, colFront.Sy - bh), new PointF(colFront.Sx - bw, colFront.Sy + bh) };
-                                PointF[] rw = { new PointF(colFront.Sx, colFront.Sy), new PointF(colFront.Sx + bw, colFront.Sy - bh), new PointF(colFront.Sx + bw, colFront.Sy + bh) };
-                                using (var br = new SolidBrush(app.CollarColor))
-                                using (var pen = new Pen(ContrastStroke(app.CollarColor), Math.Max(1.2f, scale * 0.028f)))
-                                {
-                                    c.FillPolygon(br, lw); c.DrawPolygon(pen, lw);
-                                    c.FillPolygon(br, rw); c.DrawPolygon(pen, rw);
-                                    c.FillEllipse(br, colFront.Sx - scale * 0.048f, colFront.Sy - scale * 0.048f, scale * 0.096f, scale * 0.096f);
-                                }
-                            }
-                            else if (app.CollarStyle == CollarStyle.CozyScarf)
-                            {
-                                var tailEnd = P(colBase + new Vec3(0.32f, -0.34f, 0.10f));
-                                DrawCapsule(c, colFront, tailEnd, bandR * 0.9f, bandR * 0.72f, AdjustBrightness(app.CollarColor, 0.88f));
-                            }
-                        }
+                        Depth = (colL.Depth + colFront.Depth) * 0.5f + 0.025f,
+                        DrawBorder = (c, b) => DrawCapsule(c, colL, colFront, bandR + b * 0.65f, bandR + b * 0.65f, Color.White),
+                        DrawFill = c => DrawCapsule(c, colL, colFront, bandR, bandR, app.CollarColor)
                     });
+                    prims.Add(new Primitive
+                    {
+                        Depth = (colFront.Depth + colR.Depth) * 0.5f + 0.025f,
+                        DrawBorder = (c, b) => DrawCapsule(c, colFront, colR, bandR + b * 0.65f, bandR + b * 0.65f, Color.White),
+                        DrawFill = c => DrawCapsule(c, colFront, colR, bandR, bandR, app.CollarColor)
+                    });
+
+                    if (colFront.Depth >= colBack.Depth - 0.14f)
+                    {
+                        float fDepth = Math.Max(colFront.Depth, dChNk) + 0.034f;
+                        if (app.CollarStyle == CollarStyle.Studded)
+                        {
+                            prims.Add(new Primitive
+                            {
+                                Depth = fDepth,
+                                DrawBorder = (c, b) => { },
+                                DrawFill = c =>
+                                {
+                                    using (var stBr = new SolidBrush(Color.FromArgb(245, 246, 250)))
+                                    {
+                                        float sr = scale * 0.032f;
+                                        c.FillEllipse(stBr, colFront.Sx - sr, colFront.Sy - sr, sr * 2f, sr * 2f);
+                                        c.FillEllipse(stBr, Lerp(colL.Sx, colFront.Sx, 0.5f) - sr * 0.8f, Lerp(colL.Sy, colFront.Sy, 0.5f) - sr * 0.8f, sr * 1.6f, sr * 1.6f);
+                                        c.FillEllipse(stBr, Lerp(colR.Sx, colFront.Sx, 0.5f) - sr * 0.8f, Lerp(colR.Sy, colFront.Sy, 0.5f) - sr * 0.8f, sr * 1.6f, sr * 1.6f);
+                                    }
+                                }
+                            });
+                        }
+                        else if (app.CollarStyle == CollarStyle.RibbonBow)
+                        {
+                            float bw = scale * 0.15f, bh = scale * 0.095f;
+                            PointF[] lw = { new PointF(colFront.Sx, colFront.Sy), new PointF(colFront.Sx - bw, colFront.Sy - bh), new PointF(colFront.Sx - bw, colFront.Sy + bh) };
+                            PointF[] rw = { new PointF(colFront.Sx, colFront.Sy), new PointF(colFront.Sx + bw, colFront.Sy - bh), new PointF(colFront.Sx + bw, colFront.Sy + bh) };
+                            prims.Add(new Primitive
+                            {
+                                Depth = fDepth,
+                                DrawBorder = (c, b) =>
+                                {
+                                    using (var wp = new Pen(Color.White, b * 1.5f) { LineJoin = LineJoin.Round })
+                                    {
+                                        c.DrawPolygon(wp, lw);
+                                        c.DrawPolygon(wp, rw);
+                                    }
+                                },
+                                DrawFill = c =>
+                                {
+                                    using (var br = new SolidBrush(app.CollarColor))
+                                    using (var pen = new Pen(ContrastStroke(app.CollarColor), Math.Max(1.2f, scale * 0.028f)))
+                                    {
+                                        c.FillPolygon(br, lw); c.DrawPolygon(pen, lw);
+                                        c.FillPolygon(br, rw); c.DrawPolygon(pen, rw);
+                                        c.FillEllipse(br, colFront.Sx - scale * 0.048f, colFront.Sy - scale * 0.048f, scale * 0.096f, scale * 0.096f);
+                                    }
+                                }
+                            });
+                        }
+                        else if (app.CollarStyle == CollarStyle.CozyScarf)
+                        {
+                            var tailEnd = P(colBase + new Vec3(neckFront.X * 0.34f - neckAxis.X * 0.30f + torsoLR.X * 0.10f,
+                                                               neckFront.Y * 0.34f - neckAxis.Y * 0.30f + torsoLR.Y * 0.10f,
+                                                               neckFront.Z * 0.34f - neckAxis.Z * 0.30f + torsoLR.Z * 0.10f));
+                            prims.Add(new Primitive
+                            {
+                                Depth = fDepth,
+                                DrawBorder = (c, b) => DrawCapsule(c, colFront, tailEnd, bandR * 0.9f + b * 0.65f, bandR * 0.72f + b * 0.65f, Color.White),
+                                DrawFill = c => DrawCapsule(c, colFront, tailEnd, bandR * 0.9f, bandR * 0.72f, AdjustBrightness(app.CollarColor, 0.88f))
+                            });
+                        }
+                    }
                 }
 
-                if (app.BellStyle != BellStyle.None && colFront.Depth >= colBack.Depth - 0.15f)
+                if (app.BellStyle != BellStyle.None && colFront.Depth >= colBack.Depth - 0.14f)
                 {
-                    var bellPos = P(colBase + new Vec3(0.33f, -0.17f, 0f));
+                    var bellPos = P(colBase + new Vec3(neckFront.X * 0.34f - neckAxis.X * 0.16f, neckFront.Y * 0.34f - neckAxis.Y * 0.16f, neckFront.Z * 0.34f - neckAxis.Z * 0.16f));
                     float br = scale * 0.105f;
                     prims.Add(new Primitive
                     {
-                        Depth = bellPos.Depth + 0.068f,
+                        Depth = Math.Max(colFront.Depth, dChNk) + 0.042f,
                         DrawBorder = (c, b) =>
                         {
                             using (var wb = new SolidBrush(Color.White))
@@ -2348,14 +2511,22 @@ namespace CatCursorWin
                     // Round glasses overlay over eyes
                     if (app.HatStyle == HatStyle.RoundGlasses && facingCam > -0.05f)
                     {
-                        var el = P(pose.Head + new Vec3(0.42f, -0.05f, -0.20f));
-                        var erp = P(pose.Head + new Vec3(0.42f, -0.05f, 0.20f));
-                        float gr = scale * 0.145f;
-                        using (var gpen = new Pen(app.HatColor, Math.Max(1.6f, scale * 0.042f)))
+                        var el = P(pose.Head + new Vec3(0.38f, -0.05f, -0.20f));
+                        var erp = P(pose.Head + new Vec3(0.38f, -0.05f, 0.20f));
+                        float squashX = Clamp01(0.44f + facingCam * 0.66f);
+                        if (squashX < 0.45f) squashX = 0.45f;
+                        float gr = scale * 0.128f;
+                        float grX = gr * squashX;
+                        using (var gpen = new Pen(app.HatColor, Math.Max(1.6f, scale * 0.040f)))
                         {
-                            c.DrawEllipse(gpen, el.Sx - gr, el.Sy - gr, gr * 2f, gr * 2f);
-                            c.DrawEllipse(gpen, erp.Sx - gr, erp.Sy - gr, gr * 2f, gr * 2f);
-                            c.DrawLine(gpen, el.Sx + gr * 0.7f, el.Sy, erp.Sx - gr * 0.7f, erp.Sy);
+                            c.DrawEllipse(gpen, el.Sx - grX, el.Sy - gr, grX * 2f, gr * 2f);
+                            c.DrawEllipse(gpen, erp.Sx - grX, erp.Sy - gr, grX * 2f, gr * 2f);
+                            float spanX = erp.Sx - el.Sx;
+                            if (Math.Abs(spanX) > grX * 1.8f)
+                            {
+                                float dir = spanX >= 0f ? 1f : -1f;
+                                c.DrawLine(gpen, el.Sx + dir * grX * 0.85f, el.Sy, erp.Sx - dir * grX * 0.85f, erp.Sy);
+                            }
                         }
                     }
 
@@ -2388,25 +2559,46 @@ namespace CatCursorWin
                 }
             });
 
-            // Head accessories (Bow, Crown, Beret, Flower Clip)
+            // Head accessories (Bow, Crown, Beret, Flower Clip) tilted with real 2D screen skull orientation!
             if (app.HatStyle != HatStyle.None && app.HatStyle != HatStyle.RoundGlasses && pose.BallTuck < 0.5f)
             {
+                var hdTopRef = PH(new Vec3(0f, 0.5f, 0f));
+                float tdx = hdTopRef.Sx - hd.Sx, tdy = hdTopRef.Sy - hd.Sy;
+                float tlen = (float)Math.Sqrt(tdx * tdx + tdy * tdy);
+                float hUx = tlen > 1f ? tdx / tlen : 0f;
+                float hUy = tlen > 1f ? tdy / tlen : -1f;
+                // Perpendicular screen-right axis pointing clockwise relative to headUp
+                float hRx = -hUy, hRy = hUx;
+
                 if (app.HatStyle == HatStyle.HeadBow)
                 {
-                    var hp = PH(new Vec3(0.06f, 0.45f, -0.22f));
+                    var hp = PH(new Vec3(0.06f, 0.44f, -0.22f));
+                    float bw = scale * 0.18f, bh = scale * 0.10f;
+                    PointF[] lw =
+                    {
+                        new PointF(hp.Sx, hp.Sy),
+                        new PointF(hp.Sx - hRx * bw + hUx * bh, hp.Sy - hRy * bw + hUy * bh),
+                        new PointF(hp.Sx - hRx * bw * 0.9f - hUx * bh, hp.Sy - hRy * bw * 0.9f - hUy * bh)
+                    };
+                    PointF[] rw =
+                    {
+                        new PointF(hp.Sx, hp.Sy),
+                        new PointF(hp.Sx + hRx * bw + hUx * bh, hp.Sy + hRy * bw + hUy * bh),
+                        new PointF(hp.Sx + hRx * bw * 0.9f - hUx * bh, hp.Sy + hRy * bw * 0.9f - hUy * bh)
+                    };
                     prims.Add(new Primitive
                     {
-                        Depth = hp.Depth + 0.09f,
+                        Depth = Math.Max(hd.Depth + 0.08f, hp.Depth + 0.04f),
                         DrawBorder = (c, b) =>
                         {
-                            using (var wb = new SolidBrush(Color.White))
-                                c.FillEllipse(wb, hp.Sx - (scale * 0.19f + b), hp.Sy - (scale * 0.11f + b), (scale * 0.19f + b) * 2f, (scale * 0.11f + b) * 2f);
+                            using (var wp = new Pen(Color.White, b * 1.8f) { LineJoin = LineJoin.Round })
+                            {
+                                c.DrawPolygon(wp, lw);
+                                c.DrawPolygon(wp, rw);
+                            }
                         },
                         DrawFill = c =>
                         {
-                            float bw = scale * 0.18f, bh = scale * 0.10f;
-                            PointF[] lw = { new PointF(hp.Sx, hp.Sy), new PointF(hp.Sx - bw, hp.Sy - bh), new PointF(hp.Sx - bw * 0.9f, hp.Sy + bh) };
-                            PointF[] rw = { new PointF(hp.Sx, hp.Sy), new PointF(hp.Sx + bw, hp.Sy - bh), new PointF(hp.Sx + bw * 0.9f, hp.Sy + bh) };
                             using (var br = new SolidBrush(app.HatColor))
                             using (var br2 = new SolidBrush(BlendColor(app.HatColor, Color.White, 0.35f)))
                             {
@@ -2418,25 +2610,29 @@ namespace CatCursorWin
                 }
                 else if (app.HatStyle == HatStyle.TinyCrown)
                 {
-                    var cp = PH(new Vec3(0.02f, 0.48f, 0f));
-                    float cw = scale * 0.22f, chH = scale * 0.22f;
+                    var cp = PH(new Vec3(0.02f, 0.45f, 0f));
+                    float cw = scale * 0.21f, chH = scale * 0.20f;
                     PointF[] cPts =
                     {
-                        new PointF(cp.Sx - cw, cp.Sy + chH * 0.35f),
-                        new PointF(cp.Sx - cw * 1.05f, cp.Sy - chH * 0.55f),
-                        new PointF(cp.Sx - cw * 0.42f, cp.Sy - chH * 0.10f),
-                        new PointF(cp.Sx, cp.Sy - chH * 0.78f),
-                        new PointF(cp.Sx + cw * 0.42f, cp.Sy - chH * 0.10f),
-                        new PointF(cp.Sx + cw * 1.05f, cp.Sy - chH * 0.55f),
-                        new PointF(cp.Sx + cw, cp.Sy + chH * 0.35f)
+                        new PointF(cp.Sx - hRx * cw - hUx * chH * 0.32f, cp.Sy - hRy * cw - hUy * chH * 0.32f),
+                        new PointF(cp.Sx - hRx * cw * 1.05f + hUx * chH * 0.52f, cp.Sy - hRy * cw * 1.05f + hUy * chH * 0.52f),
+                        new PointF(cp.Sx - hRx * cw * 0.42f + hUx * chH * 0.10f, cp.Sy - hRy * cw * 0.42f + hUy * chH * 0.10f),
+                        new PointF(cp.Sx + hUx * chH * 0.78f, cp.Sy + hUy * chH * 0.78f),
+                        new PointF(cp.Sx + hRx * cw * 0.42f + hUx * chH * 0.10f, cp.Sy + hRy * cw * 0.42f + hUy * chH * 0.10f),
+                        new PointF(cp.Sx + hRx * cw * 1.05f + hUx * chH * 0.52f, cp.Sy + hRy * cw * 1.05f + hUy * chH * 0.52f),
+                        new PointF(cp.Sx + hRx * cw - hUx * chH * 0.32f, cp.Sy + hRy * cw - hUy * chH * 0.32f)
                     };
                     prims.Add(new Primitive
                     {
-                        Depth = cp.Depth + 0.09f,
+                        Depth = Math.Max(hd.Depth + 0.08f, cp.Depth + 0.04f),
                         DrawBorder = (c, b) =>
                         {
-                            using (var wp = new Pen(Color.White, b * 2f) { LineJoin = LineJoin.Round })
+                            using (var wb = new SolidBrush(Color.White))
+                            using (var wp = new Pen(Color.White, b * 1.75f) { LineJoin = LineJoin.Round })
+                            {
+                                c.FillPolygon(wb, cPts);
                                 c.DrawPolygon(wp, cPts);
+                            }
                         },
                         DrawFill = c =>
                         {
@@ -2444,41 +2640,50 @@ namespace CatCursorWin
                             using (var gem = new SolidBrush(Color.FromArgb(240, 72, 128)))
                             {
                                 c.FillPolygon(br, cPts);
-                                c.FillEllipse(gem, cp.Sx - scale * 0.036f, cp.Sy - scale * 0.04f, scale * 0.072f, scale * 0.072f);
+                                c.FillEllipse(gem, cp.Sx - scale * 0.036f, cp.Sy - scale * 0.036f, scale * 0.072f, scale * 0.072f);
                             }
                         }
                     });
                 }
                 else if (app.HatStyle == HatStyle.Beret)
                 {
-                    var bp = PH(new Vec3(-0.02f, 0.46f, 0.06f));
+                    var bp = PH(new Vec3(-0.02f, 0.43f, 0.06f));
                     float rx = scale * 0.32f, ry = scale * 0.15f;
+                    float rotDeg = (float)(Math.Atan2(hRy, hRx) * 180.0 / Math.PI);
                     prims.Add(new Primitive
                     {
-                        Depth = bp.Depth + 0.09f,
+                        Depth = Math.Max(hd.Depth + 0.08f, bp.Depth + 0.04f),
                         DrawBorder = (c, b) =>
                         {
+                            var st = c.Save();
+                            c.TranslateTransform(bp.Sx, bp.Sy);
+                            c.RotateTransform(rotDeg);
                             using (var wb = new SolidBrush(Color.White))
-                                c.FillEllipse(wb, bp.Sx - (rx + b), bp.Sy - (ry + b), (rx + b) * 2f, (ry + b) * 2f);
+                                c.FillEllipse(wb, -(rx + b), -(ry + b), (rx + b) * 2f, (ry + b) * 2f);
+                            c.Restore(st);
                         },
                         DrawFill = c =>
                         {
+                            var st = c.Save();
+                            c.TranslateTransform(bp.Sx, bp.Sy);
+                            c.RotateTransform(rotDeg);
                             using (var br = new SolidBrush(app.HatColor))
                             using (var stem = new Pen(ContrastStroke(app.HatColor), Math.Max(1.6f, scale * 0.04f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                             {
-                                c.FillEllipse(br, bp.Sx - rx, bp.Sy - ry, rx * 2f, ry * 2f);
-                                c.DrawLine(stem, bp.Sx, bp.Sy - ry * 0.7f, bp.Sx + scale * 0.04f, bp.Sy - ry * 1.25f);
+                                c.FillEllipse(br, -rx, -ry, rx * 2f, ry * 2f);
+                                c.DrawLine(stem, 0f, -ry * 0.7f, scale * 0.04f, -ry * 1.25f);
                             }
+                            c.Restore(st);
                         }
                     });
                 }
                 else if (app.HatStyle == HatStyle.FlowerClip)
                 {
-                    var fp = PH(new Vec3(0.10f, 0.40f, -0.26f));
+                    var fp = PH(new Vec3(0.10f, 0.39f, -0.25f));
                     float prR = scale * 0.082f;
                     prims.Add(new Primitive
                     {
-                        Depth = fp.Depth + 0.09f,
+                        Depth = Math.Max(hd.Depth + 0.08f, fp.Depth + 0.04f),
                         DrawBorder = (c, b) =>
                         {
                             using (var wb = new SolidBrush(Color.White))
