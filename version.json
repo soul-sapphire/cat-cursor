@@ -1,7 +1,7 @@
 {
-    "version":  "1.2.1",
-    "sha256":  "f130c212a509fc607a8aeb05cd2c79c485d564553c0868afb654d3681b17784d",
+    "version":  "1.3.0",
+    "sha256":  "49f3fdb9f665ef0dd4e8ecf6ded5d25fb048b7f86b5eb0ff561c8b60a33b8851",
     "downloadUrl":  "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/CatCursor.exe",
     "releaseUrl":  "https://github.com/soul-sapphire/cat-cursor",
-    "notes":  "Fix outfit, skirt, collar, sock, and hat depth/alignment glitches during movement"
+    "notes":  "v1.3.0: Saved wardrobe, CAT1 share codes, auto-pause, laser/feather/box/treat toys, cursor trails, voice packs, taskbar buddy, and more outfits"
 }

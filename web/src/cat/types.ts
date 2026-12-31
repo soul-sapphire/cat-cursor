@@ -25,10 +25,60 @@ export type CoatPattern =
 
 export type EarStyle = 'classic' | 'folded' | 'tufted' | 'largeFlared';
 export type SockStyle = 'none' | 'frontPaws' | 'backPaws' | 'allFour' | 'stripedKnee';
-export type DressStyle = 'none' | 'maidDress' | 'cozySweater' | 'princessTutu' | 'sailorSuit' | 'wizardCape';
-export type CollarStyle = 'none' | 'classic' | 'studded' | 'ribbonBow' | 'cozyScarf';
-export type BellStyle = 'none' | 'goldBell' | 'heartTag' | 'starCharm';
-export type HatStyle = 'none' | 'headBow' | 'tinyCrown' | 'beret' | 'flowerClip' | 'roundGlasses';
+export type DressStyle =
+  | 'none'
+  | 'maidDress'
+  | 'cozySweater'
+  | 'princessTutu'
+  | 'sailorSuit'
+  | 'wizardCape'
+  | 'angelWings'
+  | 'miniBackpack'
+  | 'cozyHoodie'
+  | 'overalls'
+  | 'pumpkinSuit';
+export type CollarStyle =
+  | 'none'
+  | 'classic'
+  | 'studded'
+  | 'ribbonBow'
+  | 'cozyScarf'
+  | 'flowerLei'
+  | 'necktie'
+  | 'pearlNecklace';
+export type BellStyle =
+  | 'none'
+  | 'goldBell'
+  | 'heartTag'
+  | 'starCharm'
+  | 'sushiCharm'
+  | 'fishTag'
+  | 'cloverTag';
+export type HatStyle =
+  | 'none'
+  | 'headBow'
+  | 'tinyCrown'
+  | 'beret'
+  | 'flowerClip'
+  | 'roundGlasses'
+  | 'witchHat'
+  | 'halo'
+  | 'headphones'
+  | 'monocle'
+  | 'santaHat'
+  | 'pumpkinHat'
+  | 'strawHat'
+  | 'bunnyEars';
+
+export type TrailStyle = 'none' | 'pawPrints' | 'sparkles' | 'hearts' | 'blossoms';
+export type VoicePack = 'classic' | 'kitten' | 'chonky' | 'trillOnly' | 'silent';
+export type ToyType = 'yarn' | 'laser' | 'feather' | 'cardboardBox';
+
+export interface SavedCatProfile {
+  id: string;
+  name: string;
+  shareCode: string;
+}
 
 export interface CatAppearance {
   breed: CatBreed;
@@ -157,7 +207,164 @@ export type AnimationId =
   | 'yarnBat'
   | 'bunnyKick'
   | 'zoomies'
-  | 'biscuitKnead';
+  | 'biscuitKnead'
+  | 'dragCrouch'
+  | 'dropHop'
+  | 'earTwitch'
+  | 'featherLeap'
+  | 'treatNibble'
+  | 'boxPeek';
+
+export function encodeCatShareCode(app: CatAppearance, trail: TrailStyle = 'none', voice: VoicePack = 'classic'): string {
+  const hex = (c: string) => c.replace('#', '').toUpperCase();
+  const payload = [
+    `breed=${app.breed}`,
+    `pattern=${app.pattern}`,
+    `ear=${app.earStyle}`,
+    `c1=${hex(app.primaryColor)}`,
+    `c2=${hex(app.secondaryColor)}`,
+    `c3=${hex(app.patchColor)}`,
+    `eye=${hex(app.eyeColor)}`,
+    `eyerim=${app.useEyeRim ? '1' : '0'}`,
+    `eyec=${hex(app.eyeRimColor)}`,
+    `nose=${hex(app.noseColor)}`,
+    `sock=${app.sockStyle}`,
+    `sockc=${hex(app.sockColor)}`,
+    `dress=${app.dressStyle}`,
+    `dressc=${hex(app.dressColor)}`,
+    `dresst=${hex(app.dressTrimColor)}`,
+    `collar=${app.collarStyle}`,
+    `collarc=${hex(app.collarColor)}`,
+    `bell=${app.bellStyle}`,
+    `bellc=${hex(app.bellColor)}`,
+    `hat=${app.hatStyle}`,
+    `hatc=${hex(app.hatColor)}`,
+    `trail=${trail}`,
+    `voice=${voice}`,
+  ].join(';');
+  const bytes = new TextEncoder().encode(payload);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return 'CAT1:' + btoa(bin);
+}
+
+const VALID_BREEDS: CatBreed[] = [
+  'bombayBlack', 'orangeTabby', 'tuxedo', 'siamese', 'calico', 'russianBlue',
+  'bengal', 'scottishFold', 'ragdoll', 'whitePersian', 'maineCoon', 'sphynx',
+];
+const VALID_PATTERNS: CoatPattern[] = ['solid', 'tabby', 'tuxedo', 'siamesePoint', 'calico', 'bengalSpots', 'sphynxSkin'];
+const VALID_EARS: EarStyle[] = ['classic', 'folded', 'tufted', 'largeFlared'];
+const VALID_SOCKS: SockStyle[] = ['none', 'frontPaws', 'backPaws', 'allFour', 'stripedKnee'];
+const VALID_DRESSES: DressStyle[] = [
+  'none', 'maidDress', 'cozySweater', 'princessTutu', 'sailorSuit', 'wizardCape',
+  'angelWings', 'miniBackpack', 'cozyHoodie', 'overalls', 'pumpkinSuit',
+];
+const VALID_COLLARS: CollarStyle[] = ['none', 'classic', 'studded', 'ribbonBow', 'cozyScarf', 'flowerLei', 'necktie', 'pearlNecklace'];
+const VALID_BELLS: BellStyle[] = ['none', 'goldBell', 'heartTag', 'starCharm', 'sushiCharm', 'fishTag', 'cloverTag'];
+const VALID_HATS: HatStyle[] = [
+  'none', 'headBow', 'tinyCrown', 'beret', 'flowerClip', 'roundGlasses',
+  'witchHat', 'halo', 'headphones', 'monocle', 'santaHat', 'pumpkinHat', 'strawHat', 'bunnyEars',
+];
+const VALID_TRAILS: TrailStyle[] = ['none', 'pawPrints', 'sparkles', 'hearts', 'blossoms'];
+const VALID_VOICES: VoicePack[] = ['classic', 'kitten', 'chonky', 'trillOnly', 'silent'];
+
+function matchEnum<T extends string>(list: T[], raw: string, fallback: T): T {
+  const num = Number(raw);
+  if (Number.isInteger(num) && num >= 0 && num < list.length) return list[num];
+  const low = raw.toLowerCase();
+  return list.find((item) => item.toLowerCase() === low) ?? fallback;
+}
+
+function normHex(raw: string, fallback: string): string {
+  const clean = raw.replace('#', '').trim();
+  return /^[0-9A-Fa-f]{6}$/.test(clean) ? `#${clean.toUpperCase()}` : fallback;
+}
+
+export function decodeCatShareCode(code: string): { appearance: CatAppearance; trail: TrailStyle; voice: VoicePack } | null {
+  const trimmed = code.trim();
+  if (!trimmed) return null;
+  let payload = trimmed;
+  if (trimmed.toUpperCase().startsWith('CAT1:')) {
+    try {
+      const bin = atob(trimmed.slice(5).trim());
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      payload = new TextDecoder().decode(bytes);
+    } catch {
+      return null;
+    }
+  }
+  if (!payload.toLowerCase().includes('breed=')) return null;
+  const app = createBreedAppearance('bombayBlack');
+  let trail: TrailStyle = 'none';
+  let voice: VoicePack = 'classic';
+  for (const part of payload.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    const k = part.slice(0, eq).trim().toLowerCase();
+    const v = part.slice(eq + 1).trim();
+    if (k === 'breed') app.breed = matchEnum(VALID_BREEDS, v, app.breed);
+    else if (k === 'pattern') app.pattern = matchEnum(VALID_PATTERNS, v, app.pattern);
+    else if (k === 'ear') app.earStyle = matchEnum(VALID_EARS, v, app.earStyle);
+    else if (k === 'c1') app.primaryColor = normHex(v, app.primaryColor);
+    else if (k === 'c2') app.secondaryColor = normHex(v, app.secondaryColor);
+    else if (k === 'c3') app.patchColor = normHex(v, app.patchColor);
+    else if (k === 'eye') app.eyeColor = normHex(v, app.eyeColor);
+    else if (k === 'eyerim') app.useEyeRim = v === '1' || v.toLowerCase() === 'true';
+    else if (k === 'eyec') app.eyeRimColor = normHex(v, app.eyeRimColor);
+    else if (k === 'nose') app.noseColor = normHex(v, app.noseColor);
+    else if (k === 'sock') app.sockStyle = matchEnum(VALID_SOCKS, v, app.sockStyle);
+    else if (k === 'sockc') app.sockColor = normHex(v, app.sockColor);
+    else if (k === 'dress') app.dressStyle = matchEnum(VALID_DRESSES, v, app.dressStyle);
+    else if (k === 'dressc') app.dressColor = normHex(v, app.dressColor);
+    else if (k === 'dresst') app.dressTrimColor = normHex(v, app.dressTrimColor);
+    else if (k === 'collar') app.collarStyle = matchEnum(VALID_COLLARS, v, app.collarStyle);
+    else if (k === 'collarc') app.collarColor = normHex(v, app.collarColor);
+    else if (k === 'bell') app.bellStyle = matchEnum(VALID_BELLS, v, app.bellStyle);
+    else if (k === 'bellc') app.bellColor = normHex(v, app.bellColor);
+    else if (k === 'hat') app.hatStyle = matchEnum(VALID_HATS, v, app.hatStyle);
+    else if (k === 'hatc') app.hatColor = normHex(v, app.hatColor);
+    else if (k === 'trail') trail = matchEnum(VALID_TRAILS, v, trail);
+    else if (k === 'voice') voice = matchEnum(VALID_VOICES, v, voice);
+  }
+  return { appearance: app, trail, voice };
+}
+
+export function createStarterProfiles(): SavedCatProfile[] {
+  const royal: CatAppearance = {
+    ...createBreedAppearance('whitePersian'),
+    dressStyle: 'princessTutu', dressColor: '#F486B2', dressTrimColor: '#FFFFFF',
+    hatStyle: 'tinyCrown', hatColor: '#F5C636',
+    collarStyle: 'pearlNecklace', collarColor: '#FFFAFC',
+    bellStyle: 'heartTag', bellColor: '#F26C94',
+    sockStyle: 'stripedKnee', sockColor: '#FFF5FA',
+  };
+  const witch: CatAppearance = {
+    ...createBreedAppearance('bombayBlack'),
+    dressStyle: 'wizardCape', dressColor: '#5838A8', dressTrimColor: '#F6C83E',
+    hatStyle: 'witchHat', hatColor: '#342260',
+    collarStyle: 'classic', collarColor: '#9448D6',
+    bellStyle: 'starCharm', bellColor: '#F6CC40',
+  };
+  const gamer: CatAppearance = {
+    ...createBreedAppearance('orangeTabby'),
+    dressStyle: 'cozyHoodie', dressColor: '#589880', dressTrimColor: '#F6EEDA',
+    hatStyle: 'headphones', hatColor: '#242830',
+    bellStyle: 'sushiCharm', bellColor: '#F47248',
+  };
+  const angel: CatAppearance = {
+    ...createBreedAppearance('ragdoll'),
+    dressStyle: 'angelWings', dressColor: '#FFFCFF', dressTrimColor: '#F6D660',
+    hatStyle: 'halo', hatColor: '#F8D448',
+    collarStyle: 'flowerLei', collarColor: '#F4A0C4',
+  };
+  return [
+    { id: 'starter-royal', name: 'Royal Princess', shareCode: encodeCatShareCode(royal, 'blossoms', 'kitten') },
+    { id: 'starter-witch', name: 'Spooky Mage', shareCode: encodeCatShareCode(witch, 'sparkles', 'classic') },
+    { id: 'starter-gamer', name: 'Cozy Gamer', shareCode: encodeCatShareCode(gamer, 'pawPrints', 'chonky') },
+    { id: 'starter-angel', name: 'Cloud Angel', shareCode: encodeCatShareCode(angel, 'hearts', 'trillOnly') },
+  ];
+}
 
 export interface AnimationMeta {
   id: AnimationId;
@@ -184,11 +391,17 @@ export const ANIMATIONS: AnimationMeta[] = [
   { id: 'stretch', label: 'Stretch', frameCount: 24, fps: 16, loop: false },
   { id: 'meow', label: 'Meow', frameCount: 28, fps: 18, loop: false },
   { id: 'roll', label: 'Roll', frameCount: 16, fps: 20, loop: true },
+  { id: 'dragCrouch', label: 'Stealth drag', frameCount: 16, fps: 18, loop: true },
+  { id: 'dropHop', label: 'Drop hop', frameCount: 14, fps: 24, loop: false },
+  { id: 'earTwitch', label: 'Ear twitch', frameCount: 14, fps: 24, loop: false },
+  { id: 'boxPeek', label: 'Box peek', frameCount: 24, fps: 16, loop: true },
 ];
 
 export const PLAY_ANIMATIONS: AnimationMeta[] = [
   { id: 'yarnPounce', label: 'Yarn pounce', frameCount: 36, fps: 18, loop: false },
   { id: 'yarnBat', label: 'Yarn bat', frameCount: 32, fps: 20, loop: false },
+  { id: 'featherLeap', label: 'Feather leap', frameCount: 24, fps: 22, loop: false },
+  { id: 'treatNibble', label: 'Treat nibble', frameCount: 28, fps: 18, loop: false },
   { id: 'roll', label: 'Roll', frameCount: 16, fps: 20, loop: true },
   { id: 'bunnyKick', label: 'Bunny kick', frameCount: 36, fps: 20, loop: false },
   { id: 'zoomies', label: 'Zoomies', frameCount: 44, fps: 24, loop: false },
