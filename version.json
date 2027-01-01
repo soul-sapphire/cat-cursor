@@ -1,7 +1,7 @@
 {
-    "version":  "2.0.2",
-    "sha256":  "4bdc2b961a2fc687a6056a4546bad6db9adf14c5107c8abb9822251131137dc1",
+    "version":  "2.0.3",
+    "sha256":  "ebd5a0b73437885f152269cd42a473d84c73f182473ddbbaf3843628c5e5b1a6",
     "downloadUrl":  "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/CatCursor.exe",
     "releaseUrl":  "https://github.com/soul-sapphire/cat-cursor",
-    "notes":  "v2.0.2: Hardware mouse-button drag polling fallback (GetAsyncKeyState) + deferred WH_MOUSE_LL install after Studio startup + snappy 6px drag threshold"
+    "notes":  "v2.0.3: Restore exact v1.2.1 Stretch drag animation on Windows and Web while keeping v2.0.2 hardware drag fallback"
 }

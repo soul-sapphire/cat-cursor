@@ -26,7 +26,7 @@ import { catAudio } from './audio/sfx';
 
 type ActiveTab = 'playground' | 'customize' | 'mechanism';
 type YarnPhase = 'none' | 'dragging' | 'chasing' | 'playing';
-const APP_VERSION = '2.0.2';
+const APP_VERSION = '2.0.3';
 const VERSION_JSON_URL = 'https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/version.json';
 
 function isNewerSemver(remote: string, local: string): boolean {
@@ -782,7 +782,7 @@ export function App() {
             c.angle = Math.abs(angDiff) > 0.002 ? c.angle + angDiff * Math.min(1, dt * 16) : c.targetAngle;
 
             const insideBoxSnap = !ptr.dragging && tab === 'playground' && toyType === 'cardboardBox' && Math.hypot(ptr.x - boxCardX, ptr.y - boxCardY) < 62;
-            const leadDist = insideBoxSnap ? 0 : (ptr.dragging ? 20.5 : hideOsCursor ? 19 : 16) * sizeMul;
+            const leadDist = insideBoxSnap ? 0 : (ptr.dragging ? 23 : hideOsCursor ? 19 : 16) * sizeMul;
             const targetX = trackX - Math.cos(c.angle) * leadDist;
             const targetY = trackY - Math.sin(c.angle) * (leadDist * 0.62);
             const dx = targetX - c.x;
@@ -796,9 +796,9 @@ export function App() {
             const insideBox = !ptr.dragging && tab === 'playground' && toyType === 'cardboardBox' && Math.hypot(c.x - boxCardX, c.y - boxCardY) < 38;
             const nearProp = !ptr.dragging && tab === 'playground' && (toyType === 'scratchPost' || toyType === 'foodBowl') && Math.hypot(c.x - propCardX, c.y - propCardY) < 42;
             if (ptr.dragging) {
-              if (c.anim !== 'drag') c.animStartMs = now;
-              c.anim = 'drag';
-              c.oneShotEndMs = now + 80;
+              if (c.anim !== 'stretch') c.animStartMs = now;
+              c.anim = 'stretch';
+              c.oneShotEndMs = now + 120;
             } else if (now < catnipEndMsRef.current) {
               if (c.anim !== 'zoomies') c.animStartMs = now;
               c.anim = 'zoomies';
@@ -1322,7 +1322,7 @@ export function App() {
           {updateBtnText}
         </button>
         <span style={{ opacity: 0.78 }}>
-          Mood: {mood}% • Toys: Yarn / Laser / Feather / Box / Butterfly / Plane / Post / Bowl • Drag files to hold & push!
+          Mood: {mood}% • Toys: Yarn / Laser / Feather / Box / Butterfly / Plane / Post / Bowl • Drag files to stretch-carry
         </span>
       </div>
     </div>

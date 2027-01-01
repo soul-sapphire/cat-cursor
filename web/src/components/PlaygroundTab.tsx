@@ -98,7 +98,7 @@ const DOCK_ITEMS: { id: DockActionId; label: string; anim: AnimationId; angle: n
   { id: 'leftClick', label: 'Left click', anim: 'leftPaw', angle: Math.PI * 0.72, progress: 0.45 },
   { id: 'rightClick', label: 'Right click', anim: 'rightPaw', angle: Math.PI * 0.72, progress: 0.45 },
   { id: 'middleClick', label: 'Middle click', anim: 'bothPaws', angle: Math.PI * 0.52, progress: 0.42 },
-  { id: 'dragYarn', label: 'Drag yarn', anim: 'drag', angle: Math.PI * 0.75, progress: 0.22 },
+  { id: 'dragYarn', label: 'Drag yarn', anim: 'stretch', angle: Math.PI * 0.75, progress: 0.52 },
   { id: 'load', label: 'Load', anim: 'loading', angle: Math.PI * 0.55 },
   { id: 'scroll', label: 'Scroll', anim: 'roll', angle: Math.PI * 0.75, progress: 0.06 },
   { id: 'volume', label: 'Volume', anim: 'meow', angle: Math.PI * 0.68, progress: 0.45 },
