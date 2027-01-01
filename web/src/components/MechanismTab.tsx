@@ -120,15 +120,15 @@ export const MechanismTab: React.FC<MechanismTabProps> = ({ appearance }) => {
         />
       </div>
 
-      {/* Animation Pills */}
+      {/* 16 Animation Pills */}
       <div
         style={{
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'center',
-          gap: '6px',
-          maxWidth: 820,
-          marginBottom: 14,
+          gap: '7px',
+          maxWidth: 740,
+          marginBottom: 16,
         }}
       >
         {ALL_MECH_ANIMS.map((anim) => {
@@ -140,8 +140,8 @@ export const MechanismTab: React.FC<MechanismTabProps> = ({ appearance }) => {
               style={{
                 border: 'none',
                 borderRadius: 9999,
-                padding: '5px 12px',
-                fontSize: 12,
+                padding: '7px 15px',
+                fontSize: 13,
                 fontWeight: active ? 600 : 500,
                 background: active ? '#ECC034' : '#F8F8F8',
                 color: '#171717',
