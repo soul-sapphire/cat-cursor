@@ -1,7 +1,7 @@
 {
-    "version":  "1.3.2",
-    "sha256":  "a3b63e9fd85145a4a40672b6bcbf7cd084a2c039e9ef07a02015b1d51587c086",
+    "version":  "1.3.3",
+    "sha256":  "5734192e13958cdb556149f0117e72af2f597c3a76c460f1b4d61dc47c488013",
     "downloadUrl":  "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/CatCursor.exe",
     "releaseUrl":  "https://github.com/soul-sapphire/cat-cursor",
-    "notes":  "v1.3.2: Revert drag animation back to outstretched stretch pose on Windows and Web"
+    "notes":  "v1.3.3: Restore authentic looping Drag animation (hold file in front paws and push with back legs) on Windows and Web"
 }

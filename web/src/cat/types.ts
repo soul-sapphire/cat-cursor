@@ -208,8 +208,7 @@ export type AnimationId =
   | 'bunnyKick'
   | 'zoomies'
   | 'biscuitKnead'
-  | 'dragCrouch'
-  | 'dropHop'
+  | 'drag'
   | 'earTwitch'
   | 'featherLeap'
   | 'treatNibble'
@@ -391,8 +390,7 @@ export const ANIMATIONS: AnimationMeta[] = [
   { id: 'stretch', label: 'Stretch', frameCount: 24, fps: 16, loop: false },
   { id: 'meow', label: 'Meow', frameCount: 28, fps: 18, loop: false },
   { id: 'roll', label: 'Roll', frameCount: 16, fps: 20, loop: true },
-  { id: 'dragCrouch', label: 'Stealth drag', frameCount: 16, fps: 18, loop: true },
-  { id: 'dropHop', label: 'Drop hop', frameCount: 14, fps: 24, loop: false },
+  { id: 'drag', label: 'Drag', frameCount: 14, fps: 24, loop: true },
   { id: 'earTwitch', label: 'Ear twitch', frameCount: 14, fps: 24, loop: false },
   { id: 'boxPeek', label: 'Box peek', frameCount: 24, fps: 16, loop: true },
 ];

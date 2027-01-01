@@ -54,7 +54,7 @@ const PREVIEW_ANIMS: { id: AnimationId; label: string }[] = [
   { id: 'boxPeek', label: 'Box Peek' },
   { id: 'bunnyKick', label: 'Bunny Kick' },
   { id: 'biscuitKnead', label: 'Biscuits' },
-  { id: 'stretch', label: 'Drag' },
+  { id: 'drag', label: 'Drag' },
   { id: 'zoomies', label: 'Zoomies' },
 ];
 

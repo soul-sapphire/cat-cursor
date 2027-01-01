@@ -25,7 +25,7 @@ import { catAudio } from './audio/sfx';
 
 type ActiveTab = 'playground' | 'customize' | 'mechanism';
 type YarnPhase = 'none' | 'dragging' | 'chasing' | 'playing';
-const APP_VERSION = '1.3.2';
+const APP_VERSION = '1.3.3';
 const VERSION_JSON_URL = 'https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/version.json';
 
 function isNewerSemver(remote: string, local: string): boolean {
@@ -342,7 +342,7 @@ export function App() {
       p.lastMoveMs = now;
 
       if (p.leftDown && !p.dragging && catRef.current.yarnPhase !== 'dragging') {
-        if (Math.hypot(x - p.downX, y - p.downY) > 14) {
+        if (Math.hypot(x - p.downX, y - p.downY) > 10) {
           p.dragging = true;
         }
       }
@@ -417,6 +417,18 @@ export function App() {
       pointerRef.current.inside = false;
     };
 
+    const onCaptureMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('button, input, textarea, [data-no-drag-pose]')) return;
+      const rect = card.getBoundingClientRect();
+      const p = pointerRef.current;
+      p.leftDown = true;
+      p.dragging = false;
+      p.downX = e.clientX - rect.left;
+      p.downY = e.clientY - rect.top;
+    };
+
     const onMouseDown = (e: MouseEvent) => {
       const p = pointerRef.current;
       if (e.button === 0) {
@@ -464,12 +476,14 @@ export function App() {
 
     card.addEventListener('mousemove', onMouseMove);
     card.addEventListener('mouseleave', onMouseLeave);
+    card.addEventListener('mousedown', onCaptureMouseDown, true);
     card.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
     card.addEventListener('wheel', onWheel, { passive: true });
     return () => {
       card.removeEventListener('mousemove', onMouseMove);
       card.removeEventListener('mouseleave', onMouseLeave);
+      card.removeEventListener('mousedown', onCaptureMouseDown, true);
       card.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mouseup', onMouseUp);
       card.removeEventListener('wheel', onWheel);
@@ -672,7 +686,7 @@ export function App() {
             c.angle = Math.abs(angDiff) > 0.002 ? c.angle + angDiff * Math.min(1, dt * 16) : c.targetAngle;
 
             const insideBoxSnap = tab === 'playground' && toyType === 'cardboardBox' && Math.hypot(ptr.x - boxCardX, ptr.y - boxCardY) < 62;
-            const leadDist = insideBoxSnap ? 0 : (ptr.dragging ? 23 : hideOsCursor ? 19 : 16) * sizeMul;
+            const leadDist = insideBoxSnap ? 0 : (ptr.dragging ? 22 : hideOsCursor ? 19 : 16) * sizeMul;
             const targetX = trackX - Math.cos(c.angle) * leadDist;
             const targetY = trackY - Math.sin(c.angle) * (leadDist * 0.62);
             const dx = targetX - c.x;
@@ -685,9 +699,9 @@ export function App() {
 
             const insideBox = tab === 'playground' && toyType === 'cardboardBox' && Math.hypot(c.x - boxCardX, c.y - boxCardY) < 38;
             if (ptr.dragging) {
-              if (c.anim !== 'stretch') c.animStartMs = now;
-              c.anim = 'stretch';
-              c.oneShotEndMs = now + 120;
+              if (c.anim !== 'drag') c.animStartMs = now;
+              c.anim = 'drag';
+              c.oneShotEndMs = now + 80;
             } else if (now < catnipEndMsRef.current) {
               if (c.anim !== 'zoomies') c.animStartMs = now;
               c.anim = 'zoomies';
@@ -800,7 +814,7 @@ export function App() {
   return (
     <div className="app-shell">
       <div ref={cardRef} className={`cat-card ${hideOsCursor && !paused ? 'hide-cursor' : ''}`}>
-        <header className="card-header">
+        <header className="card-header" data-no-drag-pose="true">
           <div className="brand-group">
             <button
               className="brand-btn"

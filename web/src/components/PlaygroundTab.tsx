@@ -87,7 +87,7 @@ const DOCK_ITEMS: { id: DockActionId; label: string; anim: AnimationId; angle: n
   { id: 'leftClick', label: 'Left click', anim: 'leftPaw', angle: Math.PI * 0.72, progress: 0.45 },
   { id: 'rightClick', label: 'Right click', anim: 'rightPaw', angle: Math.PI * 0.72, progress: 0.45 },
   { id: 'middleClick', label: 'Middle click', anim: 'bothPaws', angle: Math.PI * 0.52, progress: 0.42 },
-  { id: 'dragYarn', label: 'Drag yarn', anim: 'stretch', angle: Math.PI * 0.75, progress: 0.52 },
+  { id: 'dragYarn', label: 'Drag yarn', anim: 'drag', angle: Math.PI * 0.75, progress: 0.22 },
   { id: 'load', label: 'Load', anim: 'loading', angle: Math.PI * 0.55 },
   { id: 'scroll', label: 'Scroll', anim: 'roll', angle: Math.PI * 0.75, progress: 0.06 },
   { id: 'volume', label: 'Volume', anim: 'meow', angle: Math.PI * 0.68, progress: 0.45 },
@@ -460,6 +460,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
         {volumeOpen && (
           <div
             ref={volTrackRef}
+            data-no-drag-pose="true"
             onMouseDown={handleVolumeTrackDown}
             style={{
               position: 'absolute',
@@ -851,6 +852,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
         {/* Finder Right-Click Context Menu */}
         {contextMenu && activeFileForMenu && (
           <div
+            data-no-drag-pose="true"
             onMouseDown={(e) => e.stopPropagation()}
             style={{
               position: 'absolute',
@@ -1008,6 +1010,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
         {/* Draggable Golden Yarn Ball (when yarn toy selected) */}
         {toyType === 'yarn' && (
           <div
+            data-no-drag-pose="true"
             onMouseDown={(e) => {
               e.stopPropagation();
               const rect = containerRef.current?.getBoundingClientRect();
@@ -1064,6 +1067,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
         {/* Draggable Cardboard Box hit handle (box visual drawn in 3D canvas around cat!) */}
         {toyType === 'cardboardBox' && (
           <div
+            data-no-drag-pose="true"
             title="Drag box anywhere — hover near it so your cat peeks inside!"
             onMouseDown={(e) => {
               e.stopPropagation();
@@ -1090,6 +1094,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
         {/* Optional Taskbar Corner Buddy */}
         {showBuddy && (
           <div
+            data-no-drag-pose="true"
             title="Click to pet buddy!"
             onMouseDown={(e) => {
               e.stopPropagation();
@@ -1148,6 +1153,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
 
       {/* Bottom 2x6 Action Dock */}
       <div
+        data-no-drag-pose="true"
         onMouseDown={(e) => e.stopPropagation()}
         style={{
           padding: '6px 28px 22px',

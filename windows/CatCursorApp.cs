@@ -1054,6 +1054,11 @@ namespace CatCursorWin
 
                 if (msg == NativeMethods.WM_MOUSEMOVE)
                 {
+                    if (_leftButtonDown && !_isDragging)
+                    {
+                        float distFromDown = (float)Math.Sqrt((x - _dragStartX) * (x - _dragStartX) + (y - _dragStartY) * (y - _dragStartY));
+                        if (distFromDown > 10f) _isDragging = true;
+                    }
                     if (_hasLastHook)
                     {
                         float dx = x - _lastHookX;
@@ -1061,11 +1066,6 @@ namespace CatCursorWin
                         if (Math.Abs(dx) > 0.25f || Math.Abs(dy) > 0.25f)
                         {
                             _lastMoveSec = now;
-                            if (_leftButtonDown && !_isDragging)
-                            {
-                                float distFromDown = (float)Math.Sqrt((x - _dragStartX) * (x - _dragStartX) + (y - _dragStartY) * (y - _dragStartY));
-                                if (distFromDown > 14f) _isDragging = true;
-                            }
 
                             if (_yarnPhase == YarnPlayPhase.None)
                             {
@@ -1554,7 +1554,7 @@ namespace CatCursorWin
                     Math.Sqrt((px - DesktopToyX) * (px - DesktopToyX) + (py - DesktopToyY) * (py - DesktopToyY)) < 65f * dpiScale)
                     ? 0f
                     : (dragging
-                        ? 22f * SizeMultiplier * dpiScale
+                        ? 20.5f * SizeMultiplier * dpiScale
                         : (PointerMode == PointerMode.Hidden ? 13f : 19f) * SizeMultiplier * dpiScale);
                 float targetX = trackX - (float)Math.Cos(AngleRad) * baseLead;
                 float targetY = trackY - (float)Math.Sin(AngleRad) * (baseLead * 0.62f);
@@ -1579,9 +1579,9 @@ namespace CatCursorWin
 
                 if (dragging)
                 {
-                    if (ActiveAnim != AnimationId.Stretch) _animStartSec = now;
-                    ActiveAnim = AnimationId.Stretch;
-                    _oneShotEndSec = now + 0.12;
+                    if (ActiveAnim != AnimationId.Drag) _animStartSec = now;
+                    ActiveAnim = AnimationId.Drag;
+                    _oneShotEndSec = now + 0.08;
                 }
                 else if (now < _catnipEndSec)
                 {
@@ -2274,7 +2274,7 @@ namespace CatCursorWin
             new DockDef("Left click", AnimationId.LeftPaw, (float)(Math.PI * 0.72), 0.45f),
             new DockDef("Right click", AnimationId.RightPaw, (float)(Math.PI * 0.72), 0.45f),
             new DockDef("Middle click", AnimationId.BothPaws, (float)(Math.PI * 0.52), 0.42f),
-            new DockDef("Drag yarn", AnimationId.Stretch, (float)(Math.PI * 0.75), 0.52f),
+            new DockDef("Drag yarn", AnimationId.Drag, (float)(Math.PI * 0.75), 0.22f),
             new DockDef("Load", AnimationId.Loading, (float)(Math.PI * 0.55), null),
             new DockDef("Scroll", AnimationId.Roll, (float)(Math.PI * 0.75), 0.06f),
             new DockDef("Volume", AnimationId.Meow, (float)(Math.PI * 0.68), 0.45f),
@@ -3174,8 +3174,8 @@ namespace CatCursorWin
             _customSummaryLbl = new Label { Dock = DockStyle.Top, Height = (int)(32 * _dpiScale), TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(24, 24, 26) };
 
             var previewActs = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Padding = new Padding(0, 4, 0, 6) };
-            AnimationId[] qAnims = { AnimationId.Sit, AnimationId.Walk, AnimationId.Run, AnimationId.BothPaws, AnimationId.PurrTurn, AnimationId.YarnPounce, AnimationId.BunnyKick, AnimationId.BiscuitKnead, AnimationId.Zoomies };
-            string[] qNames = { "Sit", "Walk", "Run", "Jump", "Purr", "Pounce", "Bunny Kick", "Biscuits", "Zoomies" };
+            AnimationId[] qAnims = { AnimationId.Sit, AnimationId.Walk, AnimationId.Run, AnimationId.Drag, AnimationId.BothPaws, AnimationId.PurrTurn, AnimationId.YarnPounce, AnimationId.BunnyKick, AnimationId.BiscuitKnead, AnimationId.Zoomies };
+            string[] qNames = { "Sit", "Walk", "Run", "Drag", "Jump", "Purr", "Pounce", "Bunny Kick", "Biscuits", "Zoomies" };
             var refreshers = new List<Action>();
             var actBtns = new List<Button>();
             for (int i = 0; i < qAnims.Length; i++)
