@@ -252,6 +252,12 @@ namespace CatCursorWin
 
         [DllImport("user32.dll")]
         public static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll")]
+        public static extern short GetAsyncKeyState(int vKey);
+
+        [DllImport("user32.dll")]
+        public static extern int GetSystemMetrics(int nIndex);
     }
 
     internal static class Win32CursorManager
@@ -487,6 +493,9 @@ namespace CatCursorWin
         private float _dragStartX;
         private float _dragStartY;
         private bool _isDragging;
+        private bool _pollLeftDown;
+        private float _pollDragStartX;
+        private float _pollDragStartY;
 
         // Yarn autonomous chase & 6-style play state
         private YarnPlayPhase _yarnPhase = YarnPlayPhase.None;
@@ -1257,7 +1266,7 @@ namespace CatCursorWin
                     if (_leftButtonDown && !_isDragging)
                     {
                         float distFromDown = (float)Math.Sqrt((x - _dragStartX) * (x - _dragStartX) + (y - _dragStartY) * (y - _dragStartY));
-                        if (distFromDown > 10f) _isDragging = true;
+                        if (distFromDown > 6f) _isDragging = true;
                     }
                     if (_hasLastHook)
                     {
@@ -1371,6 +1380,8 @@ namespace CatCursorWin
             float dt = (float)Math.Max(0.001, Math.Min(0.05, now - _lastTickSec));
             _lastTickSec = now;
 
+            int primaryVk = NativeMethods.GetSystemMetrics(23) != 0 ? 0x02 : 0x01;
+            bool sysLeftDown = (NativeMethods.GetAsyncKeyState(primaryVk) & 0x8000) != 0;
             NativeMethods.POINT sysPt;
             if (NativeMethods.GetCursorPos(out sysPt))
             {
@@ -1381,6 +1392,41 @@ namespace CatCursorWin
                         PointerX = sysPt.X;
                         PointerY = sysPt.Y;
                         _lastMoveSec = now;
+                    }
+                    if (sysLeftDown)
+                    {
+                        if (!_pollLeftDown)
+                        {
+                            _pollLeftDown = true;
+                            _pollDragStartX = sysPt.X;
+                            _pollDragStartY = sysPt.Y;
+                            if (!_leftButtonDown)
+                            {
+                                _leftButtonDown = true;
+                                _dragStartX = sysPt.X;
+                                _dragStartY = sysPt.Y;
+                                _isDragging = false;
+                                _pendingLeftClick = true;
+                            }
+                        }
+                        if (!_isDragging)
+                        {
+                            float pDx = sysPt.X - _pollDragStartX;
+                            float pDy = sysPt.Y - _pollDragStartY;
+                            float hDx = sysPt.X - _dragStartX;
+                            float hDy = sysPt.Y - _dragStartY;
+                            if ((pDx * pDx + pDy * pDy) > 36f || (hDx * hDx + hDy * hDy) > 36f)
+                            {
+                                _isDragging = true;
+                                _lastMoveSec = now;
+                            }
+                        }
+                    }
+                    else if (_pollLeftDown)
+                    {
+                        _pollLeftDown = false;
+                        _leftButtonDown = false;
+                        _isDragging = false;
                     }
                 }
             }
@@ -1463,11 +1509,11 @@ namespace CatCursorWin
                 }
             }
 
-            // Cancel autonomous yarn play if user clicks or moves mouse noticeably away after release
-            if ((yPhase == YarnPlayPhase.Chasing || yPhase == YarnPlayPhase.Playing) && !dragging)
+            // Cancel autonomous yarn play if user clicks, drags, or moves mouse noticeably away after release
+            if (yPhase == YarnPlayPhase.Chasing || yPhase == YarnPlayPhase.Playing)
             {
                 float moveAway = (float)Math.Sqrt((px - yRelX) * (px - yRelX) + (py - yRelY) * (py - yRelY));
-                if (doLeft || doRight || doMiddle || moveAway > 125f * dpiScale)
+                if (dragging || doLeft || doRight || doMiddle || moveAway > 125f * dpiScale)
                 {
                     lock (_inputLock) { _yarnPhase = YarnPlayPhase.None; yPhase = YarnPlayPhase.None; }
                 }
@@ -4686,14 +4732,6 @@ namespace CatCursorWin
             NativeMethods.RegisterHotKey(_hotkeyWindow.Handle, HOTKEY_RESTORE_EXIT, NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT | NativeMethods.MOD_NOREPEAT, (uint)Keys.R);
             NativeMethods.RegisterHotKey(_hotkeyWindow.Handle, HOTKEY_MEOW, NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT | NativeMethods.MOD_NOREPEAT, (uint)Keys.M);
 
-            _hookDelegate = HookCallback;
-            using (var curProcess = Process.GetCurrentProcess())
-            using (var curModule = curProcess.MainModule)
-            {
-                IntPtr hMod = NativeMethods.GetModuleHandle(curModule.ModuleName);
-                _mouseHook = NativeMethods.SetWindowsHookEx(NativeMethods.WH_MOUSE_LL, _hookDelegate, hMod, 0);
-            }
-
             Win32CursorManager.ApplyMode(_ctrl.CursorActive, _ctrl.PointerMode);
 
             _overlay = new CatOverlayForm(_ctrl);
@@ -4714,6 +4752,9 @@ namespace CatCursorWin
                 ShowStudio();
             }
 
+            // Install WH_MOUSE_LL after synchronous Studio control construction so startup latency never triggers Windows LowLevelHooksTimeout
+            InstallMouseHook();
+
             // Silent background check for newer versions on GitHub (3.5s after startup)
             var startupCheck = new System.Windows.Forms.Timer { Interval = 3500 };
             startupCheck.Tick += (s, e) =>
@@ -4725,13 +4766,31 @@ namespace CatCursorWin
             startupCheck.Start();
         }
 
+        private void InstallMouseHook()
+        {
+            if (_mouseHook != IntPtr.Zero) return;
+            _hookDelegate = HookCallback;
+            using (var curProcess = Process.GetCurrentProcess())
+            using (var curModule = curProcess.MainModule)
+            {
+                IntPtr hMod = NativeMethods.GetModuleHandle(curModule != null ? curModule.ModuleName : null);
+                _mouseHook = NativeMethods.SetWindowsHookEx(NativeMethods.WH_MOUSE_LL, _hookDelegate, hMod, 0);
+                if (_mouseHook == IntPtr.Zero)
+                    _mouseHook = NativeMethods.SetWindowsHookEx(NativeMethods.WH_MOUSE_LL, _hookDelegate, NativeMethods.GetModuleHandle(null), 0);
+            }
+        }
+
         private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
             if (nCode >= 0)
             {
-                int msg = wParam.ToInt32();
-                var data = (NativeMethods.MSLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(NativeMethods.MSLLHOOKSTRUCT));
-                _ctrl.OnHookMouseEvent(msg, data.pt.X, data.pt.Y);
+                try
+                {
+                    int msg = wParam.ToInt32();
+                    var data = (NativeMethods.MSLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(NativeMethods.MSLLHOOKSTRUCT));
+                    _ctrl.OnHookMouseEvent(msg, data.pt.X, data.pt.Y);
+                }
+                catch { }
             }
             return NativeMethods.CallNextHookEx(_mouseHook, nCode, wParam, lParam);
         }

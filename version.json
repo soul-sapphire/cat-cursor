@@ -1,7 +1,7 @@
 {
-    "version":  "2.0.1",
-    "sha256":  "defbfdb5e31ba8a97ed10c958fb78f671fa3ea563b059838c582ccb195a4a11f",
+    "version":  "2.0.2",
+    "sha256":  "4bdc2b961a2fc687a6056a4546bad6db9adf14c5107c8abb9822251131137dc1",
     "downloadUrl":  "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/CatCursor.exe",
     "releaseUrl":  "https://github.com/soul-sapphire/cat-cursor",
-    "notes":  "v2.0.1: Restored looping Drag animation (hold dragged item in front paws and push with back legs) + improved immediate drag detection and maximized-window pause handling"
+    "notes":  "v2.0.2: Hardware mouse-button drag polling fallback (GetAsyncKeyState) + deferred WH_MOUSE_LL install after Studio startup + snappy 6px drag threshold"
 }
