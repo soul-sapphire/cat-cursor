@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AnimationId,
   ANIMATION_MAP,
+  AuraStyle,
   BREED_LIST,
   BellStyle,
   CURATED_SWATCHES,
@@ -11,8 +12,12 @@ import {
   DressStyle,
   EarStyle,
   HatStyle,
+  SavedCatProfile,
   SockStyle,
+  TrailStyle,
+  VoicePack,
   createBreedAppearance,
+  encodeCatShareCode,
 } from '../cat/types';
 import { evaluateCatPose } from '../cat/rig';
 import { renderCat } from '../cat/renderer';
@@ -20,7 +25,32 @@ import { catAudio } from '../audio/sfx';
 
 interface CustomizeTabProps {
   appearance: CatAppearance;
+  effectiveAppearance: CatAppearance;
   onChange: (next: CatAppearance) => void;
+  trailStyle: TrailStyle;
+  onTrailChange: (trail: TrailStyle) => void;
+  voicePack: VoicePack;
+  onVoiceChange: (voice: VoicePack) => void;
+  volume: number;
+  onVolumeChange: (v: number) => void;
+  savedProfiles: SavedCatProfile[];
+  onSaveProfile: (name: string) => void;
+  onLoadProfile: (profile: SavedCatProfile) => void;
+  onDeleteProfile: (id: string) => void;
+  onImportShareCode: (code: string) => boolean;
+  respectTimeOfDay: boolean;
+  onToggleTimeOfDay: () => void;
+  showBuddy: boolean;
+  onToggleBuddy: () => void;
+  seasonalAutoDress: boolean;
+  onToggleSeasonalAutoDress: () => void;
+  purrAsmr: boolean;
+  onTogglePurrAsmr: () => void;
+  partyMode: boolean;
+  onTogglePartyMode: () => void;
+  pomodoroMinutes: number;
+  onPomodoroChange: (mins: number) => void;
+  onTriggerBreak: () => void;
 }
 
 const PREVIEW_ANIMS: { id: AnimationId; label: string }[] = [
@@ -28,18 +58,60 @@ const PREVIEW_ANIMS: { id: AnimationId; label: string }[] = [
   { id: 'walk', label: 'Walk' },
   { id: 'run', label: 'Run' },
   { id: 'bothPaws', label: 'Jump' },
+  { id: 'stretch', label: 'Drag Stretch' },
   { id: 'purrTurn', label: 'Purr' },
   { id: 'yarnPounce', label: 'Pounce' },
+  { id: 'featherLeap', label: 'Leap' },
+  { id: 'treatNibble', label: 'Nibble' },
+  { id: 'boxPeek', label: 'Box Peek' },
+  { id: 'scratchPost', label: 'Scratch Post' },
+  { id: 'breakWave', label: 'Break Wave' },
   { id: 'bunnyKick', label: 'Bunny Kick' },
   { id: 'biscuitKnead', label: 'Biscuits' },
   { id: 'zoomies', label: 'Zoomies' },
 ];
 
-export const CustomizeTab: React.FC<CustomizeTabProps> = ({ appearance, onChange }) => {
+export const CustomizeTab: React.FC<CustomizeTabProps> = ({
+  appearance,
+  effectiveAppearance,
+  onChange,
+  trailStyle,
+  onTrailChange,
+  voicePack,
+  onVoiceChange,
+  volume,
+  onVolumeChange,
+  savedProfiles,
+  onSaveProfile,
+  onLoadProfile,
+  onDeleteProfile,
+  onImportShareCode,
+  respectTimeOfDay,
+  onToggleTimeOfDay,
+  showBuddy,
+  onToggleBuddy,
+  seasonalAutoDress,
+  onToggleSeasonalAutoDress,
+  purrAsmr,
+  onTogglePurrAsmr,
+  partyMode,
+  onTogglePartyMode,
+  pomodoroMinutes,
+  onPomodoroChange,
+  onTriggerBreak,
+}) => {
   const stageRef = useRef<HTMLCanvasElement | null>(null);
   const [previewAngle, setPreviewAngle] = useState<number>(Math.PI * 0.72);
   const [previewAnim, setPreviewAnim] = useState<AnimationId>('sit');
   const draggingRef = useRef<number | null>(null);
+  const [newName, setNewName] = useState('');
+  const [importInput, setImportInput] = useState('');
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
+
+  const flashMsg = (m: string) => {
+    setShareMsg(m);
+    window.setTimeout(() => setShareMsg((cur) => (cur === m ? null : cur)), 2000);
+  };
 
   useEffect(() => {
     const canvas = stageRef.current;
@@ -70,7 +142,7 @@ export const CustomizeTab: React.FC<CustomizeTabProps> = ({ appearance, onChange
 
       const pose = evaluateCatPose(previewAnim, t);
       renderCat(ctx, {
-        appearance,
+        appearance: effectiveAppearance,
         pose,
         angleRad: previewAngle,
         cx,
@@ -82,23 +154,36 @@ export const CustomizeTab: React.FC<CustomizeTabProps> = ({ appearance, onChange
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [appearance, previewAngle, previewAnim]);
+  }, [effectiveAppearance, previewAngle, previewAnim]);
 
   const randomize = () => {
     const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
     const breed = pick(BREED_LIST).id;
     const next = createBreedAppearance(breed);
+    next.pattern = pick<CoatPattern>(['solid', 'tabby', 'tuxedo', 'siamesePoint', 'calico', 'bengalSpots', 'sphynxSkin', 'cowSpots', 'tortoiseshell', 'rosettes']);
+    next.useTipColors = Math.random() < 0.35;
+    if (next.useTipColors) {
+      next.earTipColor = pick(CURATED_SWATCHES);
+      next.tailTipColor = pick(CURATED_SWATCHES);
+    }
     next.eyeColor = pick(CURATED_SWATCHES);
     next.sockStyle = pick<SockStyle>(['none', 'frontPaws', 'backPaws', 'allFour', 'stripedKnee']);
     next.sockColor = pick(CURATED_SWATCHES);
-    next.dressStyle = pick<DressStyle>(['none', 'maidDress', 'cozySweater', 'princessTutu', 'sailorSuit', 'wizardCape']);
+    next.dressStyle = pick<DressStyle>([
+      'none', 'maidDress', 'cozySweater', 'princessTutu', 'sailorSuit', 'wizardCape',
+      'angelWings', 'miniBackpack', 'cozyHoodie', 'overalls', 'pumpkinSuit',
+    ]);
     next.dressColor = pick(CURATED_SWATCHES);
     next.dressTrimColor = '#FFFFFF';
-    next.collarStyle = pick<CollarStyle>(['none', 'classic', 'studded', 'ribbonBow', 'cozyScarf']);
+    next.collarStyle = pick<CollarStyle>(['none', 'classic', 'studded', 'ribbonBow', 'cozyScarf', 'flowerLei', 'necktie', 'pearlNecklace']);
     next.collarColor = pick(CURATED_SWATCHES);
-    next.bellStyle = pick<BellStyle>(['none', 'goldBell', 'heartTag', 'starCharm']);
-    next.hatStyle = pick<HatStyle>(['none', 'headBow', 'tinyCrown', 'beret', 'flowerClip', 'roundGlasses']);
+    next.bellStyle = pick<BellStyle>(['none', 'goldBell', 'heartTag', 'starCharm', 'sushiCharm', 'fishTag', 'cloverTag']);
+    next.hatStyle = pick<HatStyle>([
+      'none', 'headBow', 'tinyCrown', 'beret', 'flowerClip', 'roundGlasses',
+      'witchHat', 'halo', 'headphones', 'monocle', 'santaHat', 'pumpkinHat', 'strawHat', 'bunnyEars',
+    ]);
     next.hatColor = pick(CURATED_SWATCHES);
+    next.auraStyle = pick<AuraStyle>(['none', 'none', 'sparkleStars', 'sleepyMoon', 'loveHearts', 'autumnLeaves']);
     onChange(next);
     catAudio.playTrill();
   };
@@ -193,6 +278,83 @@ export const CustomizeTab: React.FC<CustomizeTabProps> = ({ appearance, onChange
           gap: 14,
         }}
       >
+        <SectionTitle text="0. Saved Wardrobe & Share Code (CAT1)" />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          {savedProfiles.map((prof) => (
+            <div key={prof.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 2, background: '#FFF', borderRadius: 9999, padding: '2px 4px', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
+              <button
+                onClick={() => {
+                  onLoadProfile(prof);
+                  catAudio.playTrill();
+                  flashMsg(`Loaded "${prof.name}"`);
+                }}
+                style={{ border: 'none', background: 'transparent', padding: '4px 8px', fontSize: 11.5, fontWeight: 600, color: '#171717' }}
+              >
+                {prof.name}
+              </button>
+              <button
+                title="Delete profile"
+                onClick={() => onDeleteProfile(prof.id)}
+                style={{ border: 'none', background: '#FCE4E4', color: '#911E1E', borderRadius: '50%', width: 18, height: 18, fontSize: 11, fontWeight: 700, padding: 0, lineHeight: '18px' }}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <input
+            type="text"
+            placeholder="Preset name..."
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            style={{ padding: '5px 10px', borderRadius: 9999, border: '1px solid rgba(0,0,0,0.14)', fontSize: 11.5, width: 132 }}
+          />
+          <button
+            onClick={() => {
+              const nm = newName.trim() || BREED_LIST.find((b) => b.id === appearance.breed)?.label || 'Custom Cat';
+              onSaveProfile(nm);
+              setNewName('');
+              flashMsg(`Saved "${nm}"`);
+            }}
+            style={pillStyle(true)}
+          >
+            + Save Current
+          </button>
+          <button
+            onClick={() => {
+              const code = encodeCatShareCode(appearance, trailStyle, voicePack);
+              navigator.clipboard?.writeText(code).catch(() => {});
+              setImportInput(code);
+              flashMsg('Copied CAT1 code! Ready to share or paste into CatCursor.exe');
+            }}
+            style={pillStyle(false)}
+          >
+            Copy Share Code
+          </button>
+          <input
+            type="text"
+            placeholder="Paste CAT1:... code"
+            value={importInput}
+            onChange={(e) => setImportInput(e.target.value)}
+            style={{ padding: '5px 10px', borderRadius: 9999, border: '1px solid rgba(0,0,0,0.14)', fontSize: 11, width: 155 }}
+          />
+          <button
+            onClick={() => {
+              if (onImportShareCode(importInput)) {
+                catAudio.playTrill();
+                flashMsg('Imported preset!');
+              } else {
+                flashMsg('Invalid CAT1 code');
+              }
+            }}
+            style={pillStyle(false)}
+          >
+            Import
+          </button>
+          {shareMsg && <span style={{ fontSize: 11.5, fontWeight: 600, color: '#0A7B3E' }}>{shareMsg}</span>}
+        </div>
+
         <SectionTitle text="1. Famous Breeds (12)" />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
           {BREED_LIST.map((br) => {
@@ -245,8 +407,11 @@ export const CustomizeTab: React.FC<CustomizeTabProps> = ({ appearance, onChange
             ['tuxedo', 'Tuxedo'],
             ['siamesePoint', 'Points'],
             ['calico', 'Calico'],
-            ['bengalSpots', 'Rosettes'],
+            ['bengalSpots', 'Bengal'],
             ['sphynxSkin', 'Skin/Fold'],
+            ['cowSpots', 'Cow Spots'],
+            ['tortoiseshell', 'Tortoiseshell'],
+            ['rosettes', 'Rosettes'],
           ]}
           onSelect={(pattern) => onChange({ ...appearance, pattern })}
         />
@@ -275,6 +440,17 @@ export const CustomizeTab: React.FC<CustomizeTabProps> = ({ appearance, onChange
           onSelect={(v) => onChange({ ...appearance, useEyeRim: v === 'on' })}
         />
         <ColorRow label="Nose / Ear" value={appearance.noseColor} onSelect={(noseColor) => onChange({ ...appearance, noseColor })} />
+        <EnumRow<'off' | 'on'>
+          label="Ear & Tail Tips"
+          value={appearance.useTipColors ? 'on' : 'off'}
+          options={[
+            ['off', 'Match Coat'],
+            ['on', 'Custom Tip Colors'],
+          ]}
+          onSelect={(v) => onChange({ ...appearance, useTipColors: v === 'on' })}
+        />
+        <ColorRow label="Ear Tip Color" value={appearance.earTipColor} onSelect={(earTipColor) => onChange({ ...appearance, earTipColor })} />
+        <ColorRow label="Tail Tip Color" value={appearance.tailTipColor} onSelect={(tailTipColor) => onChange({ ...appearance, tailTipColor })} />
 
         <SectionTitle text="3. Feet Socks & Cute Outfits" />
         <EnumRow<SockStyle>
@@ -292,7 +468,7 @@ export const CustomizeTab: React.FC<CustomizeTabProps> = ({ appearance, onChange
         <ColorRow label="Sock Color" value={appearance.sockColor} onSelect={(sockColor) => onChange({ ...appearance, sockColor })} />
 
         <EnumRow<DressStyle>
-          label="Cute Dress"
+          label="Cute Outfit"
           value={appearance.dressStyle}
           options={[
             ['none', 'None'],
@@ -301,6 +477,11 @@ export const CustomizeTab: React.FC<CustomizeTabProps> = ({ appearance, onChange
             ['princessTutu', 'Princess Tutu'],
             ['sailorSuit', 'Sailor'],
             ['wizardCape', 'Wizard Cape'],
+            ['angelWings', 'Angel Wings'],
+            ['miniBackpack', 'Backpack'],
+            ['cozyHoodie', 'Hoodie'],
+            ['overalls', 'Overalls'],
+            ['pumpkinSuit', 'Pumpkin'],
           ]}
           onSelect={(dressStyle) => onChange({ ...appearance, dressStyle })}
         />
@@ -317,6 +498,9 @@ export const CustomizeTab: React.FC<CustomizeTabProps> = ({ appearance, onChange
             ['studded', 'Studded'],
             ['ribbonBow', 'Bowtie'],
             ['cozyScarf', 'Scarf'],
+            ['flowerLei', 'Flower Lei'],
+            ['necktie', 'Necktie'],
+            ['pearlNecklace', 'Pearls'],
           ]}
           onSelect={(collarStyle) => onChange({ ...appearance, collarStyle })}
         />
@@ -330,6 +514,9 @@ export const CustomizeTab: React.FC<CustomizeTabProps> = ({ appearance, onChange
             ['goldBell', 'Jingle Bell'],
             ['heartTag', 'Heart Tag'],
             ['starCharm', 'Star Charm'],
+            ['sushiCharm', 'Sushi'],
+            ['fishTag', 'Fish Tag'],
+            ['cloverTag', 'Clover'],
           ]}
           onSelect={(bellStyle) => onChange({ ...appearance, bellStyle })}
         />
@@ -345,10 +532,103 @@ export const CustomizeTab: React.FC<CustomizeTabProps> = ({ appearance, onChange
             ['beret', 'Beret'],
             ['flowerClip', 'Flower'],
             ['roundGlasses', 'Glasses'],
+            ['witchHat', 'Witch Hat'],
+            ['halo', 'Halo'],
+            ['headphones', 'Headphones'],
+            ['monocle', 'Monocle'],
+            ['santaHat', 'Santa Hat'],
+            ['pumpkinHat', 'Pumpkin'],
+            ['strawHat', 'Straw Hat'],
+            ['bunnyEars', 'Bunny Ears'],
           ]}
           onSelect={(hatStyle) => onChange({ ...appearance, hatStyle })}
         />
         <ColorRow label="Extra Color" value={appearance.hatColor} onSelect={(hatColor) => onChange({ ...appearance, hatColor })} />
+        <EnumRow<AuraStyle>
+          label="Mood Aura"
+          value={appearance.auraStyle}
+          options={[
+            ['none', 'None'],
+            ['sparkleStars', 'Sparkle Stars'],
+            ['sleepyMoon', 'Sleepy Moon'],
+            ['rainCloud', 'Rain Cloud'],
+            ['loveHearts', 'Love Hearts'],
+            ['autumnLeaves', 'Autumn Leaves'],
+          ]}
+          onSelect={(auraStyle) => onChange({ ...appearance, auraStyle })}
+        />
+
+        <SectionTitle text="5. Trails, Voice & Behavior" />
+        <EnumRow<TrailStyle>
+          label="Cursor Trail"
+          value={trailStyle}
+          options={[
+            ['none', 'None'],
+            ['pawPrints', 'Paw Prints'],
+            ['sparkles', 'Sparkles'],
+            ['hearts', 'Hearts'],
+            ['blossoms', 'Blossoms'],
+          ]}
+          onSelect={onTrailChange}
+        />
+        <EnumRow<VoicePack>
+          label="Cat Voice"
+          value={voicePack}
+          options={[
+            ['classic', 'Classic'],
+            ['kitten', 'Kitten'],
+            ['chonky', 'Chonky Purr'],
+            ['trillOnly', 'Trill Only'],
+            ['silent', 'Silent'],
+          ]}
+          onSelect={(vp) => {
+            onVoiceChange(vp);
+            catAudio.setVoicePack(vp);
+            catAudio.playMeow();
+          }}
+        />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <span style={{ width: 92, fontSize: 11.5, fontWeight: 600, color: '#444', flexShrink: 0 }}>
+            Volume ({Math.round(volume * 100)}%)
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={volume}
+            onChange={(e) => onVolumeChange(Number(e.target.value))}
+            style={{ width: 150, accentColor: '#ECC034' }}
+          />
+          <button onClick={onToggleTimeOfDay} style={pillStyle(respectTimeOfDay)}>
+            {respectTimeOfDay ? 'Time-of-Day Mood: On' : 'Time-of-Day Mood: Off'}
+          </button>
+          <button onClick={onToggleBuddy} style={pillStyle(showBuddy)}>
+            {showBuddy ? 'Taskbar Buddy: On' : 'Taskbar Buddy: Off'}
+          </button>
+          <button onClick={onToggleSeasonalAutoDress} style={pillStyle(seasonalAutoDress)}>
+            {seasonalAutoDress ? 'Seasonal Auto-Dress: On' : 'Seasonal Auto-Dress: Off'}
+          </button>
+          <button onClick={onTogglePurrAsmr} style={pillStyle(purrAsmr)}>
+            {purrAsmr ? 'Purr ASMR Loop: On' : 'Purr ASMR Loop: Off'}
+          </button>
+          <button onClick={onTogglePartyMode} style={pillStyle(partyMode)}>
+            {partyMode ? 'Party Mode (3 Cats): On' : 'Party Mode (3 Cats): Off'}
+          </button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <span style={{ width: 92, fontSize: 11.5, fontWeight: 600, color: '#444', flexShrink: 0 }}>
+            Break Timer
+          </span>
+          {[0, 25, 50].map((m) => (
+            <button key={m} onClick={() => onPomodoroChange(m)} style={pillStyle(pomodoroMinutes === m)}>
+              {m === 0 ? 'Off' : `${m}m`}
+            </button>
+          ))}
+          <button onClick={onTriggerBreak} style={pillStyle(false)}>
+            Break Wave Now
+          </button>
+        </div>
       </div>
     </div>
   );

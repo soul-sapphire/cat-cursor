@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ANIMATION_MAP, AnimationId, BREED_LIST, CatAppearance, CatSkin, DockActionId, createBreedAppearance } from '../cat/types';
+import { ANIMATION_MAP, AnimationId, BREED_LIST, CatAppearance, CatSkin, DockActionId, ToyType, createBreedAppearance } from '../cat/types';
 import { CatSpriteCanvas } from './CatSpriteCanvas';
 import { catAudio } from '../audio/sfx';
 
@@ -50,7 +50,27 @@ interface PlaygroundTabProps {
   yarnAngle: number;
   onYarnDragStart: () => void;
   onYarnMove: (x: number, y: number, angle: number) => void;
-  onYarnDragEnd: () => void;
+  onYarnDragEnd: (vx?: number, vy?: number) => void;
+  toyType: ToyType;
+  onSelectToy: (toy: ToyType) => void;
+  boxPos: { x: number; y: number };
+  onBoxMove: (x: number, y: number) => void;
+  propPos: { x: number; y: number };
+  onPropDragStart: () => void;
+  onPropMove: (x: number, y: number) => void;
+  onPropDragEnd: (vx: number, vy: number) => void;
+  onPropInteract: (kind: 'scratchPost' | 'foodBowl') => void;
+  onDropTreat: (x: number, y: number) => void;
+  onTriggerCatnip: () => void;
+  mood: number;
+  partyMode: boolean;
+  pomodoroMinutes: number;
+  breakBannerText: string | null;
+  onDismissBreak: () => void;
+  onTriggerBreak: () => void;
+  showBuddy: boolean;
+  buddyAnim: AnimationId;
+  onPetBuddy: () => void;
   onWindowBoundsChange?: (bounds: { x: number; y: number; w: number; h: number }[]) => void;
 }
 
@@ -103,6 +123,26 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
   onYarnDragStart,
   onYarnMove,
   onYarnDragEnd,
+  toyType,
+  onSelectToy,
+  boxPos,
+  onBoxMove,
+  propPos,
+  onPropDragStart,
+  onPropMove,
+  onPropDragEnd,
+  onPropInteract,
+  onDropTreat,
+  onTriggerCatnip,
+  mood,
+  partyMode,
+  pomodoroMinutes,
+  breakBannerText,
+  onDismissBreak,
+  onTriggerBreak,
+  showBuddy,
+  buddyAnim,
+  onPetBuddy,
   onWindowBoundsChange,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -133,7 +173,9 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
   // Dragging refs
   const dragFileRef = useRef<{ id: string; ox: number; oy: number; moved: boolean } | null>(null);
   const dragWinRef = useRef<{ id: string; ox: number; oy: number } | null>(null);
-  const dragYarnRef = useRef<{ ox: number; oy: number; lastX: number; lastY: number; ang: number } | null>(null);
+  const dragYarnRef = useRef<{ ox: number; oy: number; lastX: number; lastY: number; lastT: number; vx: number; vy: number; ang: number } | null>(null);
+  const dragBoxRef = useRef<{ ox: number; oy: number } | null>(null);
+  const dragPropRef = useRef<{ ox: number; oy: number; lastX: number; lastY: number; lastT: number; vx: number; vy: number; moved: boolean } | null>(null);
   const draggingVolRef = useRef(false);
   const volTrackRef = useRef<HTMLDivElement | null>(null);
 
@@ -211,14 +253,45 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
       setWindows((prev) => prev.map((w) => (w.id === dw.id ? { ...w, x: nx, y: ny } : w)));
     }
 
+    if (dragBoxRef.current) {
+      const db = dragBoxRef.current;
+      const nx = Math.max(42, Math.min(rect.width - 42, rx - db.ox));
+      const ny = Math.max(52, Math.min(rect.height - 195, ry - db.oy));
+      onBoxMove(nx, ny);
+    }
+
+    if (dragPropRef.current) {
+      const dp = dragPropRef.current;
+      const nx = Math.max(32, Math.min(rect.width - 32, rx - dp.ox));
+      const ny = Math.max(36, Math.min(rect.height - 195, ry - dp.oy));
+      const nowT = performance.now();
+      const dtSec = Math.max(0.012, (nowT - dp.lastT) / 1000);
+      const svx = Math.max(-1100, Math.min(1100, (nx - dp.lastX) / dtSec));
+      const svy = Math.max(-1100, Math.min(1100, (ny - dp.lastY) / dtSec));
+      dp.vx = dp.vx * 0.45 + svx * 0.55;
+      dp.vy = dp.vy * 0.45 + svy * 0.55;
+      if (Math.hypot(nx - dp.lastX, ny - dp.lastY) > 3) dp.moved = true;
+      dp.lastX = nx;
+      dp.lastY = ny;
+      dp.lastT = nowT;
+      onPropMove(nx, ny);
+    }
+
     if (dragYarnRef.current) {
       const dy = dragYarnRef.current;
       const nx = Math.max(24, Math.min(rect.width - 24, rx - dy.ox));
       const ny = Math.max(24, Math.min(rect.height - 195, ry - dy.oy));
+      const nowT = performance.now();
+      const dtSec = Math.max(0.012, (nowT - dy.lastT) / 1000);
+      const svx = Math.max(-1100, Math.min(1100, (nx - dy.lastX) / dtSec));
+      const svy = Math.max(-1100, Math.min(1100, (ny - dy.lastY) / dtSec));
+      dy.vx = dy.vx * 0.45 + svx * 0.55;
+      dy.vy = dy.vy * 0.45 + svy * 0.55;
       const dist = Math.hypot(nx - dy.lastX, ny - dy.lastY);
       dy.ang += (nx >= dy.lastX ? 1 : -1) * dist * 0.08;
       dy.lastX = nx;
       dy.lastY = ny;
+      dy.lastT = nowT;
       onYarnMove(nx, ny, dy.ang);
     }
 
@@ -232,9 +305,19 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
   const handleGlobalMouseUp = () => {
     dragFileRef.current = null;
     dragWinRef.current = null;
+    dragBoxRef.current = null;
+    if (dragPropRef.current) {
+      const dp = dragPropRef.current;
+      dragPropRef.current = null;
+      onPropDragEnd(dp.vx, dp.vy);
+      if (!dp.moved && (toyType === 'scratchPost' || toyType === 'foodBowl')) {
+        onPropInteract(toyType);
+      }
+    }
     if (dragYarnRef.current) {
+      const dy = dragYarnRef.current;
       dragYarnRef.current = null;
-      onYarnDragEnd();
+      onYarnDragEnd(dy.vx, dy.vy);
     }
     draggingVolRef.current = false;
   };
@@ -350,6 +433,116 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
     >
       {/* Desktop Area */}
       <div style={{ position: 'relative', flex: 1 }}>
+        {/* Toy Switcher & Treats Bar */}
+        <div
+          onMouseDown={(e) => e.stopPropagation()}
+          style={{
+            position: 'absolute',
+            left: 20,
+            top: 12,
+            display: 'flex',
+            gap: 5,
+            flexWrap: 'wrap',
+            background: 'rgba(255,255,255,0.88)',
+            backdropFilter: 'blur(10px)',
+            borderRadius: 9999,
+            padding: '4px 6px',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.06)',
+            zIndex: 28,
+          }}
+        >
+          {(
+            [
+              ['yarn', 'Yarn'],
+              ['laser', 'Laser'],
+              ['feather', 'Feather'],
+              ['cardboardBox', 'Box'],
+              ['butterfly', 'Butterfly'],
+              ['paperPlane', 'Paper Plane'],
+              ['scratchPost', 'Scratch Post'],
+              ['foodBowl', 'Food Bowl'],
+            ] as [ToyType, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => {
+                onSelectToy(id);
+                catAudio.playPop();
+              }}
+              style={{
+                border: 'none',
+                borderRadius: 9999,
+                padding: '4px 10px',
+                fontSize: 11.5,
+                fontWeight: 600,
+                background: toyType === id ? '#ECC034' : '#F3F3F1',
+                color: '#171717',
+              }}
+            >
+              {label}
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              const w = containerRef.current?.clientWidth ?? 800;
+              const h = containerRef.current?.clientHeight ?? 480;
+              onDropTreat(Math.round(w * 0.48), Math.round(h * 0.46));
+            }}
+            style={{
+              border: 'none',
+              borderRadius: 9999,
+              padding: '4px 10px',
+              fontSize: 11.5,
+              fontWeight: 600,
+              background: '#FCE8D5',
+              color: '#8C3B10',
+            }}
+          >
+            Drop Treat
+          </button>
+          <button
+            onClick={onTriggerCatnip}
+            style={{
+              border: 'none',
+              borderRadius: 9999,
+              padding: '4px 10px',
+              fontSize: 11.5,
+              fontWeight: 600,
+              background: '#E3F7E8',
+              color: '#1A6B38',
+            }}
+          >
+            Catnip!
+          </button>
+          <button
+            onClick={onTriggerBreak}
+            style={{
+              border: 'none',
+              borderRadius: 9999,
+              padding: '4px 10px',
+              fontSize: 11.5,
+              fontWeight: 600,
+              background: '#FFF2CC',
+              color: '#5C3C04',
+            }}
+          >
+            Break Now
+          </button>
+          <span
+            style={{
+              borderRadius: 9999,
+              padding: '4px 10px',
+              fontSize: 11,
+              fontWeight: 700,
+              background: '#FFFFFF',
+              color: '#2B2B2F',
+              boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.08)',
+            }}
+          >
+            Mood {mood}%{partyMode ? ' · Party ×3' : ''}{pomodoroMinutes > 0 ? ` · ${pomodoroMinutes}m` : ''}
+          </span>
+        </div>
+
         {/* Left Vertical Volume Slider (shown when Volume is clicked) */}
         {volumeOpen && (
           <div
@@ -899,67 +1092,193 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
           </div>
         )}
 
-        {/* Draggable Golden Yarn Ball */}
-        <div
-          onMouseDown={(e) => {
-            e.stopPropagation();
-            const rect = containerRef.current?.getBoundingClientRect();
-            if (!rect) return;
-            dragYarnRef.current = {
-              ox: e.clientX - rect.left - yarnPos.x,
-              oy: e.clientY - rect.top - yarnPos.y,
-              lastX: yarnPos.x,
-              lastY: yarnPos.y,
-              ang: yarnAngle,
-            };
-            onYarnDragStart();
-            catAudio.playPop();
-          }}
-          style={{
-            position: 'absolute',
-            left: yarnPos.x - 22,
-            top: yarnPos.y - 22,
-            width: 56,
-            height: 46,
-            zIndex: 14,
-          }}
-        >
-          {/* Trailing yarn thread */}
-          <svg
-            width="58"
-            height="46"
-            viewBox="0 0 58 46"
-            style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }}
-          >
-            <ellipse cx="21" cy="37" rx="14" ry="4.5" fill="rgba(0,0,0,0.12)" />
-            <path
-              d="M 32 34 Q 44 37, 50 34 T 62 35"
-              fill="none"
-              stroke="#E6B229"
-              strokeWidth="2.3"
-              strokeLinecap="round"
-            />
-          </svg>
-          {/* Rotating Yarn Ball */}
-          <svg
-            width="42"
-            height="42"
-            viewBox="0 0 42 42"
+        {/* Break Banner */}
+        {breakBannerText && (
+          <div
+            onClick={onDismissBreak}
             style={{
-              transform: `rotate(${yarnAngle}rad)`,
-              display: 'block',
-              pointerEvents: 'none',
+              position: 'absolute',
+              top: 10,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              background: '#FEF0B2',
+              border: '1.5px solid #E0AA20',
+              borderRadius: 9999,
+              padding: '6px 14px',
+              fontSize: 12,
+              fontWeight: 700,
+              color: '#342408',
+              boxShadow: '0 4px 14px rgba(0,0,0,0.10)',
+              cursor: 'pointer',
+              zIndex: 45,
             }}
           >
-            <circle cx="21" cy="21" r="16.5" fill="#DFAB22" stroke="#FFFFFF" strokeWidth="2.2" />
-            <circle cx="21" cy="21" r="14.5" fill="#ECC034" />
-            <path d="M 9 16 Q 21 9, 33 17" fill="none" stroke="#BA8814" strokeWidth="1.6" strokeLinecap="round" />
-            <path d="M 8 22 Q 21 15, 34 23" fill="none" stroke="#BA8814" strokeWidth="1.6" strokeLinecap="round" />
-            <path d="M 10 28 Q 21 22, 32 29" fill="none" stroke="#BA8814" strokeWidth="1.6" strokeLinecap="round" />
-            <path d="M 14 10 Q 11 21, 16 33" fill="none" stroke="#C99618" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M 24 8 Q 28 20, 22 34" fill="none" stroke="#C99618" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-        </div>
+            Break Time! {breakBannerText} (click to dismiss)
+          </div>
+        )}
+
+        {/* Draggable Golden Yarn Ball (when yarn toy selected) */}
+        {toyType === 'yarn' && (
+          <div
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              const rect = containerRef.current?.getBoundingClientRect();
+              if (!rect) return;
+              dragYarnRef.current = {
+                ox: e.clientX - rect.left - yarnPos.x,
+                oy: e.clientY - rect.top - yarnPos.y,
+                lastX: yarnPos.x,
+                lastY: yarnPos.y,
+                lastT: performance.now(),
+                vx: 0,
+                vy: 0,
+                ang: yarnAngle,
+              };
+              onYarnDragStart();
+              catAudio.playPop();
+            }}
+            style={{
+              position: 'absolute',
+              left: yarnPos.x - 22,
+              top: yarnPos.y - 22,
+              width: 56,
+              height: 46,
+              zIndex: 14,
+            }}
+          >
+            <svg
+              width="58"
+              height="46"
+              viewBox="0 0 58 46"
+              style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }}
+            >
+              <ellipse cx="21" cy="37" rx="14" ry="4.5" fill="rgba(0,0,0,0.12)" />
+              <path d="M 32 34 Q 44 37, 50 34 T 62 35" fill="none" stroke="#E6B229" strokeWidth="2.3" strokeLinecap="round" />
+            </svg>
+            <svg
+              width="42"
+              height="42"
+              viewBox="0 0 42 42"
+              style={{
+                transform: `rotate(${yarnAngle}rad)`,
+                display: 'block',
+                pointerEvents: 'none',
+              }}
+            >
+              <circle cx="21" cy="21" r="16.5" fill="#DFAB22" stroke="#FFFFFF" strokeWidth="2.2" />
+              <circle cx="21" cy="21" r="14.5" fill="#ECC034" />
+              <path d="M 9 16 Q 21 9, 33 17" fill="none" stroke="#BA8814" strokeWidth="1.6" strokeLinecap="round" />
+              <path d="M 8 22 Q 21 15, 34 23" fill="none" stroke="#BA8814" strokeWidth="1.6" strokeLinecap="round" />
+              <path d="M 10 28 Q 21 22, 32 29" fill="none" stroke="#BA8814" strokeWidth="1.6" strokeLinecap="round" />
+              <path d="M 14 10 Q 11 21, 16 33" fill="none" stroke="#C99618" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M 24 8 Q 28 20, 22 34" fill="none" stroke="#C99618" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </div>
+        )}
+
+        {/* Draggable Cardboard Box hit handle (box visual drawn in 3D canvas around cat!) */}
+        {toyType === 'cardboardBox' && (
+          <div
+            title="Drag box anywhere — hover near it so your cat peeks inside!"
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              const rect = containerRef.current?.getBoundingClientRect();
+              if (!rect) return;
+              dragBoxRef.current = {
+                ox: e.clientX - rect.left - boxPos.x,
+                oy: e.clientY - rect.top - boxPos.y,
+              };
+              catAudio.playPop();
+            }}
+            style={{
+              position: 'absolute',
+              left: boxPos.x - 36,
+              top: boxPos.y - 24,
+              width: 72,
+              height: 48,
+              cursor: 'grab',
+              zIndex: 14,
+            }}
+          />
+        )}
+
+        {/* Interactive v2.0 Toy Prop Drag / Click Handle */}
+        {(toyType === 'butterfly' || toyType === 'paperPlane' || toyType === 'scratchPost' || toyType === 'foodBowl') && (
+          <div
+            title={
+              toyType === 'paperPlane'
+                ? 'Drag & flick the Paper Plane to watch your cat chase it!'
+                : toyType === 'scratchPost'
+                ? 'Click or hover near the Scratching Post to sharpen claws!'
+                : toyType === 'foodBowl'
+                ? 'Click or hover near the Bowl to nibble & boost Mood!'
+                : 'Hover or drag the Butterfly!'
+            }
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              const rect = containerRef.current?.getBoundingClientRect();
+              if (!rect) return;
+              dragPropRef.current = {
+                ox: e.clientX - rect.left - propPos.x,
+                oy: e.clientY - rect.top - propPos.y,
+                lastX: propPos.x,
+                lastY: propPos.y,
+                lastT: performance.now(),
+                vx: 0,
+                vy: 0,
+                moved: false,
+              };
+              onPropDragStart();
+            }}
+            style={{
+              position: 'absolute',
+              left: propPos.x - 38,
+              top: propPos.y - 38,
+              width: 76,
+              height: 76,
+              cursor: 'grab',
+              zIndex: 14,
+            }}
+          />
+        )}
+
+        {/* Optional Taskbar Corner Buddy */}
+        {showBuddy && (
+          <div
+            title="Click to pet buddy!"
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              onPetBuddy();
+            }}
+            style={{
+              position: 'absolute',
+              right: 24,
+              bottom: 6,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              background: 'rgba(255,255,255,0.72)',
+              borderRadius: 14,
+              padding: '2px 6px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+              zIndex: 28,
+            }}
+          >
+            <CatSpriteCanvas
+              animId={buddyAnim}
+              skin={skin}
+              appearance={appearance}
+              angleRad={Math.PI * 0.72}
+              width={68}
+              height={54}
+              scale={15}
+              animate={true}
+              showShadow={true}
+              cyOffset={0.78}
+            />
+            <span style={{ fontSize: 9.5, fontWeight: 700, color: '#555', marginTop: -4 }}>Corner Buddy</span>
+          </div>
+        )}
 
         {/* Subtle toast notification */}
         {toast && (

@@ -1,7 +1,7 @@
 {
-    "version":  "1.2.1",
-    "sha256":  "f130c212a509fc607a8aeb05cd2c79c485d564553c0868afb654d3681b17784d",
+    "version":  "2.0.0",
+    "sha256":  "c2cd6a609227f8f69b06eb1cc6ac31f43382c62b207657d88f9d6e99054ca749",
     "downloadUrl":  "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/CatCursor.exe",
     "releaseUrl":  "https://github.com/soul-sapphire/cat-cursor",
-    "notes":  "Fix outfit, skirt, collar, sock, and hat depth/alignment glitches during movement"
+    "notes":  "v2.0.0: Restored v1.2.1 Stretch drag + Toys (Laser, Feather, Box, Butterfly, Paper Plane, Scratch Post, Food Bowl, Flick Physics), Mood/Pomodoro, Coat Patterns/Tips/Auras, Seasonal Auto-Dress, Purr ASMR, Multi-Cat Party Mode, Trails, Voice Packs, Corner Buddy, Saved Profiles \u0026 CAT1 Share Codes"
 }

@@ -861,6 +861,111 @@ export function evaluateCatPose(animId: AnimationId, tRaw: number): CatPose {
       p.purrProgress = t;
       break;
     }
+
+    case 'earTwitch': {
+      const twitch = Math.sin(t * Math.PI * 5);
+      p.headRoll = Math.sin(t * Math.PI * 2) * 0.16;
+      p.headPitch = Math.sin(t * Math.PI) * 0.08;
+      p.headYaw = Math.sin(t * Math.PI * 2) * 0.12;
+      p.earLTip.y -= Math.max(0, twitch) * 0.16;
+      p.earLTip.z -= Math.max(0, twitch) * 0.08;
+      p.earRTip.y -= Math.max(0, -twitch) * 0.16;
+      p.earRTip.z += Math.max(0, -twitch) * 0.08;
+      p.tail.forEach((pt, idx) => { pt.z += Math.sin(t * Math.PI * 3 + idx * 0.4) * 0.09 * (idx / 6); });
+      break;
+    }
+
+    case 'featherLeap': {
+      const arc = Math.sin(clamp(t) * Math.PI);
+      const lift = arc * 0.46;
+      const bat = Math.sin(t * Math.PI * 6);
+      p.bodyPitch = 0.62 * arc;
+      p.pelvis.y += lift * 0.72; p.midSpine.y += lift * 0.85; p.chest.y += lift; p.neck.y += lift;
+      p.head.y += lift; p.browMid.y += lift;
+      p.earLBase.y += lift; p.earLTip.y += lift; p.earRBase.y += lift; p.earRTip.y += lift;
+      p.flShoulder.y += lift;
+      p.flElbow = v3(0.46, 0.86 + lift + bat * 0.14, -0.22);
+      p.flPaw = v3(0.58, 1.18 + lift + bat * 0.20, -0.18);
+      p.frShoulder.y += lift;
+      p.frElbow = v3(0.46, 0.86 + lift - bat * 0.14, 0.22);
+      p.frPaw = v3(0.58, 1.18 + lift - bat * 0.20, 0.18);
+      p.blHip.y += lift * 0.72; p.blKnee.y += lift * 0.52; p.blHock.y += lift * 0.42; p.blPaw.y += lift * 0.36;
+      p.brHip.y += lift * 0.72; p.brKnee.y += lift * 0.52; p.brHock.y += lift * 0.42; p.brPaw.y += lift * 0.36;
+      for (let i = 0; i < 7; i++) p.tail[i].y += lift * 0.7;
+      p.eyeMode = 'happy';
+      p.swipeHint = 'both';
+      p.strikePawScale = 1.32;
+      break;
+    }
+
+    case 'treatNibble': {
+      const nom = Math.abs(Math.sin(t * Math.PI * 5));
+      p.pelvis.y -= 0.08; p.midSpine.y -= 0.10; p.chest.y -= 0.16; p.neck.y -= 0.22;
+      p.head = v3(0.52, 0.68 - nom * 0.10, Math.sin(t * Math.PI * 4) * 0.04);
+      p.browMid = v3(0.66, 0.85 - nom * 0.10, p.head.z);
+      p.earLBase = v3(0.45, 0.90 - nom * 0.10, -0.22);
+      p.earLTip = v3(0.40, 1.36 - nom * 0.10, -0.28);
+      p.earRBase = v3(0.45, 0.90 - nom * 0.10, 0.22);
+      p.earRTip = v3(0.40, 1.36 - nom * 0.10, 0.28);
+      p.headPitch = -0.34 - nom * 0.12;
+      p.mouthOpen = nom * 0.75;
+      p.eyeMode = 'happy';
+      p.purrProgress = t;
+      p.tail.forEach((pt, idx) => { pt.z += Math.sin(t * Math.PI * 4 + idx * 0.5) * 0.11 * (idx / 6); });
+      break;
+    }
+
+    case 'boxPeek': {
+      p = makeSitPose(t, 'open');
+      const pop = 0.5 + 0.5 * Math.sin(t * Math.PI * 2);
+      const liftY = (pop - 0.5) * 0.18;
+      p.neck.y += liftY * 0.5;
+      p.head.y += liftY; p.browMid.y += liftY;
+      p.earLBase.y += liftY; p.earLTip.y += liftY;
+      p.earRBase.y += liftY; p.earRTip.y += liftY;
+      p.headYaw = Math.sin(t * Math.PI * 2) * 0.24;
+      p.flElbow = v3(0.32, 0.54 + liftY * 0.4, -0.17);
+      p.flPaw = v3(0.48, 0.56 + liftY * 0.5, -0.16);
+      p.frElbow = v3(0.32, 0.54 + liftY * 0.4, 0.17);
+      p.frPaw = v3(0.48, 0.56 + liftY * 0.5, 0.16);
+      break;
+    }
+
+    case 'scratchPost': {
+      p = makeSitPose(t, 'happy');
+      const rake = Math.sin(t * Math.PI * 4);
+      const liftL = 0.5 + 0.5 * rake;
+      const liftR = 0.5 - 0.5 * rake;
+      p.pelvis = v3(-0.22, 0.36, 0);
+      p.midSpine = v3(-0.02, 0.64, 0);
+      p.chest = v3(0.18, 0.90, 0);
+      p.neck = v3(0.24, 1.12, 0);
+      p.head = v3(0.28, 1.36, 0);
+      p.browMid = v3(0.44, 1.54, 0);
+      p.earLBase = v3(0.22, 1.62, -0.22); p.earLTip = v3(0.18, 2.10, -0.28);
+      p.earRBase = v3(0.22, 1.62, 0.22); p.earRTip = v3(0.18, 2.10, 0.28);
+      p.flShoulder = v3(0.20, 0.86, -0.17);
+      p.flElbow = v3(0.42, 0.98 + liftL * 0.16, -0.17);
+      p.flPaw = v3(0.62, 1.02 + liftL * 0.26, -0.14);
+      p.frShoulder = v3(0.20, 0.86, 0.17);
+      p.frElbow = v3(0.42, 0.98 + liftR * 0.16, 0.17);
+      p.frPaw = v3(0.62, 1.02 + liftR * 0.26, 0.14);
+      p.headPitch = 0.16;
+      p.purrProgress = t;
+      break;
+    }
+
+    case 'breakWave': {
+      p = makeSitPose(t, 'happy');
+      const wave = Math.sin(t * Math.PI * 6);
+      const raise = Math.sin(clamp(t / 0.92) * Math.PI);
+      p.flElbow = v3(0.30, 0.88 + raise * 0.24, -0.24);
+      p.flPaw = v3(0.36, 1.24 + raise * 0.36, -0.26 + wave * 0.16);
+      p.headRoll = wave * 0.09;
+      p.meowBubbleAlpha = clamp(Math.sin(clamp(t / 0.92) * Math.PI) * 1.45);
+      p.purrProgress = t;
+      break;
+    }
   }
 
   return applyBodyTransform(p, v3(0, 0.52, 0));
