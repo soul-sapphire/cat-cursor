@@ -493,9 +493,19 @@ namespace CatCursorWin
         private float _dragStartX;
         private float _dragStartY;
         private bool _isDragging;
+        private bool _pollPrimed;
         private bool _pollLeftDown;
+        private bool _wasPollLeftDown;
+        private bool _pollRightDown;
+        private bool _pollMidDown;
+        private bool _pollX1Down;
+        private bool _pollX2Down;
         private float _pollDragStartX;
         private float _pollDragStartY;
+        private double _lastHookLeftSec = -10.0;
+        private double _lastHookRightSec = -10.0;
+        private double _lastHookMidSec = -10.0;
+        private double _lastHookSideSec = -10.0;
 
         // Yarn autonomous chase & 6-style play state
         private YarnPlayPhase _yarnPhase = YarnPlayPhase.None;
@@ -1266,7 +1276,7 @@ namespace CatCursorWin
                     if (_leftButtonDown && !_isDragging)
                     {
                         float distFromDown = (float)Math.Sqrt((x - _dragStartX) * (x - _dragStartX) + (y - _dragStartY) * (y - _dragStartY));
-                        if (distFromDown > 6f) _isDragging = true;
+                        if (distFromDown > 14f) _isDragging = true;
                     }
                     if (_hasLastHook)
                     {
@@ -1322,6 +1332,7 @@ namespace CatCursorWin
                     _dragStartX = x;
                     _dragStartY = y;
                     _lastMoveSec = now;
+                    _lastHookLeftSec = now;
                     _pendingLeftClick = true;
                     wakeNow = true;
                 }
@@ -1333,18 +1344,21 @@ namespace CatCursorWin
                 else if (msg == NativeMethods.WM_RBUTTONDOWN)
                 {
                     _lastMoveSec = now;
+                    _lastHookRightSec = now;
                     _pendingRightClick = true;
                     wakeNow = true;
                 }
                 else if (msg == NativeMethods.WM_MBUTTONDOWN)
                 {
                     _lastMoveSec = now;
+                    _lastHookMidSec = now;
                     _pendingMiddleClick = true;
                     wakeNow = true;
                 }
                 else if (msg == NativeMethods.WM_XBUTTONDOWN)
                 {
                     _lastMoveSec = now;
+                    _lastHookSideSec = now;
                     _pendingSideClick = true;
                     wakeNow = true;
                 }
@@ -1374,14 +1388,37 @@ namespace CatCursorWin
             catch { return false; }
         }
 
+        private bool PollButtonEdge(int vk, ref bool wasDown, double now, double lastHookSec, bool skipIfHookRecent)
+        {
+            short raw = NativeMethods.GetAsyncKeyState(vk);
+            bool isDown = (raw & 0x8000) != 0;
+            bool latchPressed = (raw & 0x0001) != 0;
+            bool fired = false;
+            if (_pollPrimed)
+            {
+                bool hookRecent = skipIfHookRecent && (now - lastHookSec) < 0.16;
+                if (isDown && !wasDown)
+                {
+                    if (!hookRecent) fired = true;
+                }
+                else if (!isDown && latchPressed && !wasDown && !hookRecent)
+                {
+                    fired = true;
+                }
+            }
+            wasDown = isDown;
+            return fired;
+        }
+
         public CatPose StepFrame(float dpiScale, out float outCatX, out float outCatY, out float outAngle)
         {
             double now = _clock.Elapsed.TotalSeconds;
             float dt = (float)Math.Max(0.001, Math.Min(0.05, now - _lastTickSec));
             _lastTickSec = now;
 
-            int primaryVk = NativeMethods.GetSystemMetrics(23) != 0 ? 0x02 : 0x01;
-            bool sysLeftDown = (NativeMethods.GetAsyncKeyState(primaryVk) & 0x8000) != 0;
+            bool swapped = NativeMethods.GetSystemMetrics(23) != 0;
+            int primaryVk = swapped ? 0x02 : 0x01;
+            int secondaryVk = swapped ? 0x01 : 0x02;
             NativeMethods.POINT sysPt;
             if (NativeMethods.GetCursorPos(out sysPt))
             {
@@ -1393,11 +1430,12 @@ namespace CatCursorWin
                         PointerY = sysPt.Y;
                         _lastMoveSec = now;
                     }
-                    if (sysLeftDown)
+
+                    bool leftEdge = PollButtonEdge(primaryVk, ref _pollLeftDown, now, _lastHookLeftSec, true);
+                    if (_pollLeftDown)
                     {
-                        if (!_pollLeftDown)
+                        if (leftEdge)
                         {
-                            _pollLeftDown = true;
                             _pollDragStartX = sysPt.X;
                             _pollDragStartY = sysPt.Y;
                             if (!_leftButtonDown)
@@ -1407,6 +1445,7 @@ namespace CatCursorWin
                                 _dragStartY = sysPt.Y;
                                 _isDragging = false;
                                 _pendingLeftClick = true;
+                                _lastMoveSec = now;
                             }
                         }
                         if (!_isDragging)
@@ -1415,19 +1454,46 @@ namespace CatCursorWin
                             float pDy = sysPt.Y - _pollDragStartY;
                             float hDx = sysPt.X - _dragStartX;
                             float hDy = sysPt.Y - _dragStartY;
-                            if ((pDx * pDx + pDy * pDy) > 36f || (hDx * hDx + hDy * hDy) > 36f)
+                            if ((pDx * pDx + pDy * pDy) > 196f || (hDx * hDx + hDy * hDy) > 196f)
                             {
                                 _isDragging = true;
                                 _lastMoveSec = now;
                             }
                         }
                     }
-                    else if (_pollLeftDown)
+                    else
                     {
-                        _pollLeftDown = false;
-                        _leftButtonDown = false;
-                        _isDragging = false;
+                        if (leftEdge && !_leftButtonDown)
+                        {
+                            _pendingLeftClick = true;
+                            _lastMoveSec = now;
+                        }
+                        if (_wasPollLeftDown)
+                        {
+                            _leftButtonDown = false;
+                            _isDragging = false;
+                        }
                     }
+                    _wasPollLeftDown = _pollLeftDown;
+
+                    if (PollButtonEdge(secondaryVk, ref _pollRightDown, now, _lastHookRightSec, true))
+                    {
+                        _pendingRightClick = true;
+                        _lastMoveSec = now;
+                    }
+                    if (PollButtonEdge(0x04, ref _pollMidDown, now, _lastHookMidSec, true))
+                    {
+                        _pendingMiddleClick = true;
+                        _lastMoveSec = now;
+                    }
+                    bool x1Edge = PollButtonEdge(0x05, ref _pollX1Down, now, _lastHookSideSec, true);
+                    bool x2Edge = PollButtonEdge(0x06, ref _pollX2Down, now, _lastHookSideSec, true);
+                    if (x1Edge || x2Edge)
+                    {
+                        _pendingSideClick = true;
+                        _lastMoveSec = now;
+                    }
+                    _pollPrimed = true;
                 }
             }
 
@@ -2801,12 +2867,17 @@ namespace CatCursorWin
             _ctrl.StateChanged += () =>
             {
                 if (IsDisposed || !IsHandleCreated) return;
-                BeginInvoke((Action)(() =>
+                try
                 {
-                    RefreshControlBar();
-                    if (_refreshCustomControls != null && _customPanel != null && _customPanel.Visible)
-                        _refreshCustomControls();
-                }));
+                    BeginInvoke((Action)(() =>
+                    {
+                        if (IsDisposed) return;
+                        RefreshControlBar();
+                        if (_refreshCustomControls != null && _customPanel != null && _customPanel.Visible)
+                            _refreshCustomControls();
+                    }));
+                }
+                catch { }
             };
             _ctrl.YarnNudged += (nx, ny) =>
             {
@@ -3367,7 +3438,9 @@ namespace CatCursorWin
 
         private void OnPlaygroundMouseDown(object sender, MouseEventArgs e)
         {
-            if (_volumeOpen && _volTrackRect.Contains(e.Location))
+            if (e.Button != MouseButtons.Left && e.Button != MouseButtons.Right) return;
+
+            if (e.Button == MouseButtons.Left && _volumeOpen && _volTrackRect.Contains(e.Location))
             {
                 _draggingVol = true;
                 float ratio = 1f - Math.Max(0f, Math.Min(1f, (float)(e.Y - _volTrackRect.Y) / _volTrackRect.Height));
@@ -3378,23 +3451,24 @@ namespace CatCursorWin
             }
 
             int closeHit = (int)Math.Round(24 * _dpiScale);
-            if (_textWinPos.HasValue && new Rectangle(_textWinPos.Value.X + (int)(6 * _dpiScale), _textWinPos.Value.Y + (int)(4 * _dpiScale), closeHit, closeHit).Contains(e.Location))
+            if (e.Button == MouseButtons.Left && _textWinPos.HasValue && new Rectangle(_textWinPos.Value.X + (int)(6 * _dpiScale), _textWinPos.Value.Y + (int)(4 * _dpiScale), closeHit, closeHit).Contains(e.Location))
             {
                 _textWinPos = null; _playgroundPanel.Invalidate(); return;
             }
-            if (_infoWinPos.HasValue && new Rectangle(_infoWinPos.Value.X + (int)(6 * _dpiScale), _infoWinPos.Value.Y + (int)(4 * _dpiScale), closeHit, closeHit).Contains(e.Location))
+            if (e.Button == MouseButtons.Left && _infoWinPos.HasValue && new Rectangle(_infoWinPos.Value.X + (int)(6 * _dpiScale), _infoWinPos.Value.Y + (int)(4 * _dpiScale), closeHit, closeHit).Contains(e.Location))
             {
                 _infoWinPos = null; _playgroundPanel.Invalidate(); return;
             }
 
-            if (_ctrl.ActiveToy == ToyMode.CardboardBox && Math.Abs(e.X - _boxPlaygroundPos.X) <= 36 && Math.Abs(e.Y - _boxPlaygroundPos.Y) <= 26)
+            if (e.Button == MouseButtons.Left && _ctrl.ActiveToy == ToyMode.CardboardBox && Math.Abs(e.X - _boxPlaygroundPos.X) <= 36 && Math.Abs(e.Y - _boxPlaygroundPos.Y) <= 26)
             {
                 _draggingBox = true;
                 _boxDragOffset = new Point(e.X - _boxPlaygroundPos.X, e.Y - _boxPlaygroundPos.Y);
                 return;
             }
 
-            if ((_ctrl.ActiveToy == ToyMode.Butterfly || _ctrl.ActiveToy == ToyMode.PaperPlane ||
+            if (e.Button == MouseButtons.Left &&
+                (_ctrl.ActiveToy == ToyMode.Butterfly || _ctrl.ActiveToy == ToyMode.PaperPlane ||
                  _ctrl.ActiveToy == ToyMode.ScratchPost || _ctrl.ActiveToy == ToyMode.FoodBowl) &&
                 Math.Sqrt((e.X - _toyPlaygroundPos.X) * (e.X - _toyPlaygroundPos.X) + (e.Y - _toyPlaygroundPos.Y) * (e.Y - _toyPlaygroundPos.Y)) <= 38)
             {
@@ -3418,7 +3492,7 @@ namespace CatCursorWin
                 return;
             }
 
-            if (_ctrl.ActiveToy == ToyMode.Yarn && Math.Sqrt((e.X - _yarnPos.X) * (e.X - _yarnPos.X) + (e.Y - _yarnPos.Y) * (e.Y - _yarnPos.Y)) <= 24)
+            if (e.Button == MouseButtons.Left && _ctrl.ActiveToy == ToyMode.Yarn && Math.Sqrt((e.X - _yarnPos.X) * (e.X - _yarnPos.X) + (e.Y - _yarnPos.Y) * (e.Y - _yarnPos.Y)) <= 24)
             {
                 _draggingYarn = true;
                 _yarnVelX = 0f;
@@ -3447,6 +3521,8 @@ namespace CatCursorWin
                 _fileDragOffset = new Point(e.X - _meowFilePos.X, e.Y - _meowFilePos.Y);
                 return;
             }
+
+            if (e.Button != MouseButtons.Left) return;
 
             int w = _playgroundPanel.ClientSize.Width, h = _playgroundPanel.ClientSize.Height;
             for (int i = 0; i < DockItems.Length; i++)
@@ -4752,8 +4828,15 @@ namespace CatCursorWin
                 ShowStudio();
             }
 
-            // Install WH_MOUSE_LL after synchronous Studio control construction so startup latency never triggers Windows LowLevelHooksTimeout
-            InstallMouseHook();
+            // Install WH_MOUSE_LL once the Application.Run message loop is actively pumping
+            var hookTimer = new System.Windows.Forms.Timer { Interval = 60 };
+            hookTimer.Tick += (s, e) =>
+            {
+                hookTimer.Stop();
+                hookTimer.Dispose();
+                InstallMouseHook();
+            };
+            hookTimer.Start();
 
             // Silent background check for newer versions on GitHub (3.5s after startup)
             var startupCheck = new System.Windows.Forms.Timer { Interval = 3500 };

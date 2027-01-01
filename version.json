@@ -1,7 +1,7 @@
 {
-    "version":  "2.0.3",
-    "sha256":  "ebd5a0b73437885f152269cd42a473d84c73f182473ddbbaf3843628c5e5b1a6",
+    "version":  "2.0.4",
+    "sha256":  "6c3f3e39d00160f04a4c4250fb03da641f1a14cf370bb1cf15e89c7f498b3aa3",
     "downloadUrl":  "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/CatCursor.exe",
     "releaseUrl":  "https://github.com/soul-sapphire/cat-cursor",
-    "notes":  "v2.0.3: Restore exact v1.2.1 Stretch drag animation on Windows and Web while keeping v2.0.2 hardware drag fallback"
+    "notes":  "v2.0.4: Fix LeftPaw \u0026 MiddleClick BothPaws via 5-button hardware polling (held + fast taps), restore 14px drag threshold, post-loop hook install, and Web/Studio click guards"
 }

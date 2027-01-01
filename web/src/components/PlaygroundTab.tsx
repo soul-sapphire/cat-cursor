@@ -436,7 +436,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
         {/* Toy Switcher & Treats Bar */}
         <div
           data-no-drag-pose="true"
-          onMouseDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => { if (e.button === 0) e.stopPropagation(); }}
           style={{
             position: 'absolute',
             left: 20,
@@ -595,9 +595,11 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
             <div
               key={file.id}
               onMouseDown={(e) => {
+                if (e.button === 1) return;
                 e.stopPropagation();
                 setSelectedFileId(file.id);
                 setContextMenu(null);
+                if (e.button !== 0) return;
                 const rect = containerRef.current?.getBoundingClientRect();
                 if (!rect) return;
                 dragFileRef.current = {
@@ -807,6 +809,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
             <div
               key={win.id}
               onMouseDown={(e) => {
+                if (e.button !== 0) return;
                 e.stopPropagation();
                 topZRef.current += 1;
                 const z = topZRef.current;
@@ -827,6 +830,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
               {/* macOS Titlebar */}
               <div
                 onMouseDown={(e) => {
+                  if (e.button !== 0) return;
                   e.stopPropagation();
                   const rect = containerRef.current?.getBoundingClientRect();
                   if (!rect) return;
@@ -1125,6 +1129,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
           <div
             data-no-drag-pose="true"
             onMouseDown={(e) => {
+              if (e.button !== 0) return;
               e.stopPropagation();
               const rect = containerRef.current?.getBoundingClientRect();
               if (!rect) return;
@@ -1186,6 +1191,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
             data-no-drag-pose="true"
             title="Drag box anywhere — hover near it so your cat peeks inside!"
             onMouseDown={(e) => {
+              if (e.button !== 0) return;
               e.stopPropagation();
               const rect = containerRef.current?.getBoundingClientRect();
               if (!rect) return;
@@ -1221,6 +1227,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
                 : 'Hover or drag the Butterfly!'
             }
             onMouseDown={(e) => {
+              if (e.button !== 0) return;
               e.stopPropagation();
               const rect = containerRef.current?.getBoundingClientRect();
               if (!rect) return;
@@ -1311,7 +1318,7 @@ export const PlaygroundTab: React.FC<PlaygroundTabProps> = ({
       {/* Bottom 2x6 Action Dock */}
       <div
         data-no-drag-pose="true"
-        onMouseDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => { if (e.button === 0) e.stopPropagation(); }}
         style={{
           padding: '6px 28px 22px',
           display: 'grid',

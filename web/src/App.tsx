@@ -26,7 +26,7 @@ import { catAudio } from './audio/sfx';
 
 type ActiveTab = 'playground' | 'customize' | 'mechanism';
 type YarnPhase = 'none' | 'dragging' | 'chasing' | 'playing';
-const APP_VERSION = '2.0.3';
+const APP_VERSION = '2.0.4';
 const VERSION_JSON_URL = 'https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/version.json';
 
 function isNewerSemver(remote: string, local: string): boolean {
@@ -414,7 +414,7 @@ export function App() {
       p.lastMoveMs = now;
 
       if (p.leftDown && !p.dragging && catRef.current.yarnPhase !== 'dragging') {
-        if (Math.hypot(x - p.downX, y - p.downY) > 6) {
+        if (Math.hypot(x - p.downX, y - p.downY) > 14) {
           p.dragging = true;
         }
       }
@@ -490,6 +490,10 @@ export function App() {
     };
 
     const onCaptureMouseDown = (e: MouseEvent) => {
+      if (e.button === 1) {
+        e.preventDefault();
+        return;
+      }
       if (e.button !== 0) return;
       const target = e.target as HTMLElement | null;
       if (target && target.closest('button, input, textarea, [data-no-drag-pose]')) return;
@@ -503,7 +507,9 @@ export function App() {
 
     const onMouseDown = (e: MouseEvent) => {
       const p = pointerRef.current;
-      if (e.button === 0) {
+      const target = e.target as HTMLElement | null;
+      const onUiControl = !!(target && target.closest('button, input, textarea, [data-no-drag-pose]'));
+      if (e.button === 0 && !onUiControl) {
         p.leftDown = true;
         p.dragging = false;
         p.downX = p.x;
