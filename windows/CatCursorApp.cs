@@ -511,7 +511,6 @@ namespace CatCursorWin
         private bool _pendingRightClick;
         private bool _pendingMiddleClick;
         private bool _pendingSideClick;
-        private bool _pendingDropHop;
         private bool _pendingScroll;
 
         private double _lastSleepPurrSec;
@@ -1119,7 +1118,6 @@ namespace CatCursorWin
                 }
                 else if (msg == NativeMethods.WM_LBUTTONUP)
                 {
-                    if (_isDragging) _pendingDropHop = true;
                     _leftButtonDown = false;
                     _isDragging = false;
                 }
@@ -1187,7 +1185,7 @@ namespace CatCursorWin
                 }
             }
 
-            bool doLeft, doRight, doMiddle, doSide, doDropHop, doScroll, dragging;
+            bool doLeft, doRight, doMiddle, doSide, doScroll, dragging;
             bool doGentle = false, doHard = false;
             float px, py;
             double lastMove;
@@ -1204,7 +1202,6 @@ namespace CatCursorWin
                 doRight = _pendingRightClick; _pendingRightClick = false;
                 doMiddle = _pendingMiddleClick; _pendingMiddleClick = false;
                 doSide = _pendingSideClick; _pendingSideClick = false;
-                doDropHop = _pendingDropHop; _pendingDropHop = false;
                 doScroll = _pendingScroll; _pendingScroll = false;
 
                 // Evaluate stroke-based shake tiers & gentle back-and-forth petting
@@ -1437,12 +1434,7 @@ namespace CatCursorWin
             else
             {
                 // Normal mouse cursor tracking (+ desktop Laser / Feather / Cardboard Box): pointer stays IN FRONT of the cat
-                if (doDropHop)
-                {
-                    CatSounds.PlayPop(EffectiveVolume);
-                    TriggerOneShot(AnimationId.DropHop, CatRig.GetDurationSeconds(AnimationId.DropHop));
-                }
-                else if (doMiddle)
+                if (doMiddle)
                 {
                     CatSounds.PlayTrill(EffectiveVolume);
                     TriggerOneShot(AnimationId.BothPaws, CatRig.GetDurationSeconds(AnimationId.BothPaws));
@@ -1587,9 +1579,9 @@ namespace CatCursorWin
 
                 if (dragging)
                 {
-                    if (ActiveAnim != AnimationId.DragCrouch) _animStartSec = now;
-                    ActiveAnim = AnimationId.DragCrouch;
-                    _oneShotEndSec = now + 0.10;
+                    if (ActiveAnim != AnimationId.Stretch) _animStartSec = now;
+                    ActiveAnim = AnimationId.Stretch;
+                    _oneShotEndSec = now + 0.12;
                 }
                 else if (now < _catnipEndSec)
                 {

@@ -1,7 +1,7 @@
 {
-    "version":  "1.3.1",
-    "sha256":  "0ff8a9798981bd9830b83066e2210b126006cc64bcd2ac7e08227f492ad402b4",
+    "version":  "1.3.2",
+    "sha256":  "a3b63e9fd85145a4a40672b6bcbf7cd084a2c039e9ef07a02015b1d51587c086",
     "downloadUrl":  "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/CatCursor.exe",
     "releaseUrl":  "https://github.com/soul-sapphire/cat-cursor",
-    "notes":  "v1.3.1: Add explicit Check for Updates buttons on Windows \u0026 Web with automatic download when an update is available"
+    "notes":  "v1.3.2: Revert drag animation back to outstretched stretch pose on Windows and Web"
 }

@@ -25,7 +25,7 @@ import { catAudio } from './audio/sfx';
 
 type ActiveTab = 'playground' | 'customize' | 'mechanism';
 type YarnPhase = 'none' | 'dragging' | 'chasing' | 'playing';
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 const VERSION_JSON_URL = 'https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/version.json';
 
 function isNewerSemver(remote: string, local: string): boolean {
@@ -445,13 +445,8 @@ export function App() {
 
     const onMouseUp = (e: MouseEvent) => {
       if (e.button === 0) {
-        const wasDragging = pointerRef.current.dragging;
         pointerRef.current.leftDown = false;
         pointerRef.current.dragging = false;
-        if (wasDragging && catRef.current.yarnPhase === 'none') {
-          catAudio.playPop();
-          triggerOneShot('dropHop', 'move');
-        }
       }
     };
 
@@ -690,9 +685,9 @@ export function App() {
 
             const insideBox = tab === 'playground' && toyType === 'cardboardBox' && Math.hypot(c.x - boxCardX, c.y - boxCardY) < 38;
             if (ptr.dragging) {
-              if (c.anim !== 'dragCrouch') c.animStartMs = now;
-              c.anim = 'dragCrouch';
-              c.oneShotEndMs = now + 100;
+              if (c.anim !== 'stretch') c.animStartMs = now;
+              c.anim = 'stretch';
+              c.oneShotEndMs = now + 120;
             } else if (now < catnipEndMsRef.current) {
               if (c.anim !== 'zoomies') c.animStartMs = now;
               c.anim = 'zoomies';
