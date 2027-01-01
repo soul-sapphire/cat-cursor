@@ -213,6 +213,7 @@ export type AnimationId =
   | 'spinFall'
   | 'purrTurn'
   | 'stretch'
+  | 'drag'
   | 'meow'
   | 'roll'
   | 'yarnPounce'
@@ -439,6 +440,7 @@ export const ANIMATIONS: AnimationMeta[] = [
   { id: 'spinFall', label: 'Spin and fall', frameCount: 60, fps: 18, loop: false },
   { id: 'purrTurn', label: 'Purr and turn', frameCount: 40, fps: 20, loop: false },
   { id: 'stretch', label: 'Stretch', frameCount: 24, fps: 16, loop: false },
+  { id: 'drag', label: 'Drag', frameCount: 14, fps: 24, loop: true },
   { id: 'meow', label: 'Meow', frameCount: 28, fps: 18, loop: false },
   { id: 'roll', label: 'Roll', frameCount: 16, fps: 20, loop: true },
   { id: 'earTwitch', label: 'Ear twitch', frameCount: 14, fps: 24, loop: false },

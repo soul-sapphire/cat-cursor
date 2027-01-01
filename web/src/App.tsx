@@ -26,7 +26,7 @@ import { catAudio } from './audio/sfx';
 
 type ActiveTab = 'playground' | 'customize' | 'mechanism';
 type YarnPhase = 'none' | 'dragging' | 'chasing' | 'playing';
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.0.1';
 const VERSION_JSON_URL = 'https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/version.json';
 
 function isNewerSemver(remote: string, local: string): boolean {
@@ -414,7 +414,7 @@ export function App() {
       p.lastMoveMs = now;
 
       if (p.leftDown && !p.dragging && catRef.current.yarnPhase !== 'dragging') {
-        if (Math.hypot(x - p.downX, y - p.downY) > 14) {
+        if (Math.hypot(x - p.downX, y - p.downY) > 10) {
           p.dragging = true;
         }
       }
@@ -489,6 +489,18 @@ export function App() {
       pointerRef.current.inside = false;
     };
 
+    const onCaptureMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('button, input, textarea, [data-no-drag-pose]')) return;
+      const rect = card.getBoundingClientRect();
+      const p = pointerRef.current;
+      p.leftDown = true;
+      p.dragging = false;
+      p.downX = e.clientX - rect.left;
+      p.downY = e.clientY - rect.top;
+    };
+
     const onMouseDown = (e: MouseEvent) => {
       const p = pointerRef.current;
       if (e.button === 0) {
@@ -536,12 +548,14 @@ export function App() {
 
     card.addEventListener('mousemove', onMouseMove);
     card.addEventListener('mouseleave', onMouseLeave);
+    card.addEventListener('mousedown', onCaptureMouseDown, true);
     card.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
     card.addEventListener('wheel', onWheel, { passive: true });
     return () => {
       card.removeEventListener('mousemove', onMouseMove);
       card.removeEventListener('mouseleave', onMouseLeave);
+      card.removeEventListener('mousedown', onCaptureMouseDown, true);
       card.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mouseup', onMouseUp);
       card.removeEventListener('wheel', onWheel);
@@ -697,10 +711,10 @@ export function App() {
           } else {
             let trackX = ptr.x;
             let trackY = ptr.y;
-            if (tab === 'playground' && toyType === 'laser') {
+            if (!ptr.dragging && tab === 'playground' && toyType === 'laser') {
               trackX = ptr.x + Math.cos(now * 0.0042) * 38;
               trackY = ptr.y + Math.sin(now * 0.0031) * 28;
-            } else if (tab === 'playground' && toyType === 'feather') {
+            } else if (!ptr.dragging && tab === 'playground' && toyType === 'feather') {
               if (now >= nextFeatherLeapRef.current && now > c.oneShotEndMs) {
                 nextFeatherLeapRef.current = now + 1550;
                 catAudio.playTrill();
@@ -708,10 +722,10 @@ export function App() {
                 c.animStartMs = now;
                 c.oneShotEndMs = now + (ANIMATION_MAP.featherLeap.frameCount / ANIMATION_MAP.featherLeap.fps) * 1000;
               }
-            } else if (tab === 'playground' && toyType === 'cardboardBox' && Math.hypot(ptr.x - boxCardX, ptr.y - boxCardY) < 62) {
+            } else if (!ptr.dragging && tab === 'playground' && toyType === 'cardboardBox' && Math.hypot(ptr.x - boxCardX, ptr.y - boxCardY) < 62) {
               trackX = boxCardX;
               trackY = boxCardY;
-            } else if (tab === 'playground' && (toyType === 'butterfly' || toyType === 'paperPlane')) {
+            } else if (!ptr.dragging && tab === 'playground' && (toyType === 'butterfly' || toyType === 'paperPlane')) {
               const distProp = Math.hypot(ptr.x - propCardX, ptr.y - propCardY);
               if (distProp < 140 || now - ptr.lastMoveMs > 900) {
                 trackX = propCardX;
@@ -727,7 +741,7 @@ export function App() {
                   propVelRef.current = { vx: -propVelRef.current.vx * 0.92 || 190, vy: c.y < h * 0.5 ? 65 : -65 };
                 }
               }
-            } else if (tab === 'playground' && (toyType === 'scratchPost' || toyType === 'foodBowl')) {
+            } else if (!ptr.dragging && tab === 'playground' && (toyType === 'scratchPost' || toyType === 'foodBowl')) {
               const distProp = Math.hypot(ptr.x - propCardX, ptr.y - propCardY);
               if (distProp < 115 || now - ptr.lastMoveMs > 850) {
                 trackX = propCardX;
@@ -767,8 +781,8 @@ export function App() {
             while (angDiff < -Math.PI) angDiff += Math.PI * 2;
             c.angle = Math.abs(angDiff) > 0.002 ? c.angle + angDiff * Math.min(1, dt * 16) : c.targetAngle;
 
-            const insideBoxSnap = tab === 'playground' && toyType === 'cardboardBox' && Math.hypot(ptr.x - boxCardX, ptr.y - boxCardY) < 62;
-            const leadDist = insideBoxSnap ? 0 : (ptr.dragging ? 23 : hideOsCursor ? 19 : 16) * sizeMul;
+            const insideBoxSnap = !ptr.dragging && tab === 'playground' && toyType === 'cardboardBox' && Math.hypot(ptr.x - boxCardX, ptr.y - boxCardY) < 62;
+            const leadDist = insideBoxSnap ? 0 : (ptr.dragging ? 20.5 : hideOsCursor ? 19 : 16) * sizeMul;
             const targetX = trackX - Math.cos(c.angle) * leadDist;
             const targetY = trackY - Math.sin(c.angle) * (leadDist * 0.62);
             const dx = targetX - c.x;
@@ -779,12 +793,12 @@ export function App() {
             c.x += dx * Math.min(1, dt * followRate);
             c.y += dy * Math.min(1, dt * followRate);
 
-            const insideBox = tab === 'playground' && toyType === 'cardboardBox' && Math.hypot(c.x - boxCardX, c.y - boxCardY) < 38;
-            const nearProp = tab === 'playground' && (toyType === 'scratchPost' || toyType === 'foodBowl') && Math.hypot(c.x - propCardX, c.y - propCardY) < 42;
+            const insideBox = !ptr.dragging && tab === 'playground' && toyType === 'cardboardBox' && Math.hypot(c.x - boxCardX, c.y - boxCardY) < 38;
+            const nearProp = !ptr.dragging && tab === 'playground' && (toyType === 'scratchPost' || toyType === 'foodBowl') && Math.hypot(c.x - propCardX, c.y - propCardY) < 42;
             if (ptr.dragging) {
-              if (c.anim !== 'stretch') c.animStartMs = now;
-              c.anim = 'stretch';
-              c.oneShotEndMs = now + 120;
+              if (c.anim !== 'drag') c.animStartMs = now;
+              c.anim = 'drag';
+              c.oneShotEndMs = now + 80;
             } else if (now < catnipEndMsRef.current) {
               if (c.anim !== 'zoomies') c.animStartMs = now;
               c.anim = 'zoomies';
@@ -1058,7 +1072,7 @@ export function App() {
   return (
     <div className="app-shell">
       <div ref={cardRef} className={`cat-card ${hideOsCursor && !paused ? 'hide-cursor' : ''}`}>
-        <header className="card-header">
+        <header className="card-header" data-no-drag-pose="true">
           <div className="brand-group">
             <button
               className="brand-btn"
@@ -1308,7 +1322,7 @@ export function App() {
           {updateBtnText}
         </button>
         <span style={{ opacity: 0.78 }}>
-          Mood: {mood}% • Toys: Yarn / Laser / Feather / Box / Butterfly / Plane / Post / Bowl • Drag files to stretch-carry
+          Mood: {mood}% • Toys: Yarn / Laser / Feather / Box / Butterfly / Plane / Post / Bowl • Drag files to hold & push!
         </span>
       </div>
     </div>

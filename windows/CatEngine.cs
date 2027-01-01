@@ -12,14 +12,14 @@ using System.Text;
 [assembly: AssemblyDescription("Animated 3D-rigged desktop cat cursor by R.N. Hettiarachchi")]
 [assembly: AssemblyCompany("R.N. Hettiarachchi")]
 [assembly: AssemblyCopyright("Made by R.N. Hettiarachchi")]
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.0.1.0")]
+[assembly: AssemblyFileVersion("2.0.1.0")]
 
 namespace CatCursorWin
 {
     public static class CatVersion
     {
-        public const string Current = "2.0.0";
+        public const string Current = "2.0.1";
         public const string AuthorDisplay = "R.N. Hettiarachchi";
     }
 
@@ -662,6 +662,7 @@ namespace CatCursorWin
         SpinFall,
         PurrTurn,
         Stretch,
+        Drag,
         Meow,
         Roll,
         YarnPounce,
@@ -783,6 +784,7 @@ namespace CatCursorWin
             new AnimationMeta(AnimationId.SpinFall, "Spin and fall", 60, 18f, false),
             new AnimationMeta(AnimationId.PurrTurn, "Purr and turn", 40, 20f, false),
             new AnimationMeta(AnimationId.Stretch, "Stretch", 24, 16f, false),
+            new AnimationMeta(AnimationId.Drag, "Drag", 14, 24f, true),
             new AnimationMeta(AnimationId.Meow, "Meow", 28, 18f, false),
             new AnimationMeta(AnimationId.Roll, "Roll", 16, 20f, true),
             new AnimationMeta(AnimationId.EarTwitch, "Ear twitch", 14, 24f, false),
@@ -1457,6 +1459,68 @@ namespace CatCursorWin
                     float k = (float)Math.Sin(Clamp01(t) * Math.PI);
                     p = MakeStretchPose(Smoothstep(k));
                     p.Eyes = k > 0.45f ? EyeMode.Happy : EyeMode.Open;
+                    break;
+                }
+                case AnimationId.Drag:
+                {
+                    float ph = t * (float)(Math.PI * 2.0);
+                    float pushBlend = 0.5f - 0.5f * (float)Math.Cos(ph); // 0=gather forward, 1=full rear kick
+                    float heave = Smoothstep(pushBlend);
+                    p.Pelvis = new Vec3(-0.36f + heave * 0.06f, 0.48f + heave * 0.05f, 0f);
+                    p.MidSpine = new Vec3(0.00f + heave * 0.05f, 0.46f + heave * 0.03f, 0f);
+                    p.Chest = new Vec3(0.34f + heave * 0.04f, 0.43f + heave * 0.02f, 0f);
+                    p.Neck = new Vec3(0.45f + heave * 0.03f, 0.62f, 0f);
+                    p.Head = new Vec3(0.51f + heave * 0.03f, 0.82f, 0f);
+                    p.BrowMid = new Vec3(0.69f + heave * 0.03f, 1.01f, 0f);
+                    p.EarLBase = new Vec3(0.45f + heave * 0.03f, 1.07f, -0.22f);
+                    p.EarLTip = new Vec3(0.42f + heave * 0.03f, 1.51f, -0.28f);
+                    p.EarRBase = new Vec3(0.45f + heave * 0.03f, 1.07f, 0.22f);
+                    p.EarRTip = new Vec3(0.42f + heave * 0.03f, 1.51f, 0.28f);
+
+                    // Outstretched front paws hold onto the dragged file/cursor
+                    p.FlShoulder = new Vec3(0.34f + heave * 0.04f, 0.38f, -0.17f);
+                    p.FlElbow = new Vec3(0.54f + heave * 0.03f, 0.24f, -0.17f);
+                    p.FlPaw = new Vec3(0.84f + heave * 0.03f, 0.15f + heave * 0.02f, -0.14f);
+                    p.FrShoulder = new Vec3(0.34f + heave * 0.04f, 0.38f, 0.17f);
+                    p.FrElbow = new Vec3(0.54f + heave * 0.03f, 0.24f, 0.17f);
+                    p.FrPaw = new Vec3(0.84f + heave * 0.03f, 0.15f + heave * 0.02f, 0.14f);
+
+                    // Back legs coil forward under belly then push forcefully straight back behind
+                    for (int side = 0; side < 2; side++)
+                    {
+                        float a = ph + (side == 0 ? 0f : 0.42f);
+                        float sz = side == 0 ? -0.20f : 0.20f;
+                        float kick = -(float)Math.Cos(a); // -1=gathered forward, +1=extended far back pushing
+                        float gatherLift = Math.Max(0f, -(float)Math.Sin(a)) * 0.14f;
+                        float pushFlick = Math.Max(0f, kick - 0.15f) * 0.24f;
+
+                        Vec3 hip = new Vec3(-0.36f + heave * 0.06f, 0.46f + heave * 0.04f, sz);
+                        Vec3 knee = new Vec3(-0.34f - kick * 0.24f, 0.39f + gatherLift * 0.4f - Math.Max(0f, kick) * 0.05f, sz * 1.04f);
+                        Vec3 hock = new Vec3(-0.46f - kick * 0.38f, 0.28f + gatherLift * 0.7f + pushFlick * 0.55f, sz);
+                        Vec3 paw = new Vec3(-0.48f - kick * 0.50f, 0.13f + gatherLift + pushFlick, sz * 0.95f);
+
+                        if (side == 0)
+                        {
+                            p.BlHip = hip; p.BlKnee = knee; p.BlHock = hock; p.BlPaw = paw;
+                        }
+                        else
+                        {
+                            p.BrHip = hip; p.BrKnee = knee; p.BrHock = hock; p.BrPaw = paw;
+                        }
+                    }
+
+                    float wag = (float)Math.Sin(ph) * 0.07f;
+                    p.Tail[0] = new Vec3(-0.54f + heave * 0.04f, 0.58f + heave * 0.04f, 0f);
+                    p.Tail[1] = new Vec3(-0.70f + heave * 0.03f, 0.70f + heave * 0.05f, wag * 0.3f);
+                    p.Tail[2] = new Vec3(-0.82f + heave * 0.02f, 0.86f + heave * 0.05f, wag * 0.6f);
+                    p.Tail[3] = new Vec3(-0.88f, 1.04f + heave * 0.04f, wag * 0.8f);
+                    p.Tail[4] = new Vec3(-0.88f, 1.22f + heave * 0.03f, wag * 0.9f);
+                    p.Tail[5] = new Vec3(-0.82f, 1.36f + heave * 0.02f, wag * 0.8f);
+                    p.Tail[6] = new Vec3(-0.72f, 1.44f + heave * 0.02f, wag * 0.6f);
+
+                    p.HeadPitch = -0.06f;
+                    p.BodyPitch = heave * 0.08f;
+                    p.Eyes = EyeMode.Open;
                     break;
                 }
                 case AnimationId.Meow:

@@ -966,6 +966,62 @@ export function evaluateCatPose(animId: AnimationId, tRaw: number): CatPose {
       p.purrProgress = t;
       break;
     }
+
+    case 'drag': {
+      const ph = t * Math.PI * 2;
+      const pushBlend = 0.5 - 0.5 * Math.cos(ph);
+      const heave = smoothstep(pushBlend);
+      p.pelvis = v3(-0.36 + heave * 0.06, 0.48 + heave * 0.05, 0);
+      p.midSpine = v3(0.0 + heave * 0.05, 0.46 + heave * 0.03, 0);
+      p.chest = v3(0.34 + heave * 0.04, 0.43 + heave * 0.02, 0);
+      p.neck = v3(0.45 + heave * 0.03, 0.62, 0);
+      p.head = v3(0.51 + heave * 0.03, 0.82, 0);
+      p.browMid = v3(0.69 + heave * 0.03, 1.01, 0);
+      p.earLBase = v3(0.45 + heave * 0.03, 1.07, -0.22);
+      p.earLTip = v3(0.42 + heave * 0.03, 1.51, -0.28);
+      p.earRBase = v3(0.45 + heave * 0.03, 1.07, 0.22);
+      p.earRTip = v3(0.42 + heave * 0.03, 1.51, 0.28);
+
+      p.flShoulder = v3(0.34 + heave * 0.04, 0.38, -0.17);
+      p.flElbow = v3(0.54 + heave * 0.03, 0.24, -0.17);
+      p.flPaw = v3(0.84 + heave * 0.03, 0.15 + heave * 0.02, -0.14);
+      p.frShoulder = v3(0.34 + heave * 0.04, 0.38, 0.17);
+      p.frElbow = v3(0.54 + heave * 0.03, 0.24, 0.17);
+      p.frPaw = v3(0.84 + heave * 0.03, 0.15 + heave * 0.02, 0.14);
+
+      for (let side = 0; side < 2; side++) {
+        const a = ph + (side === 0 ? 0 : 0.42);
+        const sz = side === 0 ? -0.20 : 0.20;
+        const kick = -Math.cos(a);
+        const gatherLift = Math.max(0, -Math.sin(a)) * 0.14;
+        const pushFlick = Math.max(0, kick - 0.15) * 0.24;
+
+        const hip = v3(-0.36 + heave * 0.06, 0.46 + heave * 0.04, sz);
+        const knee = v3(-0.34 - kick * 0.24, 0.39 + gatherLift * 0.4 - Math.max(0, kick) * 0.05, sz * 1.04);
+        const hock = v3(-0.46 - kick * 0.38, 0.28 + gatherLift * 0.7 + pushFlick * 0.55, sz);
+        const paw = v3(-0.48 - kick * 0.50, 0.13 + gatherLift + pushFlick, sz * 0.95);
+
+        if (side === 0) {
+          p.blHip = hip; p.blKnee = knee; p.blHock = hock; p.blPaw = paw;
+        } else {
+          p.brHip = hip; p.brKnee = knee; p.brHock = hock; p.brPaw = paw;
+        }
+      }
+
+      const wag = Math.sin(ph) * 0.07;
+      p.tail[0] = v3(-0.54 + heave * 0.04, 0.58 + heave * 0.04, 0);
+      p.tail[1] = v3(-0.70 + heave * 0.03, 0.70 + heave * 0.05, wag * 0.3);
+      p.tail[2] = v3(-0.82 + heave * 0.02, 0.86 + heave * 0.05, wag * 0.6);
+      p.tail[3] = v3(-0.88, 1.04 + heave * 0.04, wag * 0.8);
+      p.tail[4] = v3(-0.88, 1.22 + heave * 0.03, wag * 0.9);
+      p.tail[5] = v3(-0.82, 1.36 + heave * 0.02, wag * 0.8);
+      p.tail[6] = v3(-0.72, 1.44 + heave * 0.02, wag * 0.6);
+
+      p.headPitch = -0.06;
+      p.bodyPitch = heave * 0.08;
+      p.eyeMode = 'open';
+      break;
+    }
   }
 
   return applyBodyTransform(p, v3(0, 0.52, 0));

@@ -1,7 +1,7 @@
 {
-    "version":  "2.0.0",
-    "sha256":  "c2cd6a609227f8f69b06eb1cc6ac31f43382c62b207657d88f9d6e99054ca749",
+    "version":  "2.0.1",
+    "sha256":  "defbfdb5e31ba8a97ed10c958fb78f671fa3ea563b059838c582ccb195a4a11f",
     "downloadUrl":  "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/CatCursor.exe",
     "releaseUrl":  "https://github.com/soul-sapphire/cat-cursor",
-    "notes":  "v2.0.0: Restored v1.2.1 Stretch drag + Toys (Laser, Feather, Box, Butterfly, Paper Plane, Scratch Post, Food Bowl, Flick Physics), Mood/Pomodoro, Coat Patterns/Tips/Auras, Seasonal Auto-Dress, Purr ASMR, Multi-Cat Party Mode, Trails, Voice Packs, Corner Buddy, Saved Profiles \u0026 CAT1 Share Codes"
+    "notes":  "v2.0.1: Restored looping Drag animation (hold dragged item in front paws and push with back legs) + improved immediate drag detection and maximized-window pause handling"
 }
