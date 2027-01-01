@@ -12,14 +12,14 @@ using System.Text;
 [assembly: AssemblyDescription("Animated 3D-rigged desktop cat cursor by R.N. Hettiarachchi")]
 [assembly: AssemblyCompany("R.N. Hettiarachchi")]
 [assembly: AssemblyCopyright("Made by R.N. Hettiarachchi")]
-[assembly: AssemblyVersion("2.0.4.0")]
-[assembly: AssemblyFileVersion("2.0.4.0")]
+[assembly: AssemblyVersion("2.0.5.0")]
+[assembly: AssemblyFileVersion("2.0.5.0")]
 
 namespace CatCursorWin
 {
     public static class CatVersion
     {
-        public const string Current = "2.0.4";
+        public const string Current = "2.0.5";
         public const string AuthorDisplay = "R.N. Hettiarachchi";
     }
 
@@ -53,10 +53,7 @@ namespace CatCursorWin
         SiamesePoint = 3,
         Calico = 4,
         BengalSpots = 5,
-        SphynxSkin = 6,
-        CowSpots = 7,
-        Tortoiseshell = 8,
-        Rosettes = 9
+        SphynxSkin = 6
     }
 
     public enum EarStyle
@@ -83,12 +80,7 @@ namespace CatCursorWin
         CozySweater = 2,
         PrincessTutu = 3,
         SailorSuit = 4,
-        WizardCape = 5,
-        AngelWings = 6,
-        MiniBackpack = 7,
-        CozyHoodie = 8,
-        Overalls = 9,
-        PumpkinSuit = 10
+        WizardCape = 5
     }
 
     public enum CollarStyle
@@ -97,10 +89,7 @@ namespace CatCursorWin
         Classic = 1,
         Studded = 2,
         RibbonBow = 3,
-        CozyScarf = 4,
-        FlowerLei = 5,
-        Necktie = 6,
-        PearlNecklace = 7
+        CozyScarf = 4
     }
 
     public enum BellStyle
@@ -108,10 +97,7 @@ namespace CatCursorWin
         None = 0,
         GoldBell = 1,
         HeartTag = 2,
-        StarCharm = 3,
-        SushiCharm = 4,
-        FishTag = 5,
-        CloverTag = 6
+        StarCharm = 3
     }
 
     public enum HatStyle
@@ -121,67 +107,7 @@ namespace CatCursorWin
         TinyCrown = 2,
         Beret = 3,
         FlowerClip = 4,
-        RoundGlasses = 5,
-        WitchHat = 6,
-        Halo = 7,
-        Headphones = 8,
-        Monocle = 9,
-        SantaHat = 10,
-        PumpkinHat = 11,
-        StrawHat = 12,
-        BunnyEars = 13
-    }
-
-    public enum TrailStyle
-    {
-        None = 0,
-        PawPrints = 1,
-        Sparkles = 2,
-        Hearts = 3,
-        Blossoms = 4
-    }
-
-    public enum VoicePack
-    {
-        Classic = 0,
-        Kitten = 1,
-        Chonky = 2,
-        TrillOnly = 3,
-        Silent = 4
-    }
-
-    public enum ToyMode
-    {
-        Yarn = 0,
-        Laser = 1,
-        Feather = 2,
-        CardboardBox = 3,
-        Butterfly = 4,
-        PaperPlane = 5,
-        ScratchPost = 6,
-        FoodBowl = 7
-    }
-
-    public enum AuraStyle
-    {
-        None = 0,
-        SparkleStars = 1,
-        SleepyMoon = 2,
-        RainCloud = 3,
-        LoveHearts = 4,
-        AutumnLeaves = 5
-    }
-
-    public sealed class SavedCatProfile
-    {
-        public string Name;
-        public string ShareCode;
-
-        public SavedCatProfile(string name, string code)
-        {
-            Name = name;
-            ShareCode = code;
-        }
+        RoundGlasses = 5
     }
 
     public sealed class CatAppearance
@@ -207,10 +133,6 @@ namespace CatCursorWin
         public Color BellColor = Color.FromArgb(245, 198, 54);
         public HatStyle HatStyle = HatStyle.None;
         public Color HatColor = Color.FromArgb(242, 108, 148);
-        public bool UseTipColors;
-        public Color EarTipColor = Color.FromArgb(245, 214, 184);
-        public Color TailTipColor = Color.FromArgb(255, 255, 255);
-        public AuraStyle AuraStyle = AuraStyle.None;
 
         public static string GetBreedName(CatBreed breed)
         {
@@ -406,11 +328,7 @@ namespace CatCursorWin
             sb.Append("bell=").Append((int)BellStyle).Append(';');
             sb.Append("bellc=").Append(ColorToHex(BellColor)).Append(';');
             sb.Append("hat=").Append((int)HatStyle).Append(';');
-            sb.Append("hatc=").Append(ColorToHex(HatColor)).Append(';');
-            sb.Append("ut=").Append(UseTipColors ? "1" : "0").Append(';');
-            sb.Append("etc=").Append(ColorToHex(EarTipColor)).Append(';');
-            sb.Append("ttc=").Append(ColorToHex(TailTipColor)).Append(';');
-            sb.Append("aura=").Append((int)AuraStyle);
+            sb.Append("hatc=").Append(ColorToHex(HatColor));
             return sb.ToString();
         }
 
@@ -447,202 +365,8 @@ namespace CatCursorWin
                 else if (k == "bellc") a.BellColor = HexToColor(v, a.BellColor);
                 else if (k == "hat" && int.TryParse(v, out iv) && Enum.IsDefined(typeof(HatStyle), iv)) a.HatStyle = (HatStyle)iv;
                 else if (k == "hatc") a.HatColor = HexToColor(v, a.HatColor);
-                else if (k == "ut") a.UseTipColors = (v == "1");
-                else if (k == "etc") a.EarTipColor = HexToColor(v, a.EarTipColor);
-                else if (k == "ttc") a.TailTipColor = HexToColor(v, a.TailTipColor);
-                else if (k == "aura" && int.TryParse(v, out iv) && Enum.IsDefined(typeof(AuraStyle), iv)) a.AuraStyle = (AuraStyle)iv;
             }
             return a;
-        }
-
-        public static CatAppearance ResolveEffective(CatAppearance src, bool seasonalAutoDress)
-        {
-            if (src == null) return FromBreed(CatBreed.BombayBlack);
-            if (!seasonalAutoDress) return src;
-            CatAppearance eff = src.Clone();
-            int m = DateTime.Now.Month;
-            if (m == 10)
-            {
-                if (eff.HatStyle == HatStyle.None) { eff.HatStyle = HatStyle.WitchHat; eff.HatColor = Color.FromArgb(52, 34, 96); }
-                if (eff.CollarStyle == CollarStyle.None) { eff.CollarStyle = CollarStyle.Classic; eff.CollarColor = Color.FromArgb(240, 124, 36); }
-            }
-            else if (m == 12 || m == 1)
-            {
-                if (eff.HatStyle == HatStyle.None) { eff.HatStyle = HatStyle.SantaHat; eff.HatColor = Color.FromArgb(216, 56, 68); }
-                if (eff.CollarStyle == CollarStyle.None) { eff.CollarStyle = CollarStyle.CozyScarf; eff.CollarColor = Color.FromArgb(216, 56, 68); }
-            }
-            else if (m == 2)
-            {
-                if (eff.HatStyle == HatStyle.None) { eff.HatStyle = HatStyle.HeadBow; eff.HatColor = Color.FromArgb(242, 108, 148); }
-                if (eff.BellStyle == BellStyle.None) { eff.BellStyle = BellStyle.HeartTag; eff.BellColor = Color.FromArgb(242, 108, 148); }
-            }
-            else if (m >= 3 && m <= 5)
-            {
-                if (eff.HatStyle == HatStyle.None) { eff.HatStyle = HatStyle.FlowerClip; eff.HatColor = Color.FromArgb(244, 136, 178); }
-                if (eff.CollarStyle == CollarStyle.None) { eff.CollarStyle = CollarStyle.FlowerLei; eff.CollarColor = Color.FromArgb(244, 160, 196); }
-            }
-            else if (m >= 6 && m <= 8)
-            {
-                if (eff.HatStyle == HatStyle.None) { eff.HatStyle = HatStyle.StrawHat; eff.HatColor = Color.FromArgb(72, 152, 244); }
-                if (eff.CollarStyle == CollarStyle.None) { eff.CollarStyle = CollarStyle.FlowerLei; eff.CollarColor = Color.FromArgb(242, 184, 48); }
-            }
-            else
-            {
-                if (eff.HatStyle == HatStyle.None) { eff.HatStyle = HatStyle.Beret; eff.HatColor = Color.FromArgb(184, 88, 50); }
-                if (eff.CollarStyle == CollarStyle.None) { eff.CollarStyle = CollarStyle.CozyScarf; eff.CollarColor = Color.FromArgb(212, 120, 50); }
-            }
-            return eff;
-        }
-
-        public string EncodeShareCode(TrailStyle trail = TrailStyle.None, VoicePack voice = VoicePack.Classic)
-        {
-            var sb = new StringBuilder();
-            sb.Append("breed=").Append(Breed).Append(';');
-            sb.Append("pattern=").Append(Pattern).Append(';');
-            sb.Append("ear=").Append(EarStyle).Append(';');
-            sb.Append("c1=").Append(ColorToHex(PrimaryColor)).Append(';');
-            sb.Append("c2=").Append(ColorToHex(SecondaryColor)).Append(';');
-            sb.Append("c3=").Append(ColorToHex(PatchColor)).Append(';');
-            sb.Append("eye=").Append(ColorToHex(EyeColor)).Append(';');
-            sb.Append("eyerim=").Append(UseEyeRim ? "1" : "0").Append(';');
-            sb.Append("eyec=").Append(ColorToHex(EyeRimColor)).Append(';');
-            sb.Append("nose=").Append(ColorToHex(NoseColor)).Append(';');
-            sb.Append("sock=").Append(SockStyle).Append(';');
-            sb.Append("sockc=").Append(ColorToHex(SockColor)).Append(';');
-            sb.Append("dress=").Append(DressStyle).Append(';');
-            sb.Append("dressc=").Append(ColorToHex(DressColor)).Append(';');
-            sb.Append("dresst=").Append(ColorToHex(DressTrimColor)).Append(';');
-            sb.Append("collar=").Append(CollarStyle).Append(';');
-            sb.Append("collarc=").Append(ColorToHex(CollarColor)).Append(';');
-            sb.Append("bell=").Append(BellStyle).Append(';');
-            sb.Append("bellc=").Append(ColorToHex(BellColor)).Append(';');
-            sb.Append("hat=").Append(HatStyle).Append(';');
-            sb.Append("hatc=").Append(ColorToHex(HatColor)).Append(';');
-            sb.Append("ut=").Append(UseTipColors ? "1" : "0").Append(';');
-            sb.Append("etc=").Append(ColorToHex(EarTipColor)).Append(';');
-            sb.Append("ttc=").Append(ColorToHex(TailTipColor)).Append(';');
-            sb.Append("aura=").Append(AuraStyle).Append(';');
-            sb.Append("trail=").Append(trail).Append(';');
-            sb.Append("voice=").Append(voice);
-            return "CAT1:" + Convert.ToBase64String(Encoding.UTF8.GetBytes(sb.ToString()));
-        }
-
-        private static T ParseEnum<T>(string raw, T fallback) where T : struct
-        {
-            int iv;
-            if (int.TryParse(raw, out iv) && Enum.IsDefined(typeof(T), iv)) return (T)(object)iv;
-            T parsed;
-            if (Enum.TryParse<T>(raw, true, out parsed)) return parsed;
-            return fallback;
-        }
-
-        public static bool TryDecodeShareCode(string code, out CatAppearance app, out TrailStyle trail, out VoicePack voice)
-        {
-            app = FromBreed(CatBreed.BombayBlack);
-            trail = TrailStyle.None;
-            voice = VoicePack.Classic;
-            if (string.IsNullOrEmpty(code)) return false;
-            string trimmed = code.Trim();
-            string payload = trimmed;
-            if (trimmed.StartsWith("CAT1:", StringComparison.OrdinalIgnoreCase))
-            {
-                try
-                {
-                    byte[] bytes = Convert.FromBase64String(trimmed.Substring(5).Trim());
-                    payload = Encoding.UTF8.GetString(bytes);
-                }
-                catch { return false; }
-            }
-            if (payload.IndexOf("breed=", StringComparison.OrdinalIgnoreCase) < 0) return false;
-            string[] parts = payload.Split(';');
-            for (int i = 0; i < parts.Length; i++)
-            {
-                int eq = parts[i].IndexOf('=');
-                if (eq <= 0) continue;
-                string k = parts[i].Substring(0, eq).Trim().ToLowerInvariant();
-                string v = parts[i].Substring(eq + 1).Trim();
-                if (k == "breed") app.Breed = ParseEnum(v, app.Breed);
-                else if (k == "pattern") app.Pattern = ParseEnum(v, app.Pattern);
-                else if (k == "ear") app.EarStyle = ParseEnum(v, app.EarStyle);
-                else if (k == "c1") app.PrimaryColor = HexToColor(v, app.PrimaryColor);
-                else if (k == "c2") app.SecondaryColor = HexToColor(v, app.SecondaryColor);
-                else if (k == "c3") app.PatchColor = HexToColor(v, app.PatchColor);
-                else if (k == "eye") app.EyeColor = HexToColor(v, app.EyeColor);
-                else if (k == "eyerim") app.UseEyeRim = (v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase));
-                else if (k == "eyec") app.EyeRimColor = HexToColor(v, app.EyeRimColor);
-                else if (k == "nose") app.NoseColor = HexToColor(v, app.NoseColor);
-                else if (k == "sock") app.SockStyle = ParseEnum(v, app.SockStyle);
-                else if (k == "sockc") app.SockColor = HexToColor(v, app.SockColor);
-                else if (k == "dress") app.DressStyle = ParseEnum(v, app.DressStyle);
-                else if (k == "dressc") app.DressColor = HexToColor(v, app.DressColor);
-                else if (k == "dresst") app.DressTrimColor = HexToColor(v, app.DressTrimColor);
-                else if (k == "collar") app.CollarStyle = ParseEnum(v, app.CollarStyle);
-                else if (k == "collarc") app.CollarColor = HexToColor(v, app.CollarColor);
-                else if (k == "bell") app.BellStyle = ParseEnum(v, app.BellStyle);
-                else if (k == "bellc") app.BellColor = HexToColor(v, app.BellColor);
-                else if (k == "hat") app.HatStyle = ParseEnum(v, app.HatStyle);
-                else if (k == "hatc") app.HatColor = HexToColor(v, app.HatColor);
-                else if (k == "ut") app.UseTipColors = (v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase));
-                else if (k == "etc") app.EarTipColor = HexToColor(v, app.EarTipColor);
-                else if (k == "ttc") app.TailTipColor = HexToColor(v, app.TailTipColor);
-                else if (k == "aura") app.AuraStyle = ParseEnum(v, app.AuraStyle);
-                else if (k == "trail") trail = ParseEnum(v, trail);
-                else if (k == "voice") voice = ParseEnum(v, voice);
-            }
-            return true;
-        }
-
-        public static List<SavedCatProfile> CreateStarterProfiles()
-        {
-            var list = new List<SavedCatProfile>();
-
-            var royal = FromBreed(CatBreed.WhitePersian);
-            royal.DressStyle = DressStyle.PrincessTutu;
-            royal.DressColor = Color.FromArgb(244, 134, 178);
-            royal.DressTrimColor = Color.White;
-            royal.HatStyle = HatStyle.TinyCrown;
-            royal.HatColor = Color.FromArgb(245, 198, 54);
-            royal.CollarStyle = CollarStyle.PearlNecklace;
-            royal.CollarColor = Color.FromArgb(255, 250, 252);
-            royal.BellStyle = BellStyle.HeartTag;
-            royal.BellColor = Color.FromArgb(242, 108, 148);
-            royal.SockStyle = SockStyle.StripedKnee;
-            royal.SockColor = Color.FromArgb(255, 245, 250);
-            list.Add(new SavedCatProfile("Royal Princess", royal.EncodeShareCode(TrailStyle.Blossoms, VoicePack.Kitten)));
-
-            var witch = FromBreed(CatBreed.BombayBlack);
-            witch.DressStyle = DressStyle.WizardCape;
-            witch.DressColor = Color.FromArgb(88, 56, 168);
-            witch.DressTrimColor = Color.FromArgb(246, 200, 62);
-            witch.HatStyle = HatStyle.WitchHat;
-            witch.HatColor = Color.FromArgb(52, 34, 96);
-            witch.CollarStyle = CollarStyle.Classic;
-            witch.CollarColor = Color.FromArgb(148, 72, 214);
-            witch.BellStyle = BellStyle.StarCharm;
-            witch.BellColor = Color.FromArgb(246, 204, 64);
-            list.Add(new SavedCatProfile("Spooky Mage", witch.EncodeShareCode(TrailStyle.Sparkles, VoicePack.Classic)));
-
-            var gamer = FromBreed(CatBreed.OrangeTabby);
-            gamer.DressStyle = DressStyle.CozyHoodie;
-            gamer.DressColor = Color.FromArgb(88, 152, 128);
-            gamer.DressTrimColor = Color.FromArgb(246, 238, 218);
-            gamer.HatStyle = HatStyle.Headphones;
-            gamer.HatColor = Color.FromArgb(36, 40, 48);
-            gamer.BellStyle = BellStyle.SushiCharm;
-            gamer.BellColor = Color.FromArgb(244, 114, 72);
-            list.Add(new SavedCatProfile("Cozy Gamer", gamer.EncodeShareCode(TrailStyle.PawPrints, VoicePack.Chonky)));
-
-            var angel = FromBreed(CatBreed.Ragdoll);
-            angel.DressStyle = DressStyle.AngelWings;
-            angel.DressColor = Color.FromArgb(255, 252, 255);
-            angel.DressTrimColor = Color.FromArgb(246, 214, 96);
-            angel.HatStyle = HatStyle.Halo;
-            angel.HatColor = Color.FromArgb(248, 212, 72);
-            angel.CollarStyle = CollarStyle.FlowerLei;
-            angel.CollarColor = Color.FromArgb(244, 160, 196);
-            list.Add(new SavedCatProfile("Cloud Angel", angel.EncodeShareCode(TrailStyle.Hearts, VoicePack.TrillOnly)));
-
-            return list;
         }
     }
 
@@ -668,13 +392,7 @@ namespace CatCursorWin
         YarnBat,
         BunnyKick,
         Zoomies,
-        BiscuitKnead,
-        EarTwitch,
-        FeatherLeap,
-        TreatNibble,
-        BoxPeek,
-        ScratchPost,
-        BreakWave
+        BiscuitKnead
     }
 
     public enum EyeMode
@@ -784,19 +502,13 @@ namespace CatCursorWin
             new AnimationMeta(AnimationId.PurrTurn, "Purr and turn", 40, 20f, false),
             new AnimationMeta(AnimationId.Stretch, "Stretch", 24, 16f, false),
             new AnimationMeta(AnimationId.Meow, "Meow", 28, 18f, false),
-            new AnimationMeta(AnimationId.Roll, "Roll", 16, 20f, true),
-            new AnimationMeta(AnimationId.EarTwitch, "Ear twitch", 14, 24f, false),
-            new AnimationMeta(AnimationId.BoxPeek, "Box peek", 24, 16f, true),
-            new AnimationMeta(AnimationId.ScratchPost, "Scratch post", 16, 20f, true),
-            new AnimationMeta(AnimationId.BreakWave, "Break wave", 28, 18f, false)
+            new AnimationMeta(AnimationId.Roll, "Roll", 16, 20f, true)
         };
 
         public static readonly AnimationMeta[] PlayAnimations = new[]
         {
             new AnimationMeta(AnimationId.YarnPounce, "Yarn pounce", 36, 18f, false),
             new AnimationMeta(AnimationId.YarnBat, "Yarn bat", 32, 20f, false),
-            new AnimationMeta(AnimationId.FeatherLeap, "Feather leap", 24, 22f, false),
-            new AnimationMeta(AnimationId.TreatNibble, "Treat nibble", 28, 18f, false),
             new AnimationMeta(AnimationId.Roll, "Roll", 16, 20f, true),
             new AnimationMeta(AnimationId.BunnyKick, "Bunny kick", 36, 20f, false),
             new AnimationMeta(AnimationId.Zoomies, "Zoomies", 44, 24f, false),
@@ -1663,109 +1375,6 @@ namespace CatCursorWin
                     p.PurrProgress = t;
                     break;
                 }
-                case AnimationId.EarTwitch:
-                {
-                    float twitch = (float)Math.Sin(t * Math.PI * 5.0);
-                    p.HeadRoll = (float)Math.Sin(t * Math.PI * 2.0) * 0.16f;
-                    p.HeadPitch = (float)Math.Sin(t * Math.PI) * 0.08f;
-                    p.HeadYaw = (float)Math.Sin(t * Math.PI * 2.0) * 0.12f;
-                    p.EarLTip.Y -= Math.Max(0f, twitch) * 0.16f;
-                    p.EarLTip.Z -= Math.Max(0f, twitch) * 0.08f;
-                    p.EarRTip.Y -= Math.Max(0f, -twitch) * 0.16f;
-                    p.EarRTip.Z += Math.Max(0f, -twitch) * 0.08f;
-                    for (int i = 0; i < 7; i++) p.Tail[i].Z += (float)Math.Sin(t * Math.PI * 3.0 + i * 0.4f) * 0.09f * (i / 6f);
-                    break;
-                }
-                case AnimationId.FeatherLeap:
-                {
-                    float arc = (float)Math.Sin(Clamp01(t) * Math.PI);
-                    float lift = arc * 0.46f;
-                    float bat = (float)Math.Sin(t * Math.PI * 6.0);
-                    p.BodyPitch = 0.62f * arc;
-                    p.Pelvis.Y += lift * 0.72f; p.MidSpine.Y += lift * 0.85f; p.Chest.Y += lift; p.Neck.Y += lift;
-                    ShiftHead(p, 0f, lift, 0f);
-                    p.FlShoulder.Y += lift;
-                    p.FlElbow = new Vec3(0.46f, 0.86f + lift + bat * 0.14f, -0.22f);
-                    p.FlPaw = new Vec3(0.58f, 1.18f + lift + bat * 0.20f, -0.18f);
-                    p.FrShoulder.Y += lift;
-                    p.FrElbow = new Vec3(0.46f, 0.86f + lift - bat * 0.14f, 0.22f);
-                    p.FrPaw = new Vec3(0.58f, 1.18f + lift - bat * 0.20f, 0.18f);
-                    p.BlHip.Y += lift * 0.72f; p.BlKnee.Y += lift * 0.52f; p.BlHock.Y += lift * 0.42f; p.BlPaw.Y += lift * 0.36f;
-                    p.BrHip.Y += lift * 0.72f; p.BrKnee.Y += lift * 0.52f; p.BrHock.Y += lift * 0.42f; p.BrPaw.Y += lift * 0.36f;
-                    for (int i = 0; i < 7; i++) p.Tail[i].Y += lift * 0.7f;
-                    p.Eyes = EyeMode.Happy;
-                    p.SwipeHint = 3;
-                    p.StrikePawScale = 1.32f;
-                    break;
-                }
-                case AnimationId.TreatNibble:
-                {
-                    float nom = Math.Abs((float)Math.Sin(t * Math.PI * 5.0));
-                    p.Pelvis.Y -= 0.08f; p.MidSpine.Y -= 0.10f; p.Chest.Y -= 0.16f; p.Neck.Y -= 0.22f;
-                    float zOff = (float)Math.Sin(t * Math.PI * 4.0) * 0.04f;
-                    p.Head = new Vec3(0.52f, 0.68f - nom * 0.10f, zOff);
-                    p.BrowMid = new Vec3(0.66f, 0.85f - nom * 0.10f, zOff);
-                    p.EarLBase = new Vec3(0.45f, 0.90f - nom * 0.10f, -0.22f);
-                    p.EarLTip = new Vec3(0.40f, 1.36f - nom * 0.10f, -0.28f);
-                    p.EarRBase = new Vec3(0.45f, 0.90f - nom * 0.10f, 0.22f);
-                    p.EarRTip = new Vec3(0.40f, 1.36f - nom * 0.10f, 0.28f);
-                    p.HeadPitch = -0.34f - nom * 0.12f;
-                    p.MouthOpen = nom * 0.75f;
-                    p.Eyes = EyeMode.Happy;
-                    p.PurrProgress = t;
-                    for (int i = 0; i < 7; i++) p.Tail[i].Z += (float)Math.Sin(t * Math.PI * 4.0 + i * 0.5f) * 0.11f * (i / 6f);
-                    break;
-                }
-                case AnimationId.BoxPeek:
-                {
-                    p = MakeSitPose(t, EyeMode.Open);
-                    float pop = 0.5f + 0.5f * (float)Math.Sin(t * Math.PI * 2.0);
-                    float liftY = (pop - 0.5f) * 0.18f;
-                    p.Neck.Y += liftY * 0.5f;
-                    ShiftHead(p, 0f, liftY, 0f);
-                    p.HeadYaw = (float)Math.Sin(t * Math.PI * 2.0) * 0.24f;
-                    p.FlElbow = new Vec3(0.32f, 0.54f + liftY * 0.4f, -0.17f);
-                    p.FlPaw = new Vec3(0.48f, 0.56f + liftY * 0.5f, -0.16f);
-                    p.FrElbow = new Vec3(0.32f, 0.54f + liftY * 0.4f, 0.17f);
-                    p.FrPaw = new Vec3(0.48f, 0.56f + liftY * 0.5f, 0.16f);
-                    break;
-                }
-                case AnimationId.ScratchPost:
-                {
-                    p = MakeSitPose(t, EyeMode.Happy);
-                    float rake = (float)Math.Sin(t * Math.PI * 4.0);
-                    float liftL = 0.5f + 0.5f * rake;
-                    float liftR = 0.5f - 0.5f * rake;
-                    p.Pelvis = new Vec3(-0.22f, 0.36f, 0f);
-                    p.MidSpine = new Vec3(-0.02f, 0.64f, 0f);
-                    p.Chest = new Vec3(0.18f, 0.90f, 0f);
-                    p.Neck = new Vec3(0.24f, 1.12f, 0f);
-                    p.Head = new Vec3(0.28f, 1.36f, 0f);
-                    p.BrowMid = new Vec3(0.44f, 1.54f, 0f);
-                    p.EarLBase = new Vec3(0.22f, 1.62f, -0.22f); p.EarLTip = new Vec3(0.18f, 2.10f, -0.28f);
-                    p.EarRBase = new Vec3(0.22f, 1.62f, 0.22f); p.EarRTip = new Vec3(0.18f, 2.10f, 0.28f);
-                    p.FlShoulder = new Vec3(0.20f, 0.86f, -0.17f);
-                    p.FlElbow = new Vec3(0.42f, 0.98f + liftL * 0.16f, -0.17f);
-                    p.FlPaw = new Vec3(0.62f, 1.02f + liftL * 0.26f, -0.14f);
-                    p.FrShoulder = new Vec3(0.20f, 0.86f, 0.17f);
-                    p.FrElbow = new Vec3(0.42f, 0.98f + liftR * 0.16f, 0.17f);
-                    p.FrPaw = new Vec3(0.62f, 1.02f + liftR * 0.26f, 0.14f);
-                    p.HeadPitch = 0.16f;
-                    p.PurrProgress = t;
-                    break;
-                }
-                case AnimationId.BreakWave:
-                {
-                    p = MakeSitPose(t, EyeMode.Happy);
-                    float wave = (float)Math.Sin(t * Math.PI * 6.0);
-                    float raise = (float)Math.Sin(Clamp01(t / 0.92f) * Math.PI);
-                    p.FlElbow = new Vec3(0.30f, 0.88f + raise * 0.24f, -0.24f);
-                    p.FlPaw = new Vec3(0.36f, 1.24f + raise * 0.36f, -0.26f + wave * 0.16f);
-                    p.HeadRoll = wave * 0.09f;
-                    p.MeowBubbleAlpha = Clamp01((float)Math.Sin(Clamp01(t / 0.92f) * Math.PI) * 1.45f);
-                    p.PurrProgress = t;
-                    break;
-                }
             }
 
             Vec3 pivot = new Vec3(0f, 0.52f, 0f);
@@ -1861,317 +1470,6 @@ namespace CatCursorWin
                     path.AddArc(a.Sx - rA, a.Sy - rA, rA * 2f, rA * 2f, angDeg + 180f, -180f);
                     path.CloseFigure();
                     g.FillPath(brush, path);
-                }
-            }
-        }
-
-        private static void DrawWing(Graphics g, Projected wBase, Projected wTip, Color fillCol, Color trimCol, float scale, float pad, bool drawTrim)
-        {
-            float dx = wTip.Sx - wBase.Sx, dy = wTip.Sy - wBase.Sy;
-            float len = (float)Math.Sqrt(dx * dx + dy * dy);
-            float rMin = scale * 0.14f + pad;
-            if (len < 3f)
-            {
-                using (var br = new SolidBrush(fillCol))
-                    g.FillEllipse(br, wBase.Sx - rMin, wBase.Sy - rMin, rMin * 2f, rMin * 2f);
-                return;
-            }
-            float ux = dx / len, uy = dy / len;
-            float nx = -uy, ny = ux;
-            float w = scale * 0.24f + pad;
-            PointF midOut = new PointF(Lerp(wBase.Sx, wTip.Sx, 0.45f) + nx * w, Lerp(wBase.Sy, wTip.Sy, 0.45f) + ny * w);
-            PointF tipPt = new PointF(wTip.Sx + ux * pad * 0.7f, wTip.Sy + uy * pad * 0.7f);
-            PointF midIn = new PointF(Lerp(wBase.Sx, wTip.Sx, 0.58f) - nx * (w * 0.55f), Lerp(wBase.Sy, wTip.Sy, 0.58f) - ny * (w * 0.55f));
-            PointF basePt = new PointF(wBase.Sx - ux * pad * 0.4f, wBase.Sy - uy * pad * 0.4f);
-
-            using (var br = new SolidBrush(fillCol))
-            using (var path = new GraphicsPath())
-            {
-                path.AddCurve(new[] { basePt, midOut, tipPt, midIn }, 0.55f);
-                path.CloseFigure();
-                g.FillPath(br, path);
-            }
-            if (drawTrim)
-            {
-                using (var pen = new Pen(trimCol, Math.Max(1.2f, scale * 0.032f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                {
-                    for (int k = 1; k <= 3; k++)
-                    {
-                        float f = k * 0.24f;
-                        float fx = Lerp(wBase.Sx, wTip.Sx, f);
-                        float fy = Lerp(wBase.Sy, wTip.Sy, f);
-                        g.DrawLine(pen, fx, fy, fx + (ux * 0.4f - nx * 0.6f) * scale * 0.14f, fy + (uy * 0.4f - ny * 0.6f) * scale * 0.14f);
-                    }
-                }
-            }
-        }
-
-        public struct TrailParticle
-        {
-            public float X, Y, Age, Life, Scale, Angle;
-            public int Seed;
-        }
-
-        public static void DrawTrailParticles(Graphics g, TrailStyle style, IList<TrailParticle> particles, Color accentColor)
-        {
-            if (style == TrailStyle.None || particles == null) return;
-            for (int i = 0; i < particles.Count; i++)
-            {
-                TrailParticle pt = particles[i];
-                float t = Clamp01(pt.Age / Math.Max(0.05f, pt.Life));
-                int alpha = (int)(Math.Sin((1f - t) * Math.PI * 0.5f) * 210);
-                if (alpha <= 4) continue;
-                float r = pt.Scale * (1f - t * 0.3f);
-
-                if (style == TrailStyle.PawPrints)
-                {
-                    var st = g.Save();
-                    g.TranslateTransform(pt.X, pt.Y);
-                    g.RotateTransform(pt.Angle);
-                    using (var br = new SolidBrush(Color.FromArgb(alpha, 56, 56, 62)))
-                    {
-                        g.FillEllipse(br, -r * 0.55f, -r * 0.25f, r * 1.1f, r * 0.85f);
-                        for (int d = -1; d <= 1; d++)
-                            g.FillEllipse(br, d * r * 0.45f - r * 0.18f, -r * 0.72f + Math.Abs(d) * r * 0.14f, r * 0.36f, r * 0.40f);
-                    }
-                    g.Restore(st);
-                }
-                else if (style == TrailStyle.Sparkles)
-                {
-                    Color sc = (pt.Seed % 2 == 0) ? Color.FromArgb(alpha, 246, 200, 62) : Color.FromArgb(alpha, accentColor);
-                    var pts = new PointF[8];
-                    for (int k = 0; k < 8; k++)
-                    {
-                        float rr = (k % 2 == 0) ? r * 1.1f : r * 0.32f;
-                        float a = k * (float)(Math.PI / 4.0) + pt.Angle * 0.02f;
-                        pts[k] = new PointF(pt.X + (float)Math.Cos(a) * rr, pt.Y + (float)Math.Sin(a) * rr);
-                    }
-                    using (var br = new SolidBrush(sc)) g.FillPolygon(br, pts);
-                }
-                else if (style == TrailStyle.Hearts)
-                {
-                    Color hc = (pt.Seed % 2 == 0) ? Color.FromArgb(alpha, 242, 112, 152) : Color.FromArgb(alpha, 246, 184, 72);
-                    using (var br = new SolidBrush(hc))
-                    using (var path = new GraphicsPath())
-                    {
-                        path.AddBezier(pt.X, pt.Y + r * 0.8f, pt.X - r * 1.15f, pt.Y - r * 0.05f, pt.X - r * 0.55f, pt.Y - r * 0.9f, pt.X, pt.Y - r * 0.22f);
-                        path.AddBezier(pt.X, pt.Y - r * 0.22f, pt.X + r * 0.55f, pt.Y - r * 0.9f, pt.X + r * 1.15f, pt.Y - r * 0.05f, pt.X, pt.Y + r * 0.8f);
-                        g.FillPath(br, path);
-                    }
-                }
-                else if (style == TrailStyle.Blossoms)
-                {
-                    using (var pBr = new SolidBrush(Color.FromArgb(alpha, 250, 182, 206)))
-                    using (var cBr = new SolidBrush(Color.FromArgb(alpha, 252, 224, 108)))
-                    {
-                        for (int k = 0; k < 5; k++)
-                        {
-                            float a = k * (float)(Math.PI * 2.0 / 5.0) + pt.Seed * 0.4f;
-                            float px = pt.X + (float)Math.Cos(a) * r * 0.65f;
-                            float py = pt.Y + (float)Math.Sin(a) * r * 0.65f;
-                            g.FillEllipse(pBr, px - r * 0.42f, py - r * 0.42f, r * 0.84f, r * 0.84f);
-                        }
-                        g.FillEllipse(cBr, pt.X - r * 0.28f, pt.Y - r * 0.28f, r * 0.56f, r * 0.56f);
-                    }
-                }
-            }
-        }
-
-        public static void DrawToyProp(Graphics g, ToyMode toy, float x, float y, float scale, float animAngle, bool isTreat)
-        {
-            if (isTreat)
-            {
-                // Cute golden fish treat snack
-                using (var sh = new SolidBrush(Color.FromArgb(30, 0, 0, 0)))
-                    g.FillEllipse(sh, x - 14f * scale, y + 6f * scale, 28f * scale, 9f * scale);
-                var st = g.Save();
-                g.TranslateTransform(x, y);
-                using (var fill = new SolidBrush(Color.FromArgb(246, 152, 82)))
-                using (var rim = new Pen(Color.White, 2f * scale))
-                using (var tail = new SolidBrush(Color.FromArgb(236, 122, 62)))
-                using (var eye = new SolidBrush(Color.FromArgb(34, 24, 18)))
-                {
-                    PointF[] fin = { new PointF(-9f * scale, 0f), new PointF(-18f * scale, -7f * scale), new PointF(-18f * scale, 7f * scale) };
-                    g.FillPolygon(tail, fin);
-                    g.DrawPolygon(rim, fin);
-                    g.FillEllipse(fill, -11f * scale, -8f * scale, 24f * scale, 16f * scale);
-                    g.DrawEllipse(rim, -11f * scale, -8f * scale, 24f * scale, 16f * scale);
-                    g.FillEllipse(eye, 5f * scale, -3f * scale, 3.2f * scale, 3.2f * scale);
-                }
-                g.Restore(st);
-                return;
-            }
-
-            if (toy == ToyMode.Laser)
-            {
-                using (var aura = new SolidBrush(Color.FromArgb(90, 255, 48, 56)))
-                using (var core = new SolidBrush(Color.FromArgb(255, 255, 62, 68)))
-                using (var glint = new SolidBrush(Color.FromArgb(230, 255, 232, 232)))
-                {
-                    g.FillEllipse(aura, x - 12f * scale, y - 12f * scale, 24f * scale, 24f * scale);
-                    g.FillEllipse(core, x - 6f * scale, y - 6f * scale, 12f * scale, 12f * scale);
-                    g.FillEllipse(glint, x - 2.5f * scale, y - 2.5f * scale, 5f * scale, 5f * scale);
-                }
-            }
-            else if (toy == ToyMode.Feather)
-            {
-                var st = g.Save();
-                g.TranslateTransform(x, y);
-                float sway = (float)Math.Sin(animAngle) * 18f;
-                g.RotateTransform(sway);
-                using (var stickPen = new Pen(Color.FromArgb(148, 112, 74), 2.5f * scale) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                using (var stringPen = new Pen(Color.FromArgb(180, 90, 90, 96), 1.4f * scale))
-                using (var f1 = new SolidBrush(Color.FromArgb(242, 108, 152)))
-                using (var f2 = new SolidBrush(Color.FromArgb(88, 198, 224)))
-                using (var f3 = new SolidBrush(Color.FromArgb(250, 206, 72)))
-                {
-                    g.DrawLine(stickPen, 16f * scale, -44f * scale, 4f * scale, -18f * scale);
-                    g.DrawBezier(stringPen, 4f * scale, -18f * scale, 0f, -10f * scale, 2f * scale, -4f * scale, 0f, 0f);
-                    g.FillEllipse(f2, -13f * scale, -3f * scale, 16f * scale, 8f * scale);
-                    g.FillEllipse(f1, -9f * scale, -7f * scale, 18f * scale, 9f * scale);
-                    g.FillEllipse(f3, -3f * scale, -2f * scale, 15f * scale, 7f * scale);
-                }
-                g.Restore(st);
-            }
-            else if (toy == ToyMode.CardboardBox)
-            {
-                DrawCardboardBox(g, x, y, scale, true);
-            }
-            else if (toy == ToyMode.Butterfly)
-            {
-                var st = g.Save();
-                g.TranslateTransform(x, y);
-                float flap = 0.35f + 0.65f * Math.Abs((float)Math.Cos(animAngle));
-                using (var sh = new SolidBrush(Color.FromArgb(24, 0, 0, 0)))
-                    g.FillEllipse(sh, -12f * scale, 16f * scale, 24f * scale, 7f * scale);
-                using (var rim = new Pen(Color.White, 2f * scale))
-                using (var wingA = new SolidBrush(Color.FromArgb(116, 178, 250)))
-                using (var wingB = new SolidBrush(Color.FromArgb(246, 198, 72)))
-                using (var bodyBr = new SolidBrush(Color.FromArgb(40, 38, 46)))
-                {
-                    float wW = 14f * scale * flap;
-                    g.FillEllipse(wingA, -wW - 2f * scale, -11f * scale, wW + 2f * scale, 12f * scale);
-                    g.DrawEllipse(rim, -wW - 2f * scale, -11f * scale, wW + 2f * scale, 12f * scale);
-                    g.FillEllipse(wingA, 2f * scale, -11f * scale, wW + 2f * scale, 12f * scale);
-                    g.DrawEllipse(rim, 2f * scale, -11f * scale, wW + 2f * scale, 12f * scale);
-                    g.FillEllipse(wingB, -wW * 0.78f - 1f * scale, 0f, wW * 0.8f + 1f * scale, 9f * scale);
-                    g.FillEllipse(wingB, 1f * scale, 0f, wW * 0.8f + 1f * scale, 9f * scale);
-                    g.FillEllipse(bodyBr, -2.5f * scale, -8f * scale, 5f * scale, 16f * scale);
-                }
-                g.Restore(st);
-            }
-            else if (toy == ToyMode.PaperPlane)
-            {
-                var st = g.Save();
-                g.TranslateTransform(x, y);
-                g.RotateTransform(animAngle * (float)(180.0 / Math.PI));
-                using (var topBr = new SolidBrush(Color.FromArgb(250, 250, 252)))
-                using (var shadeBr = new SolidBrush(Color.FromArgb(212, 224, 240)))
-                using (var pen = new Pen(Color.FromArgb(72, 132, 214), 1.8f * scale) { LineJoin = LineJoin.Round })
-                {
-                    PointF[] upper = { new PointF(18f * scale, 0f), new PointF(-14f * scale, -11f * scale), new PointF(-7f * scale, -2f * scale) };
-                    PointF[] lower = { new PointF(18f * scale, 0f), new PointF(-7f * scale, 2f * scale), new PointF(-14f * scale, 11f * scale) };
-                    PointF[] fold = { new PointF(18f * scale, 0f), new PointF(-7f * scale, -2f * scale), new PointF(-9f * scale, 4f * scale), new PointF(-7f * scale, 2f * scale) };
-                    g.FillPolygon(topBr, upper); g.DrawPolygon(pen, upper);
-                    g.FillPolygon(shadeBr, fold);
-                    g.FillPolygon(topBr, lower); g.DrawPolygon(pen, lower);
-                }
-                g.Restore(st);
-            }
-            else if (toy == ToyMode.ScratchPost)
-            {
-                using (var sh = new SolidBrush(Color.FromArgb(28, 0, 0, 0)))
-                    g.FillEllipse(sh, x - 26f * scale, y + 12f * scale, 52f * scale, 16f * scale);
-                using (var baseBr = new SolidBrush(Color.FromArgb(228, 186, 132)))
-                using (var sisalBr = new SolidBrush(Color.FromArgb(212, 166, 98)))
-                using (var topBr = new SolidBrush(Color.FromArgb(242, 206, 152)))
-                using (var pen = new Pen(Color.White, 2f * scale))
-                using (var rope = new Pen(Color.FromArgb(164, 120, 62), 1.4f * scale))
-                using (var ball = new SolidBrush(Color.FromArgb(240, 112, 146)))
-                {
-                    g.FillEllipse(baseBr, x - 22f * scale, y + 6f * scale, 44f * scale, 18f * scale);
-                    g.DrawEllipse(pen, x - 22f * scale, y + 6f * scale, 44f * scale, 18f * scale);
-                    g.FillRectangle(sisalBr, x - 7f * scale, y - 42f * scale, 14f * scale, 52f * scale);
-                    g.DrawRectangle(pen, x - 7f * scale, y - 42f * scale, 14f * scale, 52f * scale);
-                    for (int ry = -34; ry <= 4; ry += 7) g.DrawLine(rope, x - 6f * scale, y + ry * scale, x + 6f * scale, y + (ry + 3) * scale);
-                    g.FillEllipse(topBr, x - 16f * scale, y - 48f * scale, 32f * scale, 12f * scale);
-                    g.DrawEllipse(pen, x - 16f * scale, y - 48f * scale, 32f * scale, 12f * scale);
-                    g.DrawLine(rope, x + 12f * scale, y - 40f * scale, x + 16f * scale, y - 24f * scale);
-                    g.FillEllipse(ball, x + 12f * scale, y - 24f * scale, 9f * scale, 9f * scale);
-                }
-            }
-            else if (toy == ToyMode.FoodBowl)
-            {
-                using (var sh = new SolidBrush(Color.FromArgb(28, 0, 0, 0)))
-                    g.FillEllipse(sh, x - 26f * scale, y + 6f * scale, 52f * scale, 16f * scale);
-                using (var bowlBr = new SolidBrush(Color.FromArgb(240, 134, 162)))
-                using (var rim = new Pen(Color.White, 2f * scale))
-                using (var kib = new SolidBrush(Color.FromArgb(148, 86, 44)))
-                using (var water = new SolidBrush(Color.FromArgb(118, 212, 246)))
-                {
-                    g.FillEllipse(bowlBr, x - 24f * scale, y - 4f * scale, 24f * scale, 18f * scale);
-                    g.DrawEllipse(rim, x - 24f * scale, y - 4f * scale, 24f * scale, 18f * scale);
-                    g.FillEllipse(bowlBr, x, y - 4f * scale, 24f * scale, 18f * scale);
-                    g.DrawEllipse(rim, x, y - 4f * scale, 24f * scale, 18f * scale);
-                    g.FillEllipse(water, x + 4f * scale, y - 1f * scale, 16f * scale, 10f * scale);
-                    g.FillEllipse(kib, x - 20f * scale, y - 1f * scale, 16f * scale, 10f * scale);
-                    g.FillEllipse(new SolidBrush(Color.FromArgb(196, 126, 68)), x - 16f * scale, y - 2f * scale, 6f * scale, 4f * scale);
-                }
-            }
-            else
-            {
-                using (var shadow = new SolidBrush(Color.FromArgb(26, 0, 0, 0)))
-                    g.FillEllipse(shadow, x - 16f * scale, y + 10f * scale, 34f * scale, 12f * scale);
-                using (var tailPen = new Pen(Color.FromArgb(228, 174, 42), 2.2f * scale) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    g.DrawBezier(tailPen, x + 4f * scale, y + 14f * scale, x + 12f * scale, y + 22f * scale, x + 18f * scale, y + 16f * scale, x + 24f * scale, y + 23f * scale);
-                var yState = g.Save();
-                g.TranslateTransform(x, y);
-                g.RotateTransform(animAngle * (float)(180.0 / Math.PI));
-                using (var yarnBr = new SolidBrush(Color.FromArgb(234, 180, 44)))
-                using (var yarnBorder = new Pen(Color.White, 3f * scale))
-                {
-                    g.DrawEllipse(yarnBorder, -17f * scale, -17f * scale, 34f * scale, 34f * scale);
-                    g.FillEllipse(yarnBr, -17f * scale, -17f * scale, 34f * scale, 34f * scale);
-                }
-                using (var strandPen = new Pen(Color.FromArgb(190, 134, 18), 1.4f * scale))
-                {
-                    g.DrawArc(strandPen, -14f * scale, -10f * scale, 28f * scale, 20f * scale, 20, 140);
-                    g.DrawArc(strandPen, -12f * scale, -14f * scale, 24f * scale, 26f * scale, 120, 140);
-                    g.DrawArc(strandPen, -14f * scale, -6f * scale, 26f * scale, 18f * scale, 210, 130);
-                }
-                g.Restore(yState);
-            }
-        }
-
-        public static void DrawCardboardBox(Graphics g, float x, float y, float scale, bool backWall)
-        {
-            float w = 58f * scale, h = 34f * scale;
-            Color carton = backWall ? Color.FromArgb(198, 150, 98) : Color.FromArgb(218, 170, 114);
-            Color dark = Color.FromArgb(164, 118, 70);
-            Color flap = Color.FromArgb(232, 188, 134);
-            if (backWall)
-            {
-                using (var sh = new SolidBrush(Color.FromArgb(28, 0, 0, 0)))
-                    g.FillEllipse(sh, x - w * 0.56f, y + h * 0.30f, w * 1.12f, h * 0.45f);
-                using (var br = new SolidBrush(dark))
-                using (var pen = new Pen(Color.White, 2.2f * scale))
-                {
-                    g.FillRectangle(br, x - w * 0.5f, y - h * 0.5f, w, h * 0.85f);
-                    g.DrawRectangle(pen, x - w * 0.5f, y - h * 0.5f, w, h * 0.85f);
-                }
-            }
-            else
-            {
-                using (var br = new SolidBrush(carton))
-                using (var fbr = new SolidBrush(flap))
-                using (var pen = new Pen(dark, 1.5f * scale))
-                {
-                    g.FillRectangle(br, x - w * 0.5f, y - h * 0.12f, w, h * 0.68f);
-                    g.DrawRectangle(pen, x - w * 0.5f, y - h * 0.12f, w, h * 0.68f);
-                    PointF[] leftFlap = { new PointF(x - w * 0.5f, y - h * 0.12f), new PointF(x - w * 0.62f, y + h * 0.08f), new PointF(x - w * 0.12f, y + h * 0.08f), new PointF(x, y - h * 0.12f) };
-                    PointF[] rightFlap = { new PointF(x, y - h * 0.12f), new PointF(x + w * 0.12f, y + h * 0.08f), new PointF(x + w * 0.62f, y + h * 0.08f), new PointF(x + w * 0.5f, y - h * 0.12f) };
-                    g.FillPolygon(fbr, leftFlap); g.DrawPolygon(pen, leftFlap);
-                    g.FillPolygon(fbr, rightFlap); g.DrawPolygon(pen, rightFlap);
                 }
             }
         }
@@ -2469,11 +1767,7 @@ namespace CatCursorWin
                     else if (app.Pattern == CoatPattern.SiamesePoint && i >= 2) col = furSec;
                     else if (app.Pattern == CoatPattern.Calico) col = (i == 2 || i == 3) ? furSec : (i >= 4 ? furPatch : furMain);
                     else if (app.Pattern == CoatPattern.BengalSpots && i % 2 == 1) col = furSec;
-                    else if (app.Pattern == CoatPattern.Rosettes && i % 2 == 1) col = furSec;
                     else if (app.Pattern == CoatPattern.Tuxedo && i == 5) col = furSec;
-                    else if (app.Pattern == CoatPattern.CowSpots && (i == 2 || i == 4)) col = furSec;
-                    else if (app.Pattern == CoatPattern.Tortoiseshell) col = (i % 3 == 1) ? furSec : (i % 3 == 2 ? furPatch : furMain);
-                    if (app.UseTipColors && i == 5) col = app.TailTipColor;
 
                     prims.Add(new Primitive
                     {
@@ -2616,40 +1910,21 @@ namespace CatCursorWin
                             c.FillEllipse(b2, mid.Sx - midR * 0.25f, mid.Sy - midR * 0.36f, midR * 0.72f, midR * 0.65f);
                         }
                     }
-                    else if (app.Pattern == CoatPattern.BengalSpots || app.Pattern == CoatPattern.Rosettes)
+                    else if (app.Pattern == CoatPattern.BengalSpots)
                     {
                         using (var pen = new Pen(furSec, Math.Max(1.3f, scale * 0.036f)))
-                        using (var fill = new SolidBrush(BlendColor(furMain, app.Pattern == CoatPattern.Rosettes ? furPatch : furSec, 0.42f)))
+                        using (var fill = new SolidBrush(BlendColor(furMain, furSec, 0.38f)))
                         {
                             float[] fs = { 0.25f, 0.65f };
                             float[] offs = { -0.26f, 0.24f };
-                            float rMul = app.Pattern == CoatPattern.Rosettes ? 0.34f : 0.26f;
                             for (int k = 0; k < 2; k++)
                             {
                                 float sx = Lerp(pel.Sx, mid.Sx, fs[k]) + midR * offs[k];
                                 float sy = Lerp(pel.Sy, mid.Sy, fs[k]) - midR * 0.14f;
-                                float sr = midR * rMul;
+                                float sr = midR * 0.26f;
                                 c.FillEllipse(fill, sx - sr, sy - sr, sr * 2f, sr * 1.7f);
                                 c.DrawEllipse(pen, sx - sr, sy - sr, sr * 2f, sr * 1.7f);
                             }
-                        }
-                    }
-                    else if (app.Pattern == CoatPattern.CowSpots)
-                    {
-                        using (var s1 = new SolidBrush(furSec))
-                        using (var s2 = new SolidBrush(furPatch))
-                        {
-                            c.FillEllipse(s1, pel.Sx - pelR * 0.56f, pel.Sy - pelR * 0.44f, pelR * 0.96f, pelR * 0.78f);
-                            c.FillEllipse(s2, mid.Sx - midR * 0.30f, mid.Sy - midR * 0.48f, midR * 0.72f, midR * 0.60f);
-                        }
-                    }
-                    else if (app.Pattern == CoatPattern.Tortoiseshell)
-                    {
-                        using (var s1 = new SolidBrush(Color.FromArgb(205, furSec)))
-                        using (var s2 = new SolidBrush(Color.FromArgb(205, furPatch)))
-                        {
-                            c.FillEllipse(s1, pel.Sx - pelR * 0.55f, pel.Sy - pelR * 0.38f, pelR * 0.85f, pelR * 0.72f);
-                            c.FillEllipse(s2, Lerp(pel.Sx, mid.Sx, 0.55f) - midR * 0.45f, Lerp(pel.Sy, mid.Sy, 0.55f) - midR * 0.25f, midR * 0.82f, midR * 0.68f);
                         }
                     }
                     else if (app.Pattern == CoatPattern.SphynxSkin)
@@ -2708,12 +1983,12 @@ namespace CatCursorWin
                         using (var br = new SolidBrush(furSec))
                             c.FillEllipse(br, ch.Sx - chR * 0.42f, ch.Sy - chR * 0.32f, chR * 0.72f, chR * 0.68f);
                     }
-                    else if (app.Pattern == CoatPattern.BengalSpots || app.Pattern == CoatPattern.Rosettes)
+                    else if (app.Pattern == CoatPattern.BengalSpots)
                     {
                         using (var pen = new Pen(furSec, Math.Max(1.3f, scale * 0.036f)))
-                        using (var fill = new SolidBrush(BlendColor(furMain, app.Pattern == CoatPattern.Rosettes ? furPatch : furSec, 0.42f)))
+                        using (var fill = new SolidBrush(BlendColor(furMain, furSec, 0.38f)))
                         {
-                            float sr = chR * (app.Pattern == CoatPattern.Rosettes ? 0.34f : 0.28f);
+                            float sr = chR * 0.28f;
                             c.FillEllipse(fill, ch.Sx - sr, ch.Sy - sr * 0.5f, sr * 1.9f, sr * 1.5f);
                             c.DrawEllipse(pen, ch.Sx - sr, ch.Sy - sr * 0.5f, sr * 1.9f, sr * 1.5f);
                         }
@@ -2721,17 +1996,7 @@ namespace CatCursorWin
                         {
                             var belly = P(new Vec3(pose.Chest.X + 0.14f, pose.Chest.Y - 0.16f, pose.Chest.Z));
                             using (var br = new SolidBrush(Color.FromArgb(180, furPatch)))
-                                c.FillEllipse(br, belly.Sx - scale * 0.17f, belly.Sy - scale * 0.18f, scale * 0.32f, scale * 0.36f);
-                        }
-                    }
-                    else if (app.Pattern == CoatPattern.CowSpots || app.Pattern == CoatPattern.Tortoiseshell)
-                    {
-                        using (var s1 = new SolidBrush(furSec))
-                        using (var s2 = new SolidBrush(furPatch))
-                        {
-                            c.FillEllipse(s1, ch.Sx - chR * 0.45f, ch.Sy - chR * 0.28f, chR * 0.78f, chR * 0.68f);
-                            if (app.Pattern == CoatPattern.Tortoiseshell)
-                                c.FillEllipse(s2, mid.Sx - midR * 0.18f, mid.Sy - midR * 0.30f, midR * 0.65f, midR * 0.58f);
+                                c.FillEllipse(br, belly.Sx - scale * 0.16f, belly.Sy - scale * 0.18f, scale * 0.32f, scale * 0.36f);
                         }
                     }
                     else if (isDarkCoat && pose.SitBlend > 0.5f)
@@ -2888,131 +2153,6 @@ namespace CatCursorWin
                         DrawFill = c => DrawSkirt(c, capeNeck, capeTail, scale * 0.28f, scale * 0.48f, dc, dt, scale, 0f, true)
                     });
                 }
-                else if (app.DressStyle == DressStyle.AngelWings)
-                {
-                    var wBaseL = P(pose.Chest + new Vec3(torsoUp.X * 0.14f - torsoLR.X * 0.18f - torsoFwd.X * 0.06f, torsoUp.Y * 0.14f - torsoLR.Y * 0.18f - torsoFwd.Y * 0.06f, torsoUp.Z * 0.14f - torsoLR.Z * 0.18f - torsoFwd.Z * 0.06f));
-                    var wTipL = P(pose.MidSpine + new Vec3(torsoUp.X * 0.42f - torsoLR.X * 0.54f - torsoFwd.X * 0.44f, torsoUp.Y * 0.42f - torsoLR.Y * 0.54f - torsoFwd.Y * 0.44f, torsoUp.Z * 0.42f - torsoLR.Z * 0.54f - torsoFwd.Z * 0.44f));
-                    var wBaseR = P(pose.Chest + new Vec3(torsoUp.X * 0.14f + torsoLR.X * 0.18f - torsoFwd.X * 0.06f, torsoUp.Y * 0.14f + torsoLR.Y * 0.18f - torsoFwd.Y * 0.06f, torsoUp.Z * 0.14f + torsoLR.Z * 0.18f - torsoFwd.Z * 0.06f));
-                    var wTipR = P(pose.MidSpine + new Vec3(torsoUp.X * 0.42f + torsoLR.X * 0.54f - torsoFwd.X * 0.44f, torsoUp.Y * 0.42f + torsoLR.Y * 0.54f - torsoFwd.Y * 0.44f, torsoUp.Z * 0.42f + torsoLR.Z * 0.54f - torsoFwd.Z * 0.44f));
-                    prims.Add(new Primitive
-                    {
-                        Depth = wBaseL.Depth + 0.020f,
-                        DrawBorder = (c, b) => DrawWing(c, wBaseL, wTipL, Color.White, Color.White, scale, b, false),
-                        DrawFill = c => DrawWing(c, wBaseL, wTipL, dc, dt, scale, 0f, true)
-                    });
-                    prims.Add(new Primitive
-                    {
-                        Depth = wBaseR.Depth + 0.020f,
-                        DrawBorder = (c, b) => DrawWing(c, wBaseR, wTipR, Color.White, Color.White, scale, b, false),
-                        DrawFill = c => DrawWing(c, wBaseR, wTipR, dc, dt, scale, 0f, true)
-                    });
-                }
-                else if (app.DressStyle == DressStyle.MiniBackpack)
-                {
-                    var bpBot = P(Vec3.Lerp(pose.Pelvis, pose.MidSpine, 0.55f) + new Vec3(torsoUp.X * 0.22f, torsoUp.Y * 0.22f, torsoUp.Z * 0.22f));
-                    var bpTop = P(pose.Chest + new Vec3(torsoUp.X * 0.22f - torsoFwd.X * 0.12f, torsoUp.Y * 0.22f - torsoFwd.Y * 0.12f, torsoUp.Z * 0.22f - torsoFwd.Z * 0.12f));
-                    Vec3 chFwd = CatRig.RotateY(new Vec3(1f, 0f, 0f), yaw);
-                    float bpDepth = (chFwd.Z * CosP < 0.10f)
-                        ? (Math.Max(dPelMid, dMidCh) + 0.032f)
-                        : (Math.Min(dPelMid, pel.Depth) - 0.05f);
-                    float packR = scale * 0.26f;
-                    prims.Add(new Primitive
-                    {
-                        Depth = bpDepth,
-                        DrawBorder = (c, b) => DrawCapsule(c, bpBot, bpTop, packR + b, packR * 0.92f + b, Color.White),
-                        DrawFill = c =>
-                        {
-                            DrawCapsule(c, bpBot, bpTop, packR, packR * 0.92f, dc);
-                            float px = Lerp(bpBot.Sx, bpTop.Sx, 0.42f);
-                            float py = Lerp(bpBot.Sy, bpTop.Sy, 0.42f);
-                            using (var br = new SolidBrush(dt))
-                                c.FillEllipse(br, px - scale * 0.12f, py - scale * 0.09f, scale * 0.24f, scale * 0.18f);
-                        }
-                    });
-                }
-                else if (app.DressStyle == DressStyle.CozyHoodie || app.DressStyle == DressStyle.Overalls)
-                {
-                    float wR = Lerp(pelR, midR, 0.38f) * 1.07f;
-                    float mR = midR * 1.08f;
-                    float cR = chR * (app.DressStyle == DressStyle.Overalls ? 0.98f : 1.08f);
-                    prims.Add(new Primitive
-                    {
-                        Depth = dPelMid + 0.005f,
-                        DrawBorder = (c, b) => DrawCapsule(c, waist, mid, wR + b, mR + b, Color.White),
-                        DrawFill = c =>
-                        {
-                            DrawCapsule(c, waist, mid, wR, mR, dc);
-                            if (app.DressStyle == DressStyle.CozyHoodie)
-                            {
-                                var pk = P(pose.MidSpine - new Vec3(torsoUp.X * 0.04f, torsoUp.Y * 0.04f, torsoUp.Z * 0.04f));
-                                using (var br = new SolidBrush(AdjustBrightness(dc, 0.85f)))
-                                    c.FillEllipse(br, pk.Sx - scale * 0.15f, pk.Sy - scale * 0.08f, scale * 0.30f, scale * 0.16f);
-                            }
-                        }
-                    });
-                    prims.Add(new Primitive
-                    {
-                        Depth = dMidCh + 0.005f,
-                        DrawBorder = (c, b) => DrawCapsule(c, mid, chestTop, mR + b, cR + b, Color.White),
-                        DrawFill = c =>
-                        {
-                            DrawCapsule(c, mid, chestTop, mR, cR, dc);
-                            if (app.DressStyle == DressStyle.Overalls)
-                            {
-                                using (var pen = new Pen(dt, Math.Max(1.6f, scale * 0.045f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                                {
-                                    c.DrawLine(pen, mid.Sx - mR * 0.38f, mid.Sy, chestTop.Sx - cR * 0.35f, chestTop.Sy);
-                                    c.DrawLine(pen, mid.Sx + mR * 0.38f, mid.Sy, chestTop.Sx + cR * 0.35f, chestTop.Sy);
-                                }
-                                using (var btnBr = new SolidBrush(Color.FromArgb(244, 198, 66)))
-                                {
-                                    float br = scale * 0.040f;
-                                    c.FillEllipse(btnBr, chestTop.Sx - cR * 0.35f - br, chestTop.Sy - br, br * 2f, br * 2f);
-                                    c.FillEllipse(btnBr, chestTop.Sx + cR * 0.35f - br, chestTop.Sy - br, br * 2f, br * 2f);
-                                }
-                            }
-                        }
-                    });
-                    if (app.DressStyle == DressStyle.CozyHoodie)
-                    {
-                        var hoodC = P(Vec3.Lerp(pose.Chest, pose.Neck, 0.55f) - new Vec3(torsoFwd.X * 0.16f - torsoUp.X * 0.08f, torsoFwd.Y * 0.16f - torsoUp.Y * 0.08f, torsoFwd.Z * 0.16f - torsoUp.Z * 0.08f));
-                        float hR = scale * 0.24f;
-                        prims.Add(new Primitive
-                        {
-                            Depth = Math.Min(dChNk, ch.Depth) + 0.015f,
-                            DrawBorder = (c, b) => DrawCapsule(c, ch, hoodC, hR + b, hR * 0.9f + b, Color.White),
-                            DrawFill = c => DrawCapsule(c, ch, hoodC, hR, hR * 0.9f, dt)
-                        });
-                    }
-                }
-                else if (app.DressStyle == DressStyle.PumpkinSuit)
-                {
-                    float wR = Lerp(pelR, midR, 0.38f) * 1.24f;
-                    float mR = midR * 1.28f;
-                    float cR = chR * 1.15f;
-                    prims.Add(new Primitive
-                    {
-                        Depth = dPelMid + 0.006f,
-                        DrawBorder = (c, b) => DrawCapsule(c, waist, mid, wR + b, mR + b, Color.White),
-                        DrawFill = c => DrawCapsule(c, waist, mid, wR, mR, dc)
-                    });
-                    prims.Add(new Primitive
-                    {
-                        Depth = dMidCh + 0.006f,
-                        DrawBorder = (c, b) => DrawCapsule(c, mid, chestTop, mR + b, cR + b, Color.White),
-                        DrawFill = c =>
-                        {
-                            DrawCapsule(c, mid, chestTop, mR, cR, dc);
-                            using (var pen = new Pen(ContrastStroke(dc), Math.Max(1.3f, scale * 0.032f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                            {
-                                for (int r = -1; r <= 1; r++)
-                                    c.DrawLine(pen, waist.Sx + r * mR * 0.42f, waist.Sy, chestTop.Sx + r * cR * 0.38f, chestTop.Sy);
-                            }
-                            using (var leafPen = new Pen(dt, Math.Max(1.8f, scale * 0.055f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                                c.DrawArc(leafPen, chestTop.Sx - cR * 0.7f, chestTop.Sy - cR * 0.28f, cR * 1.4f, cR * 0.56f, 10f, 160f);
-                        }
-                    });
-                }
             }
 
             // Bone-aligned Collars & Swinging Bells/Charms
@@ -3026,72 +2166,20 @@ namespace CatCursorWin
 
                 if (app.CollarStyle != CollarStyle.None)
                 {
-                    float bandR = app.CollarStyle == CollarStyle.CozyScarf ? scale * 0.105f : (app.CollarStyle == CollarStyle.PearlNecklace ? scale * 0.048f : scale * 0.068f);
-                    if (app.CollarStyle == CollarStyle.PearlNecklace || app.CollarStyle == CollarStyle.FlowerLei)
+                    float bandR = app.CollarStyle == CollarStyle.CozyScarf ? scale * 0.105f : scale * 0.068f;
+                    // Split left/right arcs for accurate 3D neck wrap depth sorting
+                    prims.Add(new Primitive
                     {
-                        int count = 5;
-                        for (int ci = 0; ci < count; ci++)
-                        {
-                            float frac = ci / (float)(count - 1);
-                            float lrOff = (frac - 0.5f) * 0.48f;
-                            float fwdOff = 0.29f - Math.Abs(frac - 0.5f) * 0.44f;
-                            var bPt = P(colBase + new Vec3(neckFront.X * fwdOff + torsoLR.X * lrOff - neckAxis.X * 0.03f,
-                                                           neckFront.Y * fwdOff + torsoLR.Y * lrOff - neckAxis.Y * 0.03f,
-                                                           neckFront.Z * fwdOff + torsoLR.Z * lrOff - neckAxis.Z * 0.03f));
-                            float prR = scale * (app.CollarStyle == CollarStyle.FlowerLei ? 0.095f : 0.062f);
-                            int beadIdx = ci;
-                            prims.Add(new Primitive
-                            {
-                                Depth = Math.Max(bPt.Depth, dChNk) + 0.030f,
-                                DrawBorder = (c, b) =>
-                                {
-                                    using (var wb = new SolidBrush(Color.White))
-                                        c.FillEllipse(wb, bPt.Sx - (prR + b * 0.55f), bPt.Sy - (prR + b * 0.55f), (prR + b * 0.55f) * 2f, (prR + b * 0.55f) * 2f);
-                                },
-                                DrawFill = c =>
-                                {
-                                    if (app.CollarStyle == CollarStyle.PearlNecklace)
-                                    {
-                                        using (var pb = new SolidBrush(app.CollarColor))
-                                        using (var gl = new SolidBrush(Color.FromArgb(215, 255, 255, 255)))
-                                        {
-                                            c.FillEllipse(pb, bPt.Sx - prR, bPt.Sy - prR, prR * 2f, prR * 2f);
-                                            c.FillEllipse(gl, bPt.Sx - prR * 0.48f, bPt.Sy - prR * 0.52f, prR * 0.42f, prR * 0.42f);
-                                        }
-                                    }
-                                    else
-                                    {
-                                        Color petalCol = beadIdx % 2 == 0 ? app.CollarColor : BlendColor(app.CollarColor, Color.White, 0.45f);
-                                        using (var fb = new SolidBrush(petalCol))
-                                        using (var ctr = new SolidBrush(Color.FromArgb(248, 212, 64)))
-                                        {
-                                            for (int k = 0; k < 5; k++)
-                                            {
-                                                float a = k * (float)(Math.PI * 2.0 / 5.0);
-                                                c.FillEllipse(fb, bPt.Sx + (float)Math.Cos(a) * prR * 0.52f - prR * 0.44f, bPt.Sy + (float)Math.Sin(a) * prR * 0.52f - prR * 0.44f, prR * 0.88f, prR * 0.88f);
-                                            }
-                                            c.FillEllipse(ctr, bPt.Sx - prR * 0.34f, bPt.Sy - prR * 0.34f, prR * 0.68f, prR * 0.68f);
-                                        }
-                                    }
-                                }
-                            });
-                        }
-                    }
-                    else
+                        Depth = (colL.Depth + colFront.Depth) * 0.5f + 0.025f,
+                        DrawBorder = (c, b) => DrawCapsule(c, colL, colFront, bandR + b * 0.65f, bandR + b * 0.65f, Color.White),
+                        DrawFill = c => DrawCapsule(c, colL, colFront, bandR, bandR, app.CollarColor)
+                    });
+                    prims.Add(new Primitive
                     {
-                        prims.Add(new Primitive
-                        {
-                            Depth = (colL.Depth + colFront.Depth) * 0.5f + 0.025f,
-                            DrawBorder = (c, b) => DrawCapsule(c, colL, colFront, bandR + b * 0.65f, bandR + b * 0.65f, Color.White),
-                            DrawFill = c => DrawCapsule(c, colL, colFront, bandR, bandR, app.CollarColor)
-                        });
-                        prims.Add(new Primitive
-                        {
-                            Depth = (colFront.Depth + colR.Depth) * 0.5f + 0.025f,
-                            DrawBorder = (c, b) => DrawCapsule(c, colFront, colR, bandR + b * 0.65f, bandR + b * 0.65f, Color.White),
-                            DrawFill = c => DrawCapsule(c, colFront, colR, bandR, bandR, app.CollarColor)
-                        });
-                    }
+                        Depth = (colFront.Depth + colR.Depth) * 0.5f + 0.025f,
+                        DrawBorder = (c, b) => DrawCapsule(c, colFront, colR, bandR + b * 0.65f, bandR + b * 0.65f, Color.White),
+                        DrawFill = c => DrawCapsule(c, colFront, colR, bandR, bandR, app.CollarColor)
+                    });
 
                     if (colFront.Depth >= colBack.Depth - 0.14f)
                     {
@@ -3154,42 +2242,6 @@ namespace CatCursorWin
                                 DrawFill = c => DrawCapsule(c, colFront, tailEnd, bandR * 0.9f, bandR * 0.72f, AdjustBrightness(app.CollarColor, 0.88f))
                             });
                         }
-                        else if (app.CollarStyle == CollarStyle.Necktie)
-                        {
-                            var tieEnd = P(colBase + new Vec3(neckFront.X * 0.32f - neckAxis.X * 0.38f, neckFront.Y * 0.32f - neckAxis.Y * 0.38f, neckFront.Z * 0.32f - neckAxis.Z * 0.38f));
-                            float tdx = tieEnd.Sx - colFront.Sx, tdy = tieEnd.Sy - colFront.Sy;
-                            float tlen = (float)Math.Sqrt(tdx * tdx + tdy * tdy) + 0.001f;
-                            float ux = tdx / tlen, uy = tdy / tlen;
-                            float nx = -uy, ny = ux;
-                            float tw = scale * 0.085f;
-                            PointF[] tiePts =
-                            {
-                                new PointF(colFront.Sx, colFront.Sy),
-                                new PointF(Lerp(colFront.Sx, tieEnd.Sx, 0.70f) - nx * tw, Lerp(colFront.Sy, tieEnd.Sy, 0.70f) - ny * tw),
-                                new PointF(tieEnd.Sx + ux * scale * 0.04f, tieEnd.Sy + uy * scale * 0.04f),
-                                new PointF(Lerp(colFront.Sx, tieEnd.Sx, 0.70f) + nx * tw, Lerp(colFront.Sy, tieEnd.Sy, 0.70f) + ny * tw)
-                            };
-                            prims.Add(new Primitive
-                            {
-                                Depth = fDepth,
-                                DrawBorder = (c, b) =>
-                                {
-                                    using (var wp = new Pen(Color.White, b * 1.4f) { LineJoin = LineJoin.Round })
-                                    using (var wb = new SolidBrush(Color.White))
-                                    { c.FillPolygon(wb, tiePts); c.DrawPolygon(wp, tiePts); }
-                                },
-                                DrawFill = c =>
-                                {
-                                    using (var br = new SolidBrush(app.CollarColor))
-                                    using (var stPen = new Pen(BlendColor(app.CollarColor, Color.White, 0.55f), Math.Max(1.2f, scale * 0.025f)))
-                                    {
-                                        c.FillPolygon(br, tiePts);
-                                        c.DrawLine(stPen, Lerp(colFront.Sx, tieEnd.Sx, 0.4f) - nx * tw * 0.5f, Lerp(colFront.Sy, tieEnd.Sy, 0.4f) - ny * tw * 0.5f,
-                                            Lerp(colFront.Sx, tieEnd.Sx, 0.55f) + nx * tw * 0.6f, Lerp(colFront.Sy, tieEnd.Sy, 0.55f) + ny * tw * 0.6f);
-                                    }
-                                }
-                            });
-                        }
                     }
                 }
 
@@ -3231,43 +2283,6 @@ namespace CatCursorWin
                                     c.FillPath(hb, path);
                                 }
                             }
-                            else if (app.BellStyle == BellStyle.SushiCharm)
-                            {
-                                using (var rice = new SolidBrush(Color.FromArgb(250, 250, 252)))
-                                using (var salmon = new SolidBrush(app.BellColor))
-                                using (var nori = new SolidBrush(Color.FromArgb(30, 32, 36)))
-                                {
-                                    c.FillEllipse(rice, bellPos.Sx - br * 1.15f, bellPos.Sy - br * 0.55f, br * 2.3f, br * 1.3f);
-                                    c.FillEllipse(salmon, bellPos.Sx - br * 1.10f, bellPos.Sy - br * 0.85f, br * 2.2f, br * 0.95f);
-                                    c.FillRectangle(nori, bellPos.Sx - br * 0.25f, bellPos.Sy - br * 0.85f, br * 0.5f, br * 1.55f);
-                                }
-                            }
-                            else if (app.BellStyle == BellStyle.FishTag)
-                            {
-                                using (var fb = new SolidBrush(app.BellColor))
-                                using (var eye = new SolidBrush(Color.White))
-                                {
-                                    PointF[] fin = { new PointF(bellPos.Sx - br * 0.7f, bellPos.Sy), new PointF(bellPos.Sx - br * 1.45f, bellPos.Sy - br * 0.65f), new PointF(bellPos.Sx - br * 1.45f, bellPos.Sy + br * 0.65f) };
-                                    c.FillPolygon(fb, fin);
-                                    c.FillEllipse(fb, bellPos.Sx - br * 0.95f, bellPos.Sy - br * 0.68f, br * 2.1f, br * 1.36f);
-                                    c.FillEllipse(eye, bellPos.Sx + br * 0.48f, bellPos.Sy - br * 0.22f, br * 0.28f, br * 0.28f);
-                                }
-                            }
-                            else if (app.BellStyle == BellStyle.CloverTag)
-                            {
-                                using (var cb = new SolidBrush(app.BellColor))
-                                using (var pen = new Pen(AdjustBrightness(app.BellColor, 0.75f), Math.Max(1.2f, scale * 0.025f)))
-                                {
-                                    for (int k = 0; k < 4; k++)
-                                    {
-                                        float a = k * (float)(Math.PI * 0.5) + (float)(Math.PI * 0.25);
-                                        float lx = bellPos.Sx + (float)Math.Cos(a) * br * 0.52f;
-                                        float ly = bellPos.Sy + (float)Math.Sin(a) * br * 0.52f;
-                                        c.FillEllipse(cb, lx - br * 0.56f, ly - br * 0.56f, br * 1.12f, br * 1.12f);
-                                    }
-                                    c.DrawLine(pen, bellPos.Sx, bellPos.Sy + br * 0.4f, bellPos.Sx + br * 0.2f, bellPos.Sy + br * 1.25f);
-                                }
-                            }
                             else
                             {
                                 var pts = new PointF[10];
@@ -3289,8 +2304,7 @@ namespace CatCursorWin
             Color earColL = furMain;
             Color earColR = furMain;
             if (app.Pattern == CoatPattern.SiamesePoint) { earColL = furSec; earColR = furSec; }
-            else if (app.Pattern == CoatPattern.Calico || app.Pattern == CoatPattern.Tortoiseshell) { earColL = furSec; earColR = furPatch; }
-            else if (app.Pattern == CoatPattern.CowSpots) { earColL = furSec; }
+            else if (app.Pattern == CoatPattern.Calico) { earColL = furSec; earColR = furPatch; }
 
             float earW = scale * (pose.BallTuck > 0.5f ? 0.16f : (app.EarStyle == EarStyle.LargeFlared ? 0.26f : (app.EarStyle == EarStyle.Folded ? 0.24f : 0.22f)));
             prims.Add(new Primitive
@@ -3300,11 +2314,6 @@ namespace CatCursorWin
                 DrawFill = c =>
                 {
                     DrawRoundedEar(c, hd, eLB, eLT, earW, 0f, earColL);
-                    if (app.UseTipColors && pose.BallTuck < 0.5f)
-                    {
-                        var tipB = new Projected { Sx = Lerp(eLB.Sx, eLT.Sx, 0.54f), Sy = Lerp(eLB.Sy, eLT.Sy, 0.54f) };
-                        DrawRoundedEar(c, tipB, tipB, eLT, earW * 0.44f, 0f, app.EarTipColor);
-                    }
                     if (app.EarStyle == EarStyle.Tufted)
                     {
                         float ux = (eLT.Sx - hd.Sx), uy = (eLT.Sy - hd.Sy);
@@ -3327,11 +2336,6 @@ namespace CatCursorWin
                 DrawFill = c =>
                 {
                     DrawRoundedEar(c, hd, eRB, eRT, earW, 0f, earColR);
-                    if (app.UseTipColors && pose.BallTuck < 0.5f)
-                    {
-                        var tipB = new Projected { Sx = Lerp(eRB.Sx, eRT.Sx, 0.54f), Sy = Lerp(eRB.Sy, eRT.Sy, 0.54f) };
-                        DrawRoundedEar(c, tipB, tipB, eRT, earW * 0.44f, 0f, app.EarTipColor);
-                    }
                     if (app.EarStyle == EarStyle.Tufted)
                     {
                         float ux = (eRT.Sx - hd.Sx), uy = (eRT.Sy - hd.Sy);
@@ -3380,20 +2384,14 @@ namespace CatCursorWin
                         using (var wbr = new SolidBrush(furSec))
                             c.FillEllipse(wbr, muz.Sx - headRx * 0.46f, muz.Sy - headRy * 0.28f, headRx * 0.92f, headRy * 0.56f);
                     }
-                    else if (app.Pattern == CoatPattern.Calico || app.Pattern == CoatPattern.CowSpots || app.Pattern == CoatPattern.Tortoiseshell)
+                    else if (app.Pattern == CoatPattern.Calico)
                     {
                         var pTop = P(pose.Head + new Vec3(0.08f, 0.26f, -0.22f));
                         using (var cbr = new SolidBrush(furSec))
-                            c.FillEllipse(cbr, pTop.Sx - headRx * 0.44f, pTop.Sy - headRy * 0.34f, headRx * 0.88f, headRy * 0.68f);
-                        if (app.Pattern == CoatPattern.Tortoiseshell)
-                        {
-                            var pTop2 = P(pose.Head + new Vec3(0.12f, 0.18f, 0.20f));
-                            using (var cbr2 = new SolidBrush(furPatch))
-                                c.FillEllipse(cbr2, pTop2.Sx - headRx * 0.30f, pTop2.Sy - headRy * 0.25f, headRx * 0.60f, headRy * 0.50f);
-                        }
+                            c.FillEllipse(cbr, pTop.Sx - headRx * 0.42f, pTop.Sy - headRy * 0.32f, headRx * 0.84f, headRy * 0.64f);
                     }
 
-                    if (app.Pattern == CoatPattern.Tabby || app.Pattern == CoatPattern.BengalSpots || app.Pattern == CoatPattern.Rosettes)
+                    if (app.Pattern == CoatPattern.Tabby || app.Pattern == CoatPattern.BengalSpots)
                     {
                         // Crown/forehead tabby stripes (also slightly visible from above/behind!)
                         var browP = P(pose.Head + new Vec3(0.16f, 0.28f, 0f));
@@ -3510,8 +2508,8 @@ namespace CatCursorWin
                             c.FillEllipse(nbr, np.Sx - nr * 1.1f, np.Sy - nr * 0.7f, nr * 2.2f, nr * 1.4f);
                     }
 
-                    // Round glasses & Monocle overlay over eyes
-                    if ((app.HatStyle == HatStyle.RoundGlasses || app.HatStyle == HatStyle.Monocle) && facingCam > -0.05f)
+                    // Round glasses overlay over eyes
+                    if (app.HatStyle == HatStyle.RoundGlasses && facingCam > -0.05f)
                     {
                         var el = P(pose.Head + new Vec3(0.38f, -0.05f, -0.20f));
                         var erp = P(pose.Head + new Vec3(0.38f, -0.05f, 0.20f));
@@ -3521,23 +2519,13 @@ namespace CatCursorWin
                         float grX = gr * squashX;
                         using (var gpen = new Pen(app.HatColor, Math.Max(1.6f, scale * 0.040f)))
                         {
-                            if (app.HatStyle == HatStyle.Monocle)
+                            c.DrawEllipse(gpen, el.Sx - grX, el.Sy - gr, grX * 2f, gr * 2f);
+                            c.DrawEllipse(gpen, erp.Sx - grX, erp.Sy - gr, grX * 2f, gr * 2f);
+                            float spanX = erp.Sx - el.Sx;
+                            if (Math.Abs(spanX) > grX * 1.8f)
                             {
-                                c.DrawEllipse(gpen, erp.Sx - grX, erp.Sy - gr, grX * 2f, gr * 2f);
-                                var chainEnd = P(pose.Head + new Vec3(0.24f, -0.28f, 0.34f));
-                                using (var chainPen = new Pen(app.HatColor, Math.Max(1.1f, scale * 0.022f)) { DashStyle = DashStyle.Dot })
-                                    c.DrawBezier(chainPen, erp.Sx + grX * 0.8f, erp.Sy + gr * 0.5f, erp.Sx + scale * 0.06f, erp.Sy + scale * 0.16f, chainEnd.Sx, chainEnd.Sy, chainEnd.Sx, chainEnd.Sy + scale * 0.08f);
-                            }
-                            else
-                            {
-                                c.DrawEllipse(gpen, el.Sx - grX, el.Sy - gr, grX * 2f, gr * 2f);
-                                c.DrawEllipse(gpen, erp.Sx - grX, erp.Sy - gr, grX * 2f, gr * 2f);
-                                float spanX = erp.Sx - el.Sx;
-                                if (Math.Abs(spanX) > grX * 1.8f)
-                                {
-                                    float dir = spanX >= 0f ? 1f : -1f;
-                                    c.DrawLine(gpen, el.Sx + dir * grX * 0.85f, el.Sy, erp.Sx - dir * grX * 0.85f, erp.Sy);
-                                }
+                                float dir = spanX >= 0f ? 1f : -1f;
+                                c.DrawLine(gpen, el.Sx + dir * grX * 0.85f, el.Sy, erp.Sx - dir * grX * 0.85f, erp.Sy);
                             }
                         }
                     }
@@ -3571,33 +2559,52 @@ namespace CatCursorWin
                 }
             });
 
-            // Head accessories (Bow, Crown, Beret, Flower Clip, WitchHat, Halo, Headphones, Santa/Pumpkin/Straw/Bunny)
-            if (app.HatStyle != HatStyle.None && app.HatStyle != HatStyle.RoundGlasses && app.HatStyle != HatStyle.Monocle && pose.BallTuck < 0.5f)
+            // Head accessories (Bow, Crown, Beret, Flower Clip) tilted with real 2D screen skull orientation!
+            if (app.HatStyle != HatStyle.None && app.HatStyle != HatStyle.RoundGlasses && pose.BallTuck < 0.5f)
             {
                 var hdTopRef = PH(new Vec3(0f, 0.5f, 0f));
                 float tdx = hdTopRef.Sx - hd.Sx, tdy = hdTopRef.Sy - hd.Sy;
                 float tlen = (float)Math.Sqrt(tdx * tdx + tdy * tdy);
                 float hUx = tlen > 1f ? tdx / tlen : 0f;
                 float hUy = tlen > 1f ? tdy / tlen : -1f;
+                // Perpendicular screen-right axis pointing clockwise relative to headUp
                 float hRx = -hUy, hRy = hUx;
-                float rotDeg = (float)(Math.Atan2(hRy, hRx) * 180.0 / Math.PI);
-                float crownDepth = Math.Max(hd.Depth, Math.Max(eLB.Depth, eRB.Depth)) + 0.085f;
 
                 if (app.HatStyle == HatStyle.HeadBow)
                 {
                     var hp = PH(new Vec3(0.06f, 0.44f, -0.22f));
                     float bw = scale * 0.18f, bh = scale * 0.10f;
-                    PointF[] lw = { new PointF(hp.Sx, hp.Sy), new PointF(hp.Sx - hRx * bw + hUx * bh, hp.Sy - hRy * bw + hUy * bh), new PointF(hp.Sx - hRx * bw * 0.9f - hUx * bh, hp.Sy - hRy * bw * 0.9f - hUy * bh) };
-                    PointF[] rw = { new PointF(hp.Sx, hp.Sy), new PointF(hp.Sx + hRx * bw + hUx * bh, hp.Sy + hRy * bw + hUy * bh), new PointF(hp.Sx + hRx * bw * 0.9f - hUx * bh, hp.Sy + hRy * bw * 0.9f - hUy * bh) };
+                    PointF[] lw =
+                    {
+                        new PointF(hp.Sx, hp.Sy),
+                        new PointF(hp.Sx - hRx * bw + hUx * bh, hp.Sy - hRy * bw + hUy * bh),
+                        new PointF(hp.Sx - hRx * bw * 0.9f - hUx * bh, hp.Sy - hRy * bw * 0.9f - hUy * bh)
+                    };
+                    PointF[] rw =
+                    {
+                        new PointF(hp.Sx, hp.Sy),
+                        new PointF(hp.Sx + hRx * bw + hUx * bh, hp.Sy + hRy * bw + hUy * bh),
+                        new PointF(hp.Sx + hRx * bw * 0.9f - hUx * bh, hp.Sy + hRy * bw * 0.9f - hUy * bh)
+                    };
                     prims.Add(new Primitive
                     {
                         Depth = Math.Max(hd.Depth + 0.08f, hp.Depth + 0.04f),
-                        DrawBorder = (c, b) => { using (var wp = new Pen(Color.White, b * 1.8f) { LineJoin = LineJoin.Round }) { c.DrawPolygon(wp, lw); c.DrawPolygon(wp, rw); } },
+                        DrawBorder = (c, b) =>
+                        {
+                            using (var wp = new Pen(Color.White, b * 1.8f) { LineJoin = LineJoin.Round })
+                            {
+                                c.DrawPolygon(wp, lw);
+                                c.DrawPolygon(wp, rw);
+                            }
+                        },
                         DrawFill = c =>
                         {
                             using (var br = new SolidBrush(app.HatColor))
                             using (var br2 = new SolidBrush(BlendColor(app.HatColor, Color.White, 0.35f)))
-                            { c.FillPolygon(br, lw); c.FillPolygon(br, rw); c.FillEllipse(br2, hp.Sx - scale * 0.05f, hp.Sy - scale * 0.05f, scale * 0.10f, scale * 0.10f); }
+                            {
+                                c.FillPolygon(br, lw); c.FillPolygon(br, rw);
+                                c.FillEllipse(br2, hp.Sx - scale * 0.05f, hp.Sy - scale * 0.05f, scale * 0.10f, scale * 0.10f);
+                            }
                         }
                     });
                 }
@@ -3617,20 +2624,57 @@ namespace CatCursorWin
                     };
                     prims.Add(new Primitive
                     {
-                        Depth = Math.Max(crownDepth, cp.Depth + 0.04f),
-                        DrawBorder = (c, b) => { using (var wb = new SolidBrush(Color.White)) using (var wp = new Pen(Color.White, b * 1.75f) { LineJoin = LineJoin.Round }) { c.FillPolygon(wb, cPts); c.DrawPolygon(wp, cPts); } },
-                        DrawFill = c => { using (var br = new SolidBrush(app.HatColor)) using (var gem = new SolidBrush(Color.FromArgb(240, 72, 128))) { c.FillPolygon(br, cPts); c.FillEllipse(gem, cp.Sx - scale * 0.036f, cp.Sy - scale * 0.036f, scale * 0.072f, scale * 0.072f); } }
+                        Depth = Math.Max(hd.Depth + 0.08f, cp.Depth + 0.04f),
+                        DrawBorder = (c, b) =>
+                        {
+                            using (var wb = new SolidBrush(Color.White))
+                            using (var wp = new Pen(Color.White, b * 1.75f) { LineJoin = LineJoin.Round })
+                            {
+                                c.FillPolygon(wb, cPts);
+                                c.DrawPolygon(wp, cPts);
+                            }
+                        },
+                        DrawFill = c =>
+                        {
+                            using (var br = new SolidBrush(app.HatColor))
+                            using (var gem = new SolidBrush(Color.FromArgb(240, 72, 128)))
+                            {
+                                c.FillPolygon(br, cPts);
+                                c.FillEllipse(gem, cp.Sx - scale * 0.036f, cp.Sy - scale * 0.036f, scale * 0.072f, scale * 0.072f);
+                            }
+                        }
                     });
                 }
                 else if (app.HatStyle == HatStyle.Beret)
                 {
                     var bp = PH(new Vec3(-0.02f, 0.43f, 0.06f));
                     float rx = scale * 0.32f, ry = scale * 0.15f;
+                    float rotDeg = (float)(Math.Atan2(hRy, hRx) * 180.0 / Math.PI);
                     prims.Add(new Primitive
                     {
-                        Depth = Math.Max(crownDepth, bp.Depth + 0.04f),
-                        DrawBorder = (c, b) => { var st = c.Save(); c.TranslateTransform(bp.Sx, bp.Sy); c.RotateTransform(rotDeg); using (var wb = new SolidBrush(Color.White)) c.FillEllipse(wb, -(rx + b), -(ry + b), (rx + b) * 2f, (ry + b) * 2f); c.Restore(st); },
-                        DrawFill = c => { var st = c.Save(); c.TranslateTransform(bp.Sx, bp.Sy); c.RotateTransform(rotDeg); using (var br = new SolidBrush(app.HatColor)) using (var stem = new Pen(ContrastStroke(app.HatColor), Math.Max(1.6f, scale * 0.04f)) { StartCap = LineCap.Round, EndCap = LineCap.Round }) { c.FillEllipse(br, -rx, -ry, rx * 2f, ry * 2f); c.DrawLine(stem, 0f, -ry * 0.7f, scale * 0.04f, -ry * 1.25f); } c.Restore(st); }
+                        Depth = Math.Max(hd.Depth + 0.08f, bp.Depth + 0.04f),
+                        DrawBorder = (c, b) =>
+                        {
+                            var st = c.Save();
+                            c.TranslateTransform(bp.Sx, bp.Sy);
+                            c.RotateTransform(rotDeg);
+                            using (var wb = new SolidBrush(Color.White))
+                                c.FillEllipse(wb, -(rx + b), -(ry + b), (rx + b) * 2f, (ry + b) * 2f);
+                            c.Restore(st);
+                        },
+                        DrawFill = c =>
+                        {
+                            var st = c.Save();
+                            c.TranslateTransform(bp.Sx, bp.Sy);
+                            c.RotateTransform(rotDeg);
+                            using (var br = new SolidBrush(app.HatColor))
+                            using (var stem = new Pen(ContrastStroke(app.HatColor), Math.Max(1.6f, scale * 0.04f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                            {
+                                c.FillEllipse(br, -rx, -ry, rx * 2f, ry * 2f);
+                                c.DrawLine(stem, 0f, -ry * 0.7f, scale * 0.04f, -ry * 1.25f);
+                            }
+                            c.Restore(st);
+                        }
                     });
                 }
                 else if (app.HatStyle == HatStyle.FlowerClip)
@@ -3640,7 +2684,11 @@ namespace CatCursorWin
                     prims.Add(new Primitive
                     {
                         Depth = Math.Max(hd.Depth + 0.08f, fp.Depth + 0.04f),
-                        DrawBorder = (c, b) => { using (var wb = new SolidBrush(Color.White)) c.FillEllipse(wb, fp.Sx - (prR * 2f + b), fp.Sy - (prR * 2f + b), (prR * 2f + b) * 2f, (prR * 2f + b) * 2f); },
+                        DrawBorder = (c, b) =>
+                        {
+                            using (var wb = new SolidBrush(Color.White))
+                                c.FillEllipse(wb, fp.Sx - (prR * 2f + b), fp.Sy - (prR * 2f + b), (prR * 2f + b) * 2f, (prR * 2f + b) * 2f);
+                        },
                         DrawFill = c =>
                         {
                             using (var pBr = new SolidBrush(app.HatColor))
@@ -3649,214 +2697,14 @@ namespace CatCursorWin
                                 for (int k = 0; k < 5; k++)
                                 {
                                     float a = k * (float)(Math.PI * 2.0 / 5.0);
-                                    c.FillEllipse(pBr, fp.Sx + (float)Math.Cos(a) * prR * 0.95f - prR, fp.Sy + (float)Math.Sin(a) * prR * 0.95f - prR, prR * 2f, prR * 2f);
+                                    float px = fp.Sx + (float)Math.Cos(a) * prR * 0.95f;
+                                    float py = fp.Sy + (float)Math.Sin(a) * prR * 0.95f;
+                                    c.FillEllipse(pBr, px - prR, py - prR, prR * 2f, prR * 2f);
                                 }
                                 c.FillEllipse(ctr, fp.Sx - prR * 0.65f, fp.Sy - prR * 0.65f, prR * 1.3f, prR * 1.3f);
                             }
                         }
                     });
-                }
-                else if (app.HatStyle == HatStyle.WitchHat)
-                {
-                    var wp = PH(new Vec3(0.0f, 0.44f, 0f));
-                    float brimRx = scale * 0.42f, brimRy = scale * 0.14f, cw = scale * 0.23f, cH = scale * 0.48f;
-                    PointF[] cone =
-                    {
-                        new PointF(wp.Sx - hRx * cw, wp.Sy - hRy * cw),
-                        new PointF(wp.Sx + hUx * cH + hRx * cw * 0.55f, wp.Sy + hUy * cH + hRy * cw * 0.55f),
-                        new PointF(wp.Sx + hRx * cw, wp.Sy + hRy * cw)
-                    };
-                    prims.Add(new Primitive
-                    {
-                        Depth = Math.Max(crownDepth, wp.Depth + 0.04f),
-                        DrawBorder = (c, b) =>
-                        {
-                            var st = c.Save(); c.TranslateTransform(wp.Sx, wp.Sy); c.RotateTransform(rotDeg);
-                            using (var wb = new SolidBrush(Color.White)) c.FillEllipse(wb, -(brimRx + b), -(brimRy + b), (brimRx + b) * 2f, (brimRy + b) * 2f);
-                            c.Restore(st);
-                            using (var wpPen = new Pen(Color.White, b * 1.8f) { LineJoin = LineJoin.Round }) using (var wb = new SolidBrush(Color.White)) { c.FillPolygon(wb, cone); c.DrawPolygon(wpPen, cone); }
-                        },
-                        DrawFill = c =>
-                        {
-                            var st = c.Save(); c.TranslateTransform(wp.Sx, wp.Sy); c.RotateTransform(rotDeg);
-                            using (var hbr = new SolidBrush(app.HatColor)) c.FillEllipse(hbr, -brimRx, -brimRy, brimRx * 2f, brimRy * 2f);
-                            c.Restore(st);
-                            using (var hbr = new SolidBrush(app.HatColor))
-                            using (var band = new Pen(Color.FromArgb(245, 198, 62), Math.Max(1.8f, scale * 0.055f)))
-                            {
-                                c.FillPolygon(hbr, cone);
-                                c.DrawLine(band, Lerp(cone[0].X, cone[1].X, 0.14f), Lerp(cone[0].Y, cone[1].Y, 0.14f), Lerp(cone[2].X, cone[1].X, 0.14f), Lerp(cone[2].Y, cone[1].Y, 0.14f));
-                            }
-                        }
-                    });
-                }
-                else if (app.HatStyle == HatStyle.Halo)
-                {
-                    var haloP = PH(new Vec3(0.02f, 0.72f, 0f));
-                    float rx = scale * 0.27f, ry = scale * 0.088f;
-                    prims.Add(new Primitive
-                    {
-                        Depth = Math.Max(crownDepth, haloP.Depth + 0.04f),
-                        DrawBorder = (c, b) =>
-                        {
-                            var st = c.Save(); c.TranslateTransform(haloP.Sx, haloP.Sy); c.RotateTransform(rotDeg);
-                            using (var aura = new Pen(Color.FromArgb(145, 255, 246, 175), b * 2.2f)) c.DrawEllipse(aura, -rx, -ry, rx * 2f, ry * 2f);
-                            c.Restore(st);
-                        },
-                        DrawFill = c =>
-                        {
-                            var st = c.Save(); c.TranslateTransform(haloP.Sx, haloP.Sy); c.RotateTransform(rotDeg);
-                            using (var hp = new Pen(app.HatColor, Math.Max(2.2f, scale * 0.070f)))
-                            using (var hi = new Pen(Color.FromArgb(230, 255, 252, 224), Math.Max(1.0f, scale * 0.026f)))
-                            { c.DrawEllipse(hp, -rx, -ry, rx * 2f, ry * 2f); c.DrawEllipse(hi, -rx, -ry, rx * 2f, ry * 2f); }
-                            c.Restore(st);
-                        }
-                    });
-                }
-                else if (app.HatStyle == HatStyle.Headphones)
-                {
-                    var cupL = PH(new Vec3(0.02f, 0.04f, -0.46f));
-                    var cupR = PH(new Vec3(0.02f, 0.04f, 0.46f));
-                    var archTop = PH(new Vec3(0.02f, 0.56f, 0f));
-                    float cupRad = scale * 0.175f;
-                    prims.Add(new Primitive
-                    {
-                        Depth = hd.Depth + 0.068f,
-                        DrawBorder = (c, b) =>
-                        {
-                            using (var wp = new Pen(Color.White, scale * 0.08f + b * 1.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                                c.DrawCurve(wp, new[] { new PointF(cupL.Sx, cupL.Sy), new PointF(archTop.Sx, archTop.Sy), new PointF(cupR.Sx, cupR.Sy) }, 0.65f);
-                        },
-                        DrawFill = c =>
-                        {
-                            using (var bp = new Pen(app.HatColor, scale * 0.075f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                                c.DrawCurve(bp, new[] { new PointF(cupL.Sx, cupL.Sy), new PointF(archTop.Sx, archTop.Sy), new PointF(cupR.Sx, cupR.Sy) }, 0.65f);
-                        }
-                    });
-                    foreach (var cupPt in new[] { cupL, cupR })
-                    {
-                        var cpt = cupPt;
-                        prims.Add(new Primitive
-                        {
-                            Depth = cpt.Depth + 0.072f,
-                            DrawBorder = (c, b) => { using (var wb = new SolidBrush(Color.White)) c.FillEllipse(wb, cpt.Sx - (cupRad + b), cpt.Sy - (cupRad + b), (cupRad + b) * 2f, (cupRad + b) * 2f); },
-                            DrawFill = c =>
-                            {
-                                using (var br = new SolidBrush(app.HatColor))
-                                using (var pad = new SolidBrush(BlendColor(app.HatColor, Color.White, 0.35f)))
-                                {
-                                    c.FillEllipse(br, cpt.Sx - cupRad, cpt.Sy - cupRad, cupRad * 2f, cupRad * 2f);
-                                    c.FillEllipse(pad, cpt.Sx - cupRad * 0.56f, cpt.Sy - cupRad * 0.56f, cupRad * 1.12f, cupRad * 1.12f);
-                                }
-                            }
-                        });
-                    }
-                }
-                else if (app.HatStyle == HatStyle.SantaHat)
-                {
-                    var sp = PH(new Vec3(0.02f, 0.44f, 0f));
-                    float bw = scale * 0.27f;
-                    PointF tip = new PointF(sp.Sx + hUx * scale * 0.36f + hRx * scale * 0.28f, sp.Sy + hUy * scale * 0.36f + hRy * scale * 0.28f);
-                    PointF[] cone = { new PointF(sp.Sx - hRx * bw, sp.Sy - hRy * bw), tip, new PointF(sp.Sx + hRx * bw, sp.Sy + hRy * bw) };
-                    float cuffR = scale * 0.085f, pomR = scale * 0.088f;
-                    prims.Add(new Primitive
-                    {
-                        Depth = Math.Max(crownDepth, sp.Depth + 0.04f),
-                        DrawBorder = (c, b) =>
-                        {
-                            using (var wb = new SolidBrush(Color.White))
-                            using (var wp = new Pen(Color.White, b * 1.8f) { LineJoin = LineJoin.Round })
-                            {
-                                c.FillPolygon(wb, cone); c.DrawPolygon(wp, cone);
-                                DrawCapsule(c, new Projected { Sx = cone[0].X, Sy = cone[0].Y }, new Projected { Sx = cone[2].X, Sy = cone[2].Y }, cuffR + b, cuffR + b, Color.White);
-                                c.FillEllipse(wb, tip.X - (pomR + b), tip.Y - (pomR + b), (pomR + b) * 2f, (pomR + b) * 2f);
-                            }
-                        },
-                        DrawFill = c =>
-                        {
-                            using (var br = new SolidBrush(app.HatColor))
-                            using (var white = new SolidBrush(Color.FromArgb(252, 252, 255)))
-                            {
-                                c.FillPolygon(br, cone);
-                                DrawCapsule(c, new Projected { Sx = cone[0].X, Sy = cone[0].Y }, new Projected { Sx = cone[2].X, Sy = cone[2].Y }, cuffR, cuffR, Color.FromArgb(252, 252, 255));
-                                c.FillEllipse(white, tip.X - pomR, tip.Y - pomR, pomR * 2f, pomR * 2f);
-                            }
-                        }
-                    });
-                }
-                else if (app.HatStyle == HatStyle.PumpkinHat)
-                {
-                    var pp = PH(new Vec3(0.02f, 0.44f, 0f));
-                    float rx = scale * 0.27f, ry = scale * 0.19f;
-                    Color pCol = (app.HatColor.R > 220 && app.HatColor.G < 140) ? Color.FromArgb(236, 126, 38) : app.HatColor;
-                    prims.Add(new Primitive
-                    {
-                        Depth = Math.Max(crownDepth, pp.Depth + 0.04f),
-                        DrawBorder = (c, b) => { var st = c.Save(); c.TranslateTransform(pp.Sx, pp.Sy); c.RotateTransform(rotDeg); using (var wb = new SolidBrush(Color.White)) c.FillEllipse(wb, -(rx + b), -(ry + b), (rx + b) * 2f, (ry + b) * 2f); c.Restore(st); },
-                        DrawFill = c =>
-                        {
-                            var st = c.Save(); c.TranslateTransform(pp.Sx, pp.Sy); c.RotateTransform(rotDeg);
-                            using (var br = new SolidBrush(pCol))
-                            using (var rib = new Pen(AdjustBrightness(pCol, 0.72f), Math.Max(1.3f, scale * 0.030f)))
-                            using (var stem = new Pen(Color.FromArgb(72, 136, 56), Math.Max(2.2f, scale * 0.065f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                            {
-                                c.FillEllipse(br, -rx, -ry, rx * 2f, ry * 2f);
-                                c.DrawEllipse(rib, -rx * 0.45f, -ry * 0.96f, rx * 0.90f, ry * 1.92f);
-                                c.DrawLine(stem, 0f, -ry * 0.85f, scale * 0.05f, -ry * 1.45f);
-                            }
-                            c.Restore(st);
-                        }
-                    });
-                }
-                else if (app.HatStyle == HatStyle.StrawHat)
-                {
-                    var sp = PH(new Vec3(0.02f, 0.44f, 0f));
-                    float brimRx = scale * 0.44f, brimRy = scale * 0.14f, crRx = scale * 0.28f, crRy = scale * 0.16f;
-                    Color straw = BlendColor(app.HatColor, Color.FromArgb(242, 212, 132), 0.55f);
-                    prims.Add(new Primitive
-                    {
-                        Depth = Math.Max(crownDepth, sp.Depth + 0.04f),
-                        DrawBorder = (c, b) =>
-                        {
-                            var st = c.Save(); c.TranslateTransform(sp.Sx, sp.Sy); c.RotateTransform(rotDeg);
-                            using (var wb = new SolidBrush(Color.White))
-                            { c.FillEllipse(wb, -(brimRx + b), -(brimRy + b), (brimRx + b) * 2f, (brimRy + b) * 2f); c.FillEllipse(wb, -(crRx + b), -crRy * 1.6f - b, (crRx + b) * 2f, (crRy + b) * 2f); }
-                            c.Restore(st);
-                        },
-                        DrawFill = c =>
-                        {
-                            var st = c.Save(); c.TranslateTransform(sp.Sx, sp.Sy); c.RotateTransform(rotDeg);
-                            using (var sBr = new SolidBrush(straw))
-                            using (var band = new Pen(app.HatColor, Math.Max(2f, scale * 0.052f)))
-                            {
-                                c.FillEllipse(sBr, -brimRx, -brimRy, brimRx * 2f, brimRy * 2f);
-                                c.FillEllipse(sBr, -crRx, -crRy * 1.5f, crRx * 2f, crRy * 1.7f);
-                                c.DrawArc(band, -crRx * 0.96f, -crRy * 0.7f, crRx * 1.92f, crRy * 0.8f, 0f, 180f);
-                            }
-                            c.Restore(st);
-                        }
-                    });
-                }
-                else if (app.HatStyle == HatStyle.BunnyEars)
-                {
-                    foreach (float sideZ in new[] { -0.16f, 0.16f })
-                    {
-                        var earB = PH(new Vec3(-0.04f, 0.42f, sideZ));
-                        var earT = new Projected { Sx = earB.Sx + hUx * scale * 0.48f + hRx * sideZ * scale * 0.35f, Sy = earB.Sy + hUy * scale * 0.48f + hRy * sideZ * scale * 0.35f, Depth = earB.Depth };
-                        float erW = scale * 0.092f;
-                        prims.Add(new Primitive
-                        {
-                            Depth = Math.Max(hd.Depth + 0.07f, earB.Depth + 0.03f),
-                            DrawBorder = (c, b) => DrawCapsule(c, earB, earT, erW + b, erW * 0.85f + b, Color.White),
-                            DrawFill = c =>
-                            {
-                                DrawCapsule(c, earB, earT, erW, erW * 0.85f, app.HatColor);
-                                var innerB = new Projected { Sx = Lerp(earB.Sx, earT.Sx, 0.18f), Sy = Lerp(earB.Sy, earT.Sy, 0.18f) };
-                                var innerT = new Projected { Sx = Lerp(earB.Sx, earT.Sx, 0.84f), Sy = Lerp(earB.Sy, earT.Sy, 0.84f) };
-                                DrawCapsule(c, innerB, innerT, erW * 0.45f, erW * 0.38f, Color.FromArgb(248, 174, 198));
-                            }
-                        });
-                    }
                 }
             }
 
@@ -3995,92 +2843,6 @@ namespace CatCursorWin
                     }
                     using (var br = new SolidBrush(Color.FromArgb(242, 184, 48)))
                         g.FillPolygon(br, pts);
-                }
-            }
-
-            if (app.AuraStyle != AuraStyle.None)
-            {
-                float auraT = (Environment.TickCount & 0xFFFFFF) * 0.001f;
-                if (app.AuraStyle == AuraStyle.SparkleStars)
-                {
-                    for (int i = 0; i < 3; i++)
-                    {
-                        float ang = auraT * 1.9f + i * 2.094f;
-                        float sx = hd.Sx + (float)Math.Cos(ang) * scale * 0.72f;
-                        float sy = hd.Sy - scale * 0.62f + (float)Math.Sin(ang * 1.4f) * scale * 0.16f;
-                        float sr = scale * (0.075f + 0.025f * (float)Math.Sin(auraT * 4f + i));
-                        PointF[] spts = new PointF[8];
-                        for (int k = 0; k < 8; k++)
-                        {
-                            float rr = (k % 2 == 0) ? sr : sr * 0.34f;
-                            float a = k * (float)(Math.PI / 4.0);
-                            spts[k] = new PointF(sx + (float)Math.Cos(a) * rr, sy + (float)Math.Sin(a) * rr);
-                        }
-                        using (var sb = new SolidBrush(i % 2 == 0 ? Color.FromArgb(230, 248, 206, 68) : Color.FromArgb(220, app.HatColor)))
-                            g.FillPolygon(sb, spts);
-                    }
-                }
-                else if (app.AuraStyle == AuraStyle.SleepyMoon)
-                {
-                    float mx = hd.Sx - scale * 0.62f;
-                    float my = hd.Sy - scale * 0.85f + (float)Math.Sin(auraT * 2.1f) * scale * 0.06f;
-                    float mr = scale * 0.16f;
-                    using (var moonBr = new SolidBrush(Color.FromArgb(235, 248, 212, 82)))
-                    using (var cutBr = new SolidBrush(Color.FromArgb(239, 239, 239)))
-                    {
-                        g.FillEllipse(moonBr, mx - mr, my - mr, mr * 2f, mr * 2f);
-                        g.FillEllipse(cutBr, mx - mr * 0.35f, my - mr * 1.08f, mr * 1.7f, mr * 1.7f);
-                    }
-                }
-                else if (app.AuraStyle == AuraStyle.RainCloud)
-                {
-                    float cxC = hd.Sx + scale * 0.05f;
-                    float cyC = hd.Sy - scale * 1.05f + (float)Math.Sin(auraT * 2.2f) * scale * 0.04f;
-                    using (var clBr = new SolidBrush(Color.FromArgb(225, 214, 228, 246)))
-                    using (var drPen = new Pen(Color.FromArgb(200, 96, 178, 244), Math.Max(1.3f, scale * 0.036f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    {
-                        g.FillEllipse(clBr, cxC - scale * 0.28f, cyC - scale * 0.10f, scale * 0.56f, scale * 0.22f);
-                        g.FillEllipse(clBr, cxC - scale * 0.18f, cyC - scale * 0.20f, scale * 0.28f, scale * 0.22f);
-                        g.FillEllipse(clBr, cxC - scale * 0.02f, cyC - scale * 0.16f, scale * 0.24f, scale * 0.18f);
-                        for (int d = -1; d <= 1; d++)
-                        {
-                            float dropF = ((auraT * 1.8f + (d + 1) * 0.33f) % 1f);
-                            float dx = cxC + d * scale * 0.14f;
-                            float dy = cyC + scale * (0.14f + dropF * 0.24f);
-                            g.DrawLine(drPen, dx, dy, dx - scale * 0.03f, dy + scale * 0.08f);
-                        }
-                    }
-                }
-                else if (app.AuraStyle == AuraStyle.LoveHearts)
-                {
-                    for (int i = 0; i < 2; i++)
-                    {
-                        float pH = ((auraT * 0.85f + i * 0.5f) % 1f);
-                        int al = (int)(Math.Sin(pH * Math.PI) * 220);
-                        float hx = hd.Sx + (i == 0 ? -0.52f : 0.52f) * scale;
-                        float hy = hd.Sy - scale * (0.58f + pH * 0.42f);
-                        float hs = scale * 0.12f;
-                        using (var hb = new SolidBrush(Color.FromArgb(al, 244, 108, 152)))
-                        using (var path = new GraphicsPath())
-                        {
-                            path.AddBezier(hx, hy + hs * 0.65f, hx - hs * 1.1f, hy - hs * 0.1f, hx - hs * 0.55f, hy - hs * 0.9f, hx, hy - hs * 0.25f);
-                            path.AddBezier(hx, hy - hs * 0.25f, hx + hs * 0.55f, hy - hs * 0.9f, hx + hs * 1.1f, hy - hs * 0.1f, hx, hy + hs * 0.65f);
-                            g.FillPath(hb, path);
-                        }
-                    }
-                }
-                else if (app.AuraStyle == AuraStyle.AutumnLeaves)
-                {
-                    for (int i = 0; i < 3; i++)
-                    {
-                        float pL = ((auraT * 0.72f + i * 0.33f) % 1f);
-                        int al = (int)(Math.Sin(pL * Math.PI) * 220);
-                        float lx = hd.Sx + (float)Math.Sin(auraT * 2.5f + i * 2f) * scale * 0.52f;
-                        float ly = hd.Sy - scale * (0.98f - pL * 0.75f);
-                        Color lc = i == 0 ? Color.FromArgb(al, 234, 124, 48) : (i == 1 ? Color.FromArgb(al, 214, 72, 56) : Color.FromArgb(al, 240, 178, 52));
-                        using (var lb = new SolidBrush(lc))
-                            g.FillEllipse(lb, lx - scale * 0.08f, ly - scale * 0.05f, scale * 0.16f, scale * 0.10f);
-                    }
                 }
             }
 
@@ -4231,25 +2993,16 @@ namespace CatCursorWin
         private static int _meowIdx;
         private static readonly float[] MeowPresets = new[] { 1.0f, 1.12f, 0.92f };
         private static readonly Dictionary<int, byte[]> PurrCache = new Dictionary<int, byte[]>();
-        private static readonly Dictionary<int, byte[]> NibbleCache = new Dictionary<int, byte[]>();
-        public static VoicePack CurrentVoicePack = VoicePack.Classic;
 
         public static void PlayMeow(float volume, float pitchBoost = 1f)
         {
-            if (volume <= 0.02f || CurrentVoicePack == VoicePack.Silent) return;
-            if (CurrentVoicePack == VoicePack.TrillOnly)
-            {
-                PlayTrill(volume);
-                return;
-            }
-            VoicePack pack = CurrentVoicePack;
-            float voiceMul = pack == VoicePack.Kitten ? 1.38f : (pack == VoicePack.Chonky ? 0.72f : 1.0f);
-            float dur = pack == VoicePack.Kitten ? 0.27f : (pack == VoicePack.Chonky ? 0.43f : 0.34f);
-            float pVar = MeowPresets[(_meowIdx++) % MeowPresets.Length] * pitchBoost * voiceMul;
+            if (volume <= 0.02f) return;
+            float pVar = MeowPresets[(_meowIdx++) % MeowPresets.Length] * pitchBoost;
             System.Threading.ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
                 {
+                    float dur = 0.34f;
                     int sr = 22050;
                     double ph = 0.0;
                     byte[] wav = BuildWav(dur, sr, t =>
@@ -4273,8 +3026,7 @@ namespace CatCursorWin
 
         public static void PlayTrill(float volume)
         {
-            if (volume <= 0.02f || CurrentVoicePack == VoicePack.Silent) return;
-            float voiceMul = CurrentVoicePack == VoicePack.Kitten ? 1.28f : (CurrentVoicePack == VoicePack.Chonky ? 0.78f : 1.0f);
+            if (volume <= 0.02f) return;
             System.Threading.ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
@@ -4285,7 +3037,7 @@ namespace CatCursorWin
                     byte[] wav = BuildWav(dur, sr, t =>
                     {
                         float u = t / dur;
-                        float freq = Lerp(520f * voiceMul, 960f * voiceMul, u * u) * (1f + (float)Math.Sin(2.0 * Math.PI * 26.0 * t) * 0.045f);
+                        float freq = Lerp(520f, 960f, u * u) * (1f + (float)Math.Sin(2.0 * Math.PI * 26.0 * t) * 0.045f);
                         ph += 2.0 * Math.PI * freq / sr;
                         float env = (float)Math.Sin(Math.PI * u);
                         float roll = 0.68f + 0.32f * (float)Math.Sin(2.0 * Math.PI * 28.0 * t);
@@ -4302,32 +3054,18 @@ namespace CatCursorWin
 
         public static void PlayPurr(float volume)
         {
-            PlayPurrScaled(volume, 1f);
-        }
-
-        public static void PlayAsmrPurr(float volume)
-        {
-            PlayPurrScaled(volume, 0.42f);
-        }
-
-        private static void PlayPurrScaled(float volume, float softFactor)
-        {
-            float effVol = volume * softFactor;
-            if (effVol <= 0.015f || CurrentVoicePack == VoicePack.Silent) return;
-            VoicePack pack = CurrentVoicePack;
-            int qVol = Math.Max(1, Math.Min(20, (int)Math.Round(effVol * 20f)));
-            int key = qVol + ((int)pack << 8);
+            if (volume <= 0.02f) return;
+            int qVol = Math.Max(1, Math.Min(20, (int)Math.Round(volume * 20f)));
             byte[] cached;
             lock (CacheLock)
             {
-                if (!PurrCache.TryGetValue(key, out cached))
+                if (!PurrCache.TryGetValue(qVol, out cached))
                 {
                     float v = qVol / 20f;
                     float dur = 0.90f;
                     int sr = 22050;
                     double ph = 0.0;
                     uint seed = 0x51A7u;
-                    float purrPitch = pack == VoicePack.Kitten ? 1.18f : (pack == VoicePack.Chonky ? 0.78f : 1.0f);
                     cached = BuildWav(dur, sr, t =>
                     {
                         float u = t / dur;
@@ -4336,7 +3074,7 @@ namespace CatCursorWin
                             ? (float)Math.Sin(Math.PI * (u / 0.45f)) * 0.82f
                             : (float)Math.Sin(Math.PI * ((u - 0.45f) / 0.55f)) * 1.0f;
                         float fade = (u < 0.05f ? u / 0.05f : (u > 0.92f ? (1f - u) / 0.08f : 1f));
-                        float f0 = (64f + 8f * (float)Math.Sin(Math.PI * u * 2.0)) * purrPitch;
+                        float f0 = 64f + 8f * (float)Math.Sin(Math.PI * u * 2.0);
                         ph += 2.0 * Math.PI * f0 / sr;
                         float flutter = 0.42f + 0.58f * (0.5f + 0.5f * (float)Math.Sin(2.0 * Math.PI * 26.5 * t));
                         seed = seed * 1664525u + 1013904223u;
@@ -4344,7 +3082,7 @@ namespace CatCursorWin
                         float carrier = (float)(Math.Sin(ph) * 0.56 + Math.Sin(ph * 2.0) * 0.28 + Math.Sin(ph * 3.0) * 0.12 + softBreath);
                         return carrier * flutter * breathLobe * fade * v * 0.30f;
                     });
-                    PurrCache[key] = cached;
+                    PurrCache[qVol] = cached;
                 }
             }
             PlayWavAsync(cached);
@@ -4352,7 +3090,7 @@ namespace CatCursorWin
 
         public static void PlayPop(float volume)
         {
-            if (volume <= 0.02f || CurrentVoicePack == VoicePack.Silent) return;
+            if (volume <= 0.02f) return;
             int qVol = Math.Max(1, Math.Min(20, (int)Math.Round(volume * 20f)));
             byte[] cached;
             lock (CacheLock)
@@ -4373,36 +3111,6 @@ namespace CatCursorWin
                         return body * env * v * 0.20f;
                     });
                     PopCache[qVol] = cached;
-                }
-            }
-            PlayWavAsync(cached);
-        }
-
-        public static void PlayNibble(float volume)
-        {
-            if (volume <= 0.02f || CurrentVoicePack == VoicePack.Silent) return;
-            int qVol = Math.Max(1, Math.Min(20, (int)Math.Round(volume * 20f)));
-            byte[] cached;
-            lock (CacheLock)
-            {
-                if (!NibbleCache.TryGetValue(qVol, out cached))
-                {
-                    float v = qVol / 20f;
-                    float dur = 0.28f;
-                    int sr = 22050;
-                    double ph = 0.0;
-                    cached = BuildWav(dur, sr, t =>
-                    {
-                        int beat = (int)(t / 0.095f);
-                        float localT = t - beat * 0.095f;
-                        if (beat >= 3 || localT > 0.048f) return 0f;
-                        float u = localT / 0.048f;
-                        float freq = (540f + beat * 65f) - 290f * u;
-                        ph += 2.0 * Math.PI * freq / sr;
-                        float env = (float)Math.Sin(Math.PI * u);
-                        return (float)Math.Sin(ph) * env * v * 0.22f;
-                    });
-                    NibbleCache[qVol] = cached;
                 }
             }
             PlayWavAsync(cached);

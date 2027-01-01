@@ -34,7 +34,6 @@ namespace CatCursorWin
         public const int WM_MBUTTONDOWN = 0x0207;
         public const int WM_MBUTTONUP = 0x0208;
         public const int WM_MOUSEWHEEL = 0x020A;
-        public const int WM_XBUTTONDOWN = 0x020B;
         public const int WM_MOUSEHWHEEL = 0x020E;
 
         public const int WM_HOTKEY = 0x0312;
@@ -231,33 +230,6 @@ namespace CatCursorWin
 
         [DllImport("winmm.dll")]
         public static extern uint timeEndPeriod(uint uPeriod);
-
-        [StructLayout(LayoutKind.Sequential)]
-        public struct RECT
-        {
-            public int Left, Top, Right, Bottom;
-        }
-
-        [DllImport("user32.dll")]
-        public static extern IntPtr GetForegroundWindow();
-
-        [DllImport("user32.dll")]
-        public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
-
-        [DllImport("user32.dll")]
-        public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
-
-        [DllImport("user32.dll", CharSet = CharSet.Auto)]
-        public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
-
-        [DllImport("user32.dll")]
-        public static extern int GetWindowLong(IntPtr hWnd, int nIndex);
-
-        [DllImport("user32.dll")]
-        public static extern short GetAsyncKeyState(int vKey);
-
-        [DllImport("user32.dll")]
-        public static extern int GetSystemMetrics(int nIndex);
     }
 
     internal static class Win32CursorManager
@@ -427,56 +399,15 @@ namespace CatCursorWin
         public float Volume { get; private set; }
         public bool Muted { get; private set; }
         public float EffectiveVolume { get { return Muted ? 0f : Volume; } }
-        public TrailStyle TrailStyle { get; private set; }
-        public VoicePack VoicePack { get; private set; }
-        public int Mood { get; private set; }
-        public bool SeasonalAutoDress { get; private set; }
-        public bool PurrAsmr { get; private set; }
-        public bool PartyMode { get; private set; }
-        public int PomodoroMinutes { get; private set; }
-        public DateTime PomodoroNextUtc { get; private set; }
-        public string BreakBannerText { get; private set; }
-        public double BreakBannerUntilSec { get; private set; }
-        public CatAppearance EffectiveAppearance { get { return CatAppearance.ResolveEffective(Appearance, SeasonalAutoDress); } }
-        public event Action<string> PomodoroBreakTriggered;
-        public bool RespectTimeOfDay { get; private set; }
-        public bool AutoPauseFullscreen { get; private set; }
-        public string ExcludedProcesses { get; private set; }
-        public bool ShowBuddy { get; private set; }
-        public ToyMode ActiveToy { get; private set; }
-        public bool UserPaused { get; private set; }
-        public bool AutoPaused { get; private set; }
-        public string AutoPausedReason { get; private set; }
-        public bool CursorActive { get { return !UserPaused && !AutoPaused; } }
+        public bool CursorActive { get; private set; }
         public bool IsResting { get; private set; }
         public AnimationId ActiveAnim { get; private set; }
-        public List<SavedCatProfile> SavedProfiles { get; private set; }
-
-        public bool DesktopTreatActive { get; private set; }
-        public float DesktopTreatX { get; private set; }
-        public float DesktopTreatY { get; private set; }
-        private double _treatSpawnSec;
-        private bool _treatEating;
-        private double _treatEndSec;
-
-        public bool DesktopToyActive { get; private set; }
-        public ToyMode DesktopToyKind { get; private set; }
-        public float DesktopToyX { get; private set; }
-        public float DesktopToyY { get; private set; }
-        public float DesktopToyAngle { get; private set; }
-        private double _nextFeatherLeapSec;
-        private double _catnipEndSec;
 
         public float CatX { get; private set; }
         public float CatY { get; private set; }
         public float AngleRad { get; private set; }
         public float PointerX { get; private set; }
         public float PointerY { get; private set; }
-
-        private readonly List<CatRenderer.TrailParticle> _trails = new List<CatRenderer.TrailParticle>();
-        private float _lastTrailX;
-        private float _lastTrailY;
-        private int _trailSeed;
 
         private readonly Stopwatch _clock = Stopwatch.StartNew();
         private double _lastTickSec;
@@ -493,21 +424,8 @@ namespace CatCursorWin
         private float _dragStartX;
         private float _dragStartY;
         private bool _isDragging;
-        private bool _pollPrimed;
-        private bool _pollLeftDown;
-        private bool _wasPollLeftDown;
-        private bool _pollRightDown;
-        private bool _pollMidDown;
-        private bool _pollX1Down;
-        private bool _pollX2Down;
-        private float _pollDragStartX;
-        private float _pollDragStartY;
-        private double _lastHookLeftSec = -10.0;
-        private double _lastHookRightSec = -10.0;
-        private double _lastHookMidSec = -10.0;
-        private double _lastHookSideSec = -10.0;
 
-        // Yarn autonomous chase & 6-style play state
+        // Yarn autonomous chase & 3-style play state
         private YarnPlayPhase _yarnPhase = YarnPlayPhase.None;
         private float _yarnTargetX;
         private float _yarnTargetY;
@@ -517,7 +435,7 @@ namespace CatCursorWin
         private double _yarnPlayEndSec;
         private double _nextYarnNudgeSec;
 
-        // Stroke-based shake detector (works at any polling rate & gentle/slow vs fast shakes + petting)
+        // Stroke-based shake detector (works at any polling rate & gentle/slow vs fast shakes)
         private struct TurnEvent
         {
             public double Time;
@@ -542,22 +460,6 @@ namespace CatCursorWin
         private bool _pendingLeftClick;
         private bool _pendingRightClick;
         private bool _pendingMiddleClick;
-        private bool _pendingSideClick;
-        public sealed class PartyCompanionState
-        {
-            public float X;
-            public float Y;
-            public float AngleRad;
-            public AnimationId Anim;
-            public double AnimStartSec;
-            public float Prog;
-            public CatAppearance Appearance;
-        }
-        private float _desktopToyVx, _desktopToyVy;
-        private double _nextScratchSoundSec;
-        private double _nextBowlSoundSec;
-        private double _lastMoodDecaySec;
-        private readonly PartyCompanionState[] _partyCats = new PartyCompanionState[2];
         private bool _pendingScroll;
 
         private double _lastSleepPurrSec;
@@ -579,32 +481,12 @@ namespace CatCursorWin
             PointerMode = PointerMode.SubtleDot;
             Volume = 0.70f;
             Muted = false;
-            TrailStyle = TrailStyle.None;
-            VoicePack = VoicePack.Classic;
-            Mood = 88;
-            SeasonalAutoDress = false;
-            PurrAsmr = false;
-            PartyMode = false;
-            PomodoroMinutes = 0;
-            PomodoroNextUtc = DateTime.MinValue;
-            _lastMoodDecaySec = 0;
-            for (int pi = 0; pi < _partyCats.Length; pi++)
-                _partyCats[pi] = new PartyCompanionState { Anim = AnimationId.Sit, AngleRad = AngleRad };
-            RespectTimeOfDay = true;
-            AutoPauseFullscreen = true;
-            ExcludedProcesses = "photoshop,illustrator,figma,blender,afterfx";
-            ShowBuddy = false;
-            ActiveToy = ToyMode.Yarn;
-            SavedProfiles = CatAppearance.CreateStarterProfiles();
-            UserPaused = false;
-            AutoPaused = false;
-            AutoPausedReason = "";
+            CursorActive = true;
             ActiveAnim = AnimationId.Idle;
             AngleRad = (float)(Math.PI * 0.76);
             _targetAngleRad = AngleRad;
 
             LoadConfig();
-            CatSounds.CurrentVoicePack = VoicePack;
 
             NativeMethods.POINT pt;
             if (NativeMethods.GetCursorPos(out pt))
@@ -615,8 +497,6 @@ namespace CatCursorWin
                 _prevPtrY = pt.Y;
                 CatX = pt.X + 16f;
                 CatY = pt.Y - 8f;
-                _lastTrailX = CatX;
-                _lastTrailY = CatY;
             }
             _lastTickSec = _clock.Elapsed.TotalSeconds;
             _animStartSec = _lastTickSec;
@@ -631,7 +511,6 @@ namespace CatCursorWin
             {
                 string p = ConfigFilePath;
                 if (!File.Exists(p)) return;
-                var loadedProfiles = new List<SavedCatProfile>();
                 string[] lines = File.ReadAllLines(p);
                 for (int i = 0; i < lines.Length; i++)
                 {
@@ -649,37 +528,9 @@ namespace CatCursorWin
                         Volume = Math.Max(0f, Math.Min(1f, fv));
                     else if (k == "muted")
                         Muted = (v == "1");
-                    else if (k == "trail" && int.TryParse(v, out iv) && Enum.IsDefined(typeof(TrailStyle), iv))
-                        TrailStyle = (TrailStyle)iv;
-                    else if (k == "voice" && int.TryParse(v, out iv) && Enum.IsDefined(typeof(VoicePack), iv))
-                        VoicePack = (VoicePack)iv;
-                    else if (k == "mood" && int.TryParse(v, out iv))
-                        Mood = Math.Max(0, Math.Min(100, iv));
-                    else if (k == "seasonal")
-                        SeasonalAutoDress = (v == "1" || v == "true");
-                    else if (k == "purrasmr")
-                        PurrAsmr = (v == "1" || v == "true");
-                    else if (k == "partymode")
-                        PartyMode = (v == "1" || v == "true");
-                    else if (k == "pomodoro" && int.TryParse(v, out iv) && (iv == 0 || iv == 25 || iv == 50))
-                        PomodoroMinutes = iv;
-                    else if (k == "tod")
-                        RespectTimeOfDay = (v == "1");
-                    else if (k == "pausefs")
-                        AutoPauseFullscreen = (v == "1");
-                    else if (k == "excl")
-                        ExcludedProcesses = v;
-                    else if (k == "buddy")
-                        ShowBuddy = (v == "1");
                     else if (k == "appearance")
                         Appearance = CatAppearance.Deserialize(v);
-                    else if (k == "profile")
-                    {
-                        int bar = v.IndexOf('|');
-                        if (bar > 0) loadedProfiles.Add(new SavedCatProfile(v.Substring(0, bar), v.Substring(bar + 1)));
-                    }
                 }
-                if (loadedProfiles.Count > 0) SavedProfiles = loadedProfiles;
                 Skin = Appearance.Breed == CatBreed.OrangeTabby ? CatSkin.Orange : CatSkin.Black;
             }
             catch { }
@@ -697,20 +548,7 @@ namespace CatCursorWin
                 sb.AppendLine("ptr=" + ((int)PointerMode));
                 sb.AppendLine("vol=" + Volume.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
                 sb.AppendLine("muted=" + (Muted ? "1" : "0"));
-                sb.AppendLine("trail=" + ((int)TrailStyle));
-                sb.AppendLine("voice=" + ((int)VoicePack));
-                sb.AppendLine("mood=" + Mood);
-                sb.AppendLine("seasonal=" + (SeasonalAutoDress ? "1" : "0"));
-                sb.AppendLine("purrasmr=" + (PurrAsmr ? "1" : "0"));
-                sb.AppendLine("partymode=" + (PartyMode ? "1" : "0"));
-                sb.AppendLine("pomodoro=" + PomodoroMinutes);
-                sb.AppendLine("tod=" + (RespectTimeOfDay ? "1" : "0"));
-                sb.AppendLine("pausefs=" + (AutoPauseFullscreen ? "1" : "0"));
-                sb.AppendLine("excl=" + (ExcludedProcesses ?? ""));
-                sb.AppendLine("buddy=" + (ShowBuddy ? "1" : "0"));
                 sb.AppendLine("appearance=" + Appearance.Serialize());
-                for (int i = 0; i < SavedProfiles.Count; i++)
-                    sb.AppendLine("profile=" + SavedProfiles[i].Name.Replace("|", "").Replace("\r", "").Replace("\n", "") + "|" + SavedProfiles[i].ShareCode);
                 File.WriteAllText(p, sb.ToString());
             }
             catch { }
@@ -781,394 +619,11 @@ namespace CatCursorWin
             SetMuted(!Muted);
         }
 
-        public void SetTrailStyle(TrailStyle trail)
-        {
-            TrailStyle = trail;
-            lock (_inputLock) { _trails.Clear(); }
-            SaveConfig();
-            RaiseChanged();
-        }
-
-        public void SetVoicePack(VoicePack pack)
-        {
-            VoicePack = pack;
-            CatSounds.CurrentVoicePack = pack;
-            if (pack == VoicePack.Silent) Muted = true;
-            else if (Muted) { Muted = false; if (Volume <= 0.05f) Volume = 0.70f; }
-            SaveConfig();
-            RaiseChanged();
-        }
-
-        public void SetRespectTimeOfDay(bool on)
-        {
-            RespectTimeOfDay = on;
-            SaveConfig();
-            RaiseChanged();
-        }
-
-        public void SetAutoPauseFullscreen(bool on)
-        {
-            AutoPauseFullscreen = on;
-            SaveConfig();
-            RaiseChanged();
-        }
-
-        public void SetExcludedProcesses(string list)
-        {
-            ExcludedProcesses = (list ?? "").Trim();
-            SaveConfig();
-            RaiseChanged();
-        }
-
-        public void SetShowBuddy(bool show)
-        {
-            ShowBuddy = show;
-            SaveConfig();
-            RaiseChanged();
-        }
-
-        public void SetActiveToy(ToyMode toy)
-        {
-            ActiveToy = toy;
-            RaiseChanged();
-        }
-
-        public void SetSeasonalAutoDress(bool on)
-        {
-            SeasonalAutoDress = on;
-            SaveConfig();
-            RaiseChanged();
-        }
-
-        public void SetPurrAsmr(bool on)
-        {
-            PurrAsmr = on;
-            SaveConfig();
-            RaiseChanged();
-        }
-
-        public void SetPartyMode(bool on)
-        {
-            PartyMode = on;
-            if (on) RefreshPartyCompanions(true);
-            SaveConfig();
-            RaiseChanged();
-        }
-
-        public void SetPomodoroMinutes(int minutes)
-        {
-            PomodoroMinutes = (minutes == 25 || minutes == 50) ? minutes : 0;
-            PomodoroNextUtc = PomodoroMinutes > 0 ? DateTime.UtcNow.AddMinutes(PomodoroMinutes) : DateTime.MinValue;
-            SaveConfig();
-            RaiseChanged();
-        }
-
-        public void AdjustMood(int delta)
-        {
-            Mood = Math.Max(0, Math.Min(100, Mood + delta));
-        }
-
-        public bool IsBreakBannerActive
-        {
-            get { return _clock.Elapsed.TotalSeconds < BreakBannerUntilSec && !string.IsNullOrEmpty(BreakBannerText); }
-        }
-
-        public void TriggerPomodoroBreak(string message = null)
-        {
-            BreakBannerText = string.IsNullOrEmpty(message) ? "Stretch & sip water! Time for a quick break." : message;
-            BreakBannerUntilSec = _clock.Elapsed.TotalSeconds + 9.0;
-            if (PomodoroMinutes > 0)
-                PomodoroNextUtc = DateTime.UtcNow.AddMinutes(PomodoroMinutes);
-            CatSounds.PlayTrill(EffectiveVolume);
-            CatSounds.PlayMeow(EffectiveVolume, 1.06f);
-            TriggerOneShot(AnimationId.BreakWave, 3.2);
-            var ev = PomodoroBreakTriggered;
-            if (ev != null) ev(BreakBannerText);
-            RaiseChanged();
-        }
-
-        private CatAppearance ResolveCompanionAppearance(int idx)
-        {
-            int found = 0;
-            for (int i = 0; i < SavedProfiles.Count; i++)
-            {
-                CatAppearance app;
-                TrailStyle tr;
-                VoicePack vp;
-                if (CatAppearance.TryDecodeShareCode(SavedProfiles[i].ShareCode, out app, out tr, out vp))
-                {
-                    if (found == idx) return CatAppearance.ResolveEffective(app, SeasonalAutoDress);
-                    found++;
-                }
-            }
-            CatBreed fb = (idx == 0) ? CatBreed.Calico : CatBreed.Siamese;
-            if (fb == Appearance.Breed) fb = (idx == 0) ? CatBreed.OrangeTabby : CatBreed.RussianBlue;
-            return CatAppearance.ResolveEffective(CatAppearance.FromBreed(fb), SeasonalAutoDress);
-        }
-
-        private void RefreshPartyCompanions(bool resetPositions)
-        {
-            double now = _clock.Elapsed.TotalSeconds;
-            for (int i = 0; i < _partyCats.Length; i++)
-            {
-                if (_partyCats[i] == null) _partyCats[i] = new PartyCompanionState();
-                _partyCats[i].Appearance = ResolveCompanionAppearance(i);
-                if (resetPositions)
-                {
-                    _partyCats[i].X = CatX + (i == 0 ? -56f : 56f);
-                    _partyCats[i].Y = CatY + 28f;
-                    _partyCats[i].AngleRad = AngleRad;
-                    _partyCats[i].Anim = AnimationId.Sit;
-                    _partyCats[i].AnimStartSec = now;
-                }
-            }
-        }
-
-        public PartyCompanionState[] SnapshotPartyCompanions()
-        {
-            if (!PartyMode) return new PartyCompanionState[0];
-            lock (_inputLock)
-            {
-                RefreshPartyCompanions(false);
-                var list = new PartyCompanionState[_partyCats.Length];
-                for (int i = 0; i < _partyCats.Length; i++)
-                {
-                    PartyCompanionState src = _partyCats[i];
-                    list[i] = new PartyCompanionState
-                    {
-                        X = src.X,
-                        Y = src.Y,
-                        AngleRad = src.AngleRad,
-                        Anim = src.Anim,
-                        AnimStartSec = src.AnimStartSec,
-                        Appearance = src.Appearance ?? ResolveCompanionAppearance(i)
-                    };
-                }
-                return list;
-            }
-        }
-
-        public void UpdateToyChaseTarget(float screenX, float screenY)
-        {
-            lock (_inputLock)
-            {
-                if (_yarnPhase == YarnPlayPhase.Chasing || _yarnPhase == YarnPlayPhase.Dragging)
-                {
-                    _yarnTargetX = screenX;
-                    _yarnTargetY = screenY;
-                }
-                else if (DesktopToyActive)
-                {
-                    DesktopToyX = screenX;
-                    DesktopToyY = screenY;
-                }
-            }
-        }
-
-        public void SetDesktopToyVelocity(float vx, float vy)
-        {
-            lock (_inputLock)
-            {
-                _desktopToyVx = vx;
-                _desktopToyVy = vy;
-            }
-        }
-
-        public bool ApplyShareCode(string code)
-        {
-            CatAppearance app;
-            TrailStyle tr;
-            VoicePack vp;
-            if (!CatAppearance.TryDecodeShareCode(code, out app, out tr, out vp)) return false;
-            Appearance = app;
-            TrailStyle = tr;
-            VoicePack = vp;
-            CatSounds.CurrentVoicePack = vp;
-            Skin = Appearance.Breed == CatBreed.OrangeTabby ? CatSkin.Orange : CatSkin.Black;
-            SaveConfig();
-            RaiseChanged();
-            return true;
-        }
-
-        public void SaveProfile(string name)
-        {
-            string clean = string.IsNullOrEmpty(name) ? ("Custom " + (SavedProfiles.Count + 1)) : name.Trim();
-            string code = Appearance.EncodeShareCode(TrailStyle, VoicePack);
-            for (int i = 0; i < SavedProfiles.Count; i++)
-            {
-                if (SavedProfiles[i].Name.Equals(clean, StringComparison.OrdinalIgnoreCase))
-                {
-                    SavedProfiles[i].ShareCode = code;
-                    SaveConfig();
-                    RaiseChanged();
-                    return;
-                }
-            }
-            SavedProfiles.Add(new SavedCatProfile(clean, code));
-            SaveConfig();
-            RaiseChanged();
-        }
-
-        public void LoadProfile(int idx)
-        {
-            if (idx < 0 || idx >= SavedProfiles.Count) return;
-            ApplyShareCode(SavedProfiles[idx].ShareCode);
-            CatSounds.PlayTrill(EffectiveVolume);
-        }
-
-        public void DeleteProfile(int idx)
-        {
-            if (idx < 0 || idx >= SavedProfiles.Count) return;
-            SavedProfiles.RemoveAt(idx);
-            SaveConfig();
-            RaiseChanged();
-        }
-
         public void SetCursorActive(bool active)
         {
-            UserPaused = !active;
+            CursorActive = active;
             Win32CursorManager.ApplyMode(CursorActive, PointerMode);
             RaiseChanged();
-        }
-
-        public void CheckForegroundPause()
-        {
-            bool nextAuto = false;
-            string nextReason = "";
-            try
-            {
-                IntPtr fg = NativeMethods.GetForegroundWindow();
-                if (fg != IntPtr.Zero)
-                {
-                    var cls = new StringBuilder(128);
-                    NativeMethods.GetClassName(fg, cls, cls.Capacity);
-                    string clsName = cls.ToString();
-                    bool isShellDesktop = clsName == "Shell_TrayWnd" || clsName == "Progman" || clsName == "WorkerW" || clsName == "NotifyIconOverflowWindow" || clsName == "Windows.UI.Core.CoreWindow";
-
-                    uint pid;
-                    NativeMethods.GetWindowThreadProcessId(fg, out pid);
-                    int selfPid = Process.GetCurrentProcess().Id;
-
-                    if (pid != 0 && (int)pid != selfPid && !isShellDesktop)
-                    {
-                        string procName = "";
-                        try { procName = Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant(); } catch { }
-
-                        if (!string.IsNullOrEmpty(procName) && !string.IsNullOrEmpty(ExcludedProcesses))
-                        {
-                            string[] tokens = ExcludedProcesses.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                            for (int i = 0; i < tokens.Length; i++)
-                            {
-                                string tok = tokens[i].Trim().ToLowerInvariant().Replace(".exe", "");
-                                if (tok.Length >= 2 && procName.Contains(tok))
-                                {
-                                    nextAuto = true;
-                                    nextReason = procName;
-                                    break;
-                                }
-                            }
-                        }
-
-                        if (!nextAuto && AutoPauseFullscreen && procName != "explorer")
-                        {
-                            NativeMethods.RECT r;
-                            if (NativeMethods.GetWindowRect(fg, out r))
-                            {
-                                int rw = r.Right - r.Left;
-                                int rh = r.Bottom - r.Top;
-                                var scr = Screen.FromHandle(fg);
-                                int style = NativeMethods.GetWindowLong(fg, -16);
-                                bool hasCaption = (style & 0x00C00000) != 0;
-                                if (!hasCaption && rw >= scr.Bounds.Width - 2 && rh >= scr.Bounds.Height - 2 && r.Left <= scr.Bounds.Left + 2 && r.Top <= scr.Bounds.Top + 2)
-                                {
-                                    nextAuto = true;
-                                    nextReason = string.IsNullOrEmpty(procName) ? "Fullscreen" : (procName + " (fullscreen)");
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            catch { }
-
-            if (nextAuto != AutoPaused || (nextAuto && nextReason != AutoPausedReason))
-            {
-                AutoPaused = nextAuto;
-                AutoPausedReason = nextReason;
-                Win32CursorManager.ApplyMode(CursorActive, PointerMode);
-                RaiseChanged();
-            }
-        }
-
-        public void DropDesktopTreat(float? screenX = null, float? screenY = null)
-        {
-            double now = _clock.Elapsed.TotalSeconds;
-            lock (_inputLock)
-            {
-                DesktopToyActive = false;
-                _yarnPhase = YarnPlayPhase.None;
-                DesktopTreatX = screenX.HasValue ? screenX.Value : (PointerX + (float)Math.Cos(AngleRad) * 90f);
-                DesktopTreatY = screenY.HasValue ? screenY.Value : (PointerY + 25f);
-                DesktopTreatActive = true;
-                _treatEating = false;
-                _treatSpawnSec = now;
-                IsResting = false;
-                _oneShotEndSec = 0;
-            }
-            CatSounds.PlayTrill(EffectiveVolume);
-            RaiseChanged();
-        }
-
-        public void TriggerCatnip()
-        {
-            double now = _clock.Elapsed.TotalSeconds;
-            _catnipEndSec = now + 4.2;
-            AdjustMood(12);
-            CatSounds.PlayTrill(EffectiveVolume);
-            TriggerOneShot(AnimationId.Zoomies, 4.2);
-        }
-
-        public void ActivateDesktopToy(ToyMode toy, float? screenX = null, float? screenY = null)
-        {
-            double now = _clock.Elapsed.TotalSeconds;
-            lock (_inputLock)
-            {
-                DesktopTreatActive = false;
-                _yarnPhase = YarnPlayPhase.None;
-                DesktopToyKind = toy;
-                ActiveToy = toy;
-                bool sideProp = (toy == ToyMode.ScratchPost || toy == ToyMode.FoodBowl);
-                bool airProp = (toy == ToyMode.Butterfly || toy == ToyMode.PaperPlane);
-                DesktopToyX = screenX.HasValue ? screenX.Value : (sideProp ? PointerX + (float)Math.Cos(AngleRad) * 96f : (airProp ? PointerX + 115f : PointerX));
-                DesktopToyY = screenY.HasValue ? screenY.Value : (sideProp ? PointerY + 14f : (airProp ? PointerY - 46f : PointerY));
-                _desktopToyVx = (toy == ToyMode.PaperPlane) ? -145f : (toy == ToyMode.Butterfly ? 64f : 0f);
-                _desktopToyVy = (toy == ToyMode.PaperPlane) ? 42f : (toy == ToyMode.Butterfly ? -32f : 0f);
-                DesktopToyActive = (toy != ToyMode.Yarn);
-                _nextFeatherLeapSec = now + 0.4;
-                IsResting = false;
-                _oneShotEndSec = 0;
-            }
-            CatSounds.PlayPop(EffectiveVolume);
-            RaiseChanged();
-        }
-
-        public void ClearDesktopToy()
-        {
-            lock (_inputLock)
-            {
-                DesktopToyActive = false;
-                DesktopTreatActive = false;
-                if (_yarnPhase != YarnPlayPhase.None) _yarnPhase = YarnPlayPhase.None;
-            }
-            RaiseChanged();
-        }
-
-        public List<CatRenderer.TrailParticle> SnapshotTrails()
-        {
-            lock (_inputLock)
-            {
-                return new List<CatRenderer.TrailParticle>(_trails);
-            }
         }
 
         public void SetYarnDragging(bool dragging, float screenX, float screenY)
@@ -1273,11 +728,6 @@ namespace CatCursorWin
 
                 if (msg == NativeMethods.WM_MOUSEMOVE)
                 {
-                    if (_leftButtonDown && !_isDragging)
-                    {
-                        float distFromDown = (float)Math.Sqrt((x - _dragStartX) * (x - _dragStartX) + (y - _dragStartY) * (y - _dragStartY));
-                        if (distFromDown > 14f) _isDragging = true;
-                    }
                     if (_hasLastHook)
                     {
                         float dx = x - _lastHookX;
@@ -1285,6 +735,11 @@ namespace CatCursorWin
                         if (Math.Abs(dx) > 0.25f || Math.Abs(dy) > 0.25f)
                         {
                             _lastMoveSec = now;
+                            if (_leftButtonDown && !_isDragging)
+                            {
+                                float distFromDown = (float)Math.Sqrt((x - _dragStartX) * (x - _dragStartX) + (y - _dragStartY) * (y - _dragStartY));
+                                if (distFromDown > 14f) _isDragging = true;
+                            }
 
                             if (_yarnPhase == YarnPlayPhase.None)
                             {
@@ -1332,7 +787,6 @@ namespace CatCursorWin
                     _dragStartX = x;
                     _dragStartY = y;
                     _lastMoveSec = now;
-                    _lastHookLeftSec = now;
                     _pendingLeftClick = true;
                     wakeNow = true;
                 }
@@ -1344,22 +798,13 @@ namespace CatCursorWin
                 else if (msg == NativeMethods.WM_RBUTTONDOWN)
                 {
                     _lastMoveSec = now;
-                    _lastHookRightSec = now;
                     _pendingRightClick = true;
                     wakeNow = true;
                 }
                 else if (msg == NativeMethods.WM_MBUTTONDOWN)
                 {
                     _lastMoveSec = now;
-                    _lastHookMidSec = now;
                     _pendingMiddleClick = true;
-                    wakeNow = true;
-                }
-                else if (msg == NativeMethods.WM_XBUTTONDOWN)
-                {
-                    _lastMoveSec = now;
-                    _lastHookSideSec = now;
-                    _pendingSideClick = true;
                     wakeNow = true;
                 }
                 else if (msg == NativeMethods.WM_MOUSEWHEEL || msg == NativeMethods.WM_MOUSEHWHEEL)
@@ -1388,37 +833,12 @@ namespace CatCursorWin
             catch { return false; }
         }
 
-        private bool PollButtonEdge(int vk, ref bool wasDown, double now, double lastHookSec, bool skipIfHookRecent)
-        {
-            short raw = NativeMethods.GetAsyncKeyState(vk);
-            bool isDown = (raw & 0x8000) != 0;
-            bool latchPressed = (raw & 0x0001) != 0;
-            bool fired = false;
-            if (_pollPrimed)
-            {
-                bool hookRecent = skipIfHookRecent && (now - lastHookSec) < 0.16;
-                if (isDown && !wasDown)
-                {
-                    if (!hookRecent) fired = true;
-                }
-                else if (!isDown && latchPressed && !wasDown && !hookRecent)
-                {
-                    fired = true;
-                }
-            }
-            wasDown = isDown;
-            return fired;
-        }
-
         public CatPose StepFrame(float dpiScale, out float outCatX, out float outCatY, out float outAngle)
         {
             double now = _clock.Elapsed.TotalSeconds;
             float dt = (float)Math.Max(0.001, Math.Min(0.05, now - _lastTickSec));
             _lastTickSec = now;
 
-            bool swapped = NativeMethods.GetSystemMetrics(23) != 0;
-            int primaryVk = swapped ? 0x02 : 0x01;
-            int secondaryVk = swapped ? 0x01 : 0x02;
             NativeMethods.POINT sysPt;
             if (NativeMethods.GetCursorPos(out sysPt))
             {
@@ -1430,74 +850,10 @@ namespace CatCursorWin
                         PointerY = sysPt.Y;
                         _lastMoveSec = now;
                     }
-
-                    bool leftEdge = PollButtonEdge(primaryVk, ref _pollLeftDown, now, _lastHookLeftSec, true);
-                    if (_pollLeftDown)
-                    {
-                        if (leftEdge)
-                        {
-                            _pollDragStartX = sysPt.X;
-                            _pollDragStartY = sysPt.Y;
-                            if (!_leftButtonDown)
-                            {
-                                _leftButtonDown = true;
-                                _dragStartX = sysPt.X;
-                                _dragStartY = sysPt.Y;
-                                _isDragging = false;
-                                _pendingLeftClick = true;
-                                _lastMoveSec = now;
-                            }
-                        }
-                        if (!_isDragging)
-                        {
-                            float pDx = sysPt.X - _pollDragStartX;
-                            float pDy = sysPt.Y - _pollDragStartY;
-                            float hDx = sysPt.X - _dragStartX;
-                            float hDy = sysPt.Y - _dragStartY;
-                            if ((pDx * pDx + pDy * pDy) > 196f || (hDx * hDx + hDy * hDy) > 196f)
-                            {
-                                _isDragging = true;
-                                _lastMoveSec = now;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        if (leftEdge && !_leftButtonDown)
-                        {
-                            _pendingLeftClick = true;
-                            _lastMoveSec = now;
-                        }
-                        if (_wasPollLeftDown)
-                        {
-                            _leftButtonDown = false;
-                            _isDragging = false;
-                        }
-                    }
-                    _wasPollLeftDown = _pollLeftDown;
-
-                    if (PollButtonEdge(secondaryVk, ref _pollRightDown, now, _lastHookRightSec, true))
-                    {
-                        _pendingRightClick = true;
-                        _lastMoveSec = now;
-                    }
-                    if (PollButtonEdge(0x04, ref _pollMidDown, now, _lastHookMidSec, true))
-                    {
-                        _pendingMiddleClick = true;
-                        _lastMoveSec = now;
-                    }
-                    bool x1Edge = PollButtonEdge(0x05, ref _pollX1Down, now, _lastHookSideSec, true);
-                    bool x2Edge = PollButtonEdge(0x06, ref _pollX2Down, now, _lastHookSideSec, true);
-                    if (x1Edge || x2Edge)
-                    {
-                        _pendingSideClick = true;
-                        _lastMoveSec = now;
-                    }
-                    _pollPrimed = true;
                 }
             }
 
-            bool doLeft, doRight, doMiddle, doSide, doScroll, dragging;
+            bool doLeft, doRight, doMiddle, doScroll, dragging;
             bool doGentle = false, doHard = false;
             float px, py;
             double lastMove;
@@ -1513,10 +869,9 @@ namespace CatCursorWin
                 doLeft = _pendingLeftClick; _pendingLeftClick = false;
                 doRight = _pendingRightClick; _pendingRightClick = false;
                 doMiddle = _pendingMiddleClick; _pendingMiddleClick = false;
-                doSide = _pendingSideClick; _pendingSideClick = false;
                 doScroll = _pendingScroll; _pendingScroll = false;
 
-                // Evaluate stroke-based shake tiers & gentle back-and-forth petting
+                // Evaluate stroke-based shake tiers
                 while (_turnEvents.Count > 0 && now - _turnEvents[0].Time > 1.35)
                     _turnEvents.RemoveAt(0);
 
@@ -1543,7 +898,7 @@ namespace CatCursorWin
                         _turnEvents.Clear();
                         _lastShakeFireSec = now;
                     }
-                    else if (_turnEvents.Count >= 3 && allDist >= 36f)
+                    else if (_turnEvents.Count >= 3 && allDist >= 80f)
                     {
                         TurnEvent lastT = _turnEvents[_turnEvents.Count - 1];
                         bool mightBecomeHard = lastT.Speed > 950f && (now - lastT.Time) < 0.22;
@@ -1563,85 +918,23 @@ namespace CatCursorWin
                 yRelY = _yarnReleaseMouseY;
             }
 
-            // Age existing cursor trails
-            lock (_inputLock)
-            {
-                for (int i = _trails.Count - 1; i >= 0; i--)
-                {
-                    var tp = _trails[i];
-                    tp.Age += dt;
-                    if (tp.Age >= tp.Life) _trails.RemoveAt(i);
-                    else _trails[i] = tp;
-                }
-            }
-
-            // Cancel autonomous yarn play if user clicks, drags, or moves mouse noticeably away after release
-            if (yPhase == YarnPlayPhase.Chasing || yPhase == YarnPlayPhase.Playing)
+            // Cancel autonomous yarn play if user clicks or moves mouse noticeably away after release
+            if ((yPhase == YarnPlayPhase.Chasing || yPhase == YarnPlayPhase.Playing) && !dragging)
             {
                 float moveAway = (float)Math.Sqrt((px - yRelX) * (px - yRelX) + (py - yRelY) * (py - yRelY));
-                if (dragging || doLeft || doRight || doMiddle || moveAway > 125f * dpiScale)
+                if (doLeft || doRight || doMiddle || moveAway > 125f * dpiScale)
                 {
                     lock (_inputLock) { _yarnPhase = YarnPlayPhase.None; yPhase = YarnPlayPhase.None; }
                 }
             }
 
-            if (IsResting && (now - lastMove < 0.08 || doLeft || doRight || doMiddle || doSide || doScroll))
+            if (IsResting && (now - lastMove < 0.08 || doLeft || doRight || doMiddle || doScroll))
             {
                 IsResting = false;
-                bool morningWake = RespectTimeOfDay && DateTime.Now.Hour >= 6 && DateTime.Now.Hour < 11;
-                if (morningWake) CatSounds.PlayTrill(EffectiveVolume);
-                TriggerOneShot(morningWake ? AnimationId.Stretch : AnimationId.WakeUp, 1.0);
+                TriggerOneShot(AnimationId.WakeUp, 1.0);
             }
 
-            if (DesktopTreatActive && (doRight || doMiddle))
-            {
-                DesktopTreatActive = false;
-            }
-
-            if (DesktopTreatActive)
-            {
-                float toTx = DesktopTreatX - CatX;
-                float toTy = DesktopTreatY - CatY;
-                float tDist = (float)Math.Sqrt(toTx * toTx + toTy * toTy);
-                if (tDist > 6f)
-                {
-                    float tAng = (float)Math.Atan2(toTy, toTx);
-                    float diff = tAng - AngleRad;
-                    while (diff > Math.PI) diff -= (float)(Math.PI * 2.0);
-                    while (diff < -Math.PI) diff += (float)(Math.PI * 2.0);
-                    AngleRad += diff * Math.Min(1f, dt * 16f);
-                }
-                _targetAngleRad = AngleRad;
-                float goalX = DesktopTreatX - (float)Math.Cos(AngleRad) * 20f * SizeMultiplier * dpiScale;
-                float goalY = DesktopTreatY - (float)Math.Sin(AngleRad) * 12f * SizeMultiplier * dpiScale;
-                float gx = goalX - CatX, gy = goalY - CatY;
-                float gd = (float)Math.Sqrt(gx * gx + gy * gy);
-                if (!_treatEating)
-                {
-                    if (gd > 10f && now - _treatSpawnSec < 3.5)
-                    {
-                        CatX += gx * Math.Min(1f, dt * 9f);
-                        CatY += gy * Math.Min(1f, dt * 9f);
-                        if (ActiveAnim != AnimationId.Run) { ActiveAnim = AnimationId.Run; _animStartSec = now; }
-                    }
-                    else
-                    {
-                        _treatEating = true;
-                        _treatEndSec = now + 1.9;
-                        ActiveAnim = AnimationId.TreatNibble;
-                        _animStartSec = now;
-                        _oneShotEndSec = _treatEndSec;
-                        CatSounds.PlayNibble(EffectiveVolume);
-                    }
-                }
-                else if (now >= _treatEndSec)
-                {
-                    DesktopTreatActive = false;
-                    AdjustMood(8);
-                    CatSounds.PlayPurr(EffectiveVolume * 0.8f);
-                }
-            }
-            else if (doHard)
+            if (doHard)
             {
                 CatSounds.PlayMeow(EffectiveVolume, 1.18f);
                 TriggerOneShot(AnimationId.SpinFall, CatRig.GetDurationSeconds(AnimationId.SpinFall));
@@ -1726,7 +1019,6 @@ namespace CatCursorWin
                     if (stylePicked == 0 || stylePicked == 4) CatSounds.PlayTrill(EffectiveVolume);
                     else if (stylePicked == 1) CatSounds.PlayPop(EffectiveVolume);
                     else CatSounds.PlayPurr(EffectiveVolume);
-                    AdjustMood(6);
                 }
             }
             else if (yPhase == YarnPlayPhase.Playing)
@@ -1747,16 +1039,11 @@ namespace CatCursorWin
             }
             else
             {
-                // Normal mouse cursor tracking (+ desktop Laser / Feather / Box / Butterfly / Plane / Post / Bowl): pointer stays IN FRONT of the cat
+                // Normal mouse cursor tracking: pointer stays IN FRONT of the cat
                 if (doMiddle)
                 {
                     CatSounds.PlayTrill(EffectiveVolume);
                     TriggerOneShot(AnimationId.BothPaws, CatRig.GetDurationSeconds(AnimationId.BothPaws));
-                }
-                else if (doSide)
-                {
-                    CatSounds.PlayTrill(EffectiveVolume);
-                    TriggerOneShot(AnimationId.EarTwitch, CatRig.GetDurationSeconds(AnimationId.EarTwitch));
                 }
                 else if (doRight)
                 {
@@ -1770,132 +1057,23 @@ namespace CatCursorWin
                 }
                 else if (doScroll)
                 {
-                    if (ActiveAnim != AnimationId.EarTwitch && ActiveAnim != AnimationId.Roll)
+                    if (ActiveAnim != AnimationId.Roll)
                     {
                         _animStartSec = now;
-                        CatSounds.PlayPop(EffectiveVolume * 0.7f);
+                        CatSounds.PlayPurr(EffectiveVolume * 0.75f);
                     }
-                    ActiveAnim = AnimationId.EarTwitch;
+                    ActiveAnim = AnimationId.Roll;
                     _oneShotEndSec = now + 0.55;
                 }
 
-                float trackX = px;
-                float trackY = py;
-                bool nearStationaryToy = false;
-                AnimationId stationaryToyAnim = AnimationId.Idle;
-                if (!dragging && DesktopToyActive)
-                {
-                    if (DesktopToyKind == ToyMode.Laser)
-                    {
-                        DesktopToyX = px + (float)Math.Cos(now * 4.2) * 38f * dpiScale;
-                        DesktopToyY = py + (float)Math.Sin(now * 3.1) * 28f * dpiScale;
-                        trackX = DesktopToyX;
-                        trackY = DesktopToyY;
-                    }
-                    else if (DesktopToyKind == ToyMode.Feather)
-                    {
-                        DesktopToyX = px;
-                        DesktopToyY = py - 24f * dpiScale;
-                        DesktopToyAngle = (float)(now * 5.0);
-                        trackX = px;
-                        trackY = py;
-                        if (now >= _nextFeatherLeapSec && now > _oneShotEndSec)
-                        {
-                            _nextFeatherLeapSec = now + 1.55;
-                            CatSounds.PlayTrill(EffectiveVolume);
-                            TriggerOneShot(AnimationId.FeatherLeap, CatRig.GetDurationSeconds(AnimationId.FeatherLeap));
-                        }
-                    }
-                    else if (DesktopToyKind == ToyMode.CardboardBox)
-                    {
-                        float dBox = (float)Math.Sqrt((px - DesktopToyX) * (px - DesktopToyX) + (py - DesktopToyY) * (py - DesktopToyY));
-                        if (dBox < 65f * dpiScale)
-                        {
-                            trackX = DesktopToyX;
-                            trackY = DesktopToyY;
-                        }
-                    }
-                    else if (DesktopToyKind == ToyMode.Butterfly)
-                    {
-                        var wa = Screen.FromPoint(new Point((int)DesktopToyX, (int)DesktopToyY)).WorkingArea;
-                        DesktopToyX += (_desktopToyVx + (float)Math.Cos(now * 3.4) * 48f) * dt;
-                        DesktopToyY += (_desktopToyVy + (float)Math.Sin(now * 5.2) * 36f) * dt;
-                        if (DesktopToyX < wa.Left + 48) { DesktopToyX = wa.Left + 48; _desktopToyVx = Math.Abs(_desktopToyVx); }
-                        else if (DesktopToyX > wa.Right - 48) { DesktopToyX = wa.Right - 48; _desktopToyVx = -Math.Abs(_desktopToyVx); }
-                        if (DesktopToyY < wa.Top + 48) { DesktopToyY = wa.Top + 48; _desktopToyVy = Math.Abs(_desktopToyVy); }
-                        else if (DesktopToyY > wa.Bottom - 64) { DesktopToyY = wa.Bottom - 64; _desktopToyVy = -Math.Abs(_desktopToyVy); }
-                        DesktopToyAngle = (float)(now * 9.5);
-                        trackX = DesktopToyX;
-                        trackY = DesktopToyY;
-                        float dB = (float)Math.Sqrt((CatX - DesktopToyX) * (CatX - DesktopToyX) + (CatY - DesktopToyY) * (CatY - DesktopToyY));
-                        if (dB < 34f * dpiScale && now > _oneShotEndSec)
-                        {
-                            _desktopToyVx = -_desktopToyVx;
-                            _desktopToyVy = (float)(Math.Sin(now * 7.0) * 85.0);
-                            AdjustMood(3);
-                            CatSounds.PlayTrill(EffectiveVolume);
-                            TriggerOneShot(AnimationId.BothPaws, 0.55);
-                        }
-                    }
-                    else if (DesktopToyKind == ToyMode.PaperPlane)
-                    {
-                        var wa = Screen.FromPoint(new Point((int)DesktopToyX, (int)DesktopToyY)).WorkingArea;
-                        DesktopToyX += _desktopToyVx * dt;
-                        DesktopToyY += (_desktopToyVy + (float)Math.Sin(now * 4.2) * 30f) * dt;
-                        if (DesktopToyX < wa.Left + 48) { DesktopToyX = wa.Left + 48; _desktopToyVx = Math.Abs(_desktopToyVx); }
-                        else if (DesktopToyX > wa.Right - 48) { DesktopToyX = wa.Right - 48; _desktopToyVx = -Math.Abs(_desktopToyVx); }
-                        if (DesktopToyY < wa.Top + 48) { DesktopToyY = wa.Top + 48; _desktopToyVy = Math.Abs(_desktopToyVy); }
-                        else if (DesktopToyY > wa.Bottom - 64) { DesktopToyY = wa.Bottom - 64; _desktopToyVy = -Math.Abs(_desktopToyVy); }
-                        DesktopToyAngle = (float)Math.Atan2(_desktopToyVy, _desktopToyVx);
-                        trackX = DesktopToyX;
-                        trackY = DesktopToyY;
-                        float dP = (float)Math.Sqrt((CatX - DesktopToyX) * (CatX - DesktopToyX) + (CatY - DesktopToyY) * (CatY - DesktopToyY));
-                        if (dP < 36f * dpiScale && now > _oneShotEndSec)
-                        {
-                            _desktopToyVx = -_desktopToyVx * 0.96f;
-                            _desktopToyVy = (CatY < wa.Top + wa.Height * 0.5f) ? 62f : -62f;
-                            AdjustMood(3);
-                            CatSounds.PlayPop(EffectiveVolume);
-                            TriggerOneShot(AnimationId.BothPaws, 0.5);
-                        }
-                    }
-                    else if (DesktopToyKind == ToyMode.ScratchPost || DesktopToyKind == ToyMode.FoodBowl)
-                    {
-                        float dProp = (float)Math.Sqrt((px - DesktopToyX) * (px - DesktopToyX) + (py - DesktopToyY) * (py - DesktopToyY));
-                        if (dProp < 120f * dpiScale || (now - lastMove) > 0.75)
-                        {
-                            trackX = DesktopToyX;
-                            trackY = DesktopToyY;
-                            float dCatProp = (float)Math.Sqrt((CatX - DesktopToyX) * (CatX - DesktopToyX) + (CatY - DesktopToyY) * (CatY - DesktopToyY));
-                            if (dCatProp < 44f * dpiScale)
-                            {
-                                nearStationaryToy = true;
-                                stationaryToyAnim = (DesktopToyKind == ToyMode.ScratchPost) ? AnimationId.ScratchPost : AnimationId.TreatNibble;
-                                if (DesktopToyKind == ToyMode.ScratchPost && now > _nextScratchSoundSec)
-                                {
-                                    _nextScratchSoundSec = now + 0.95;
-                                    AdjustMood(2);
-                                    CatSounds.PlayPop(EffectiveVolume * 0.55f);
-                                }
-                                else if (DesktopToyKind == ToyMode.FoodBowl && now > _nextBowlSoundSec)
-                                {
-                                    _nextBowlSoundSec = now + 1.45;
-                                    AdjustMood(4);
-                                    CatSounds.PlayPurr(EffectiveVolume * 0.48f);
-                                }
-                            }
-                        }
-                    }
-                }
-
-                float moveDx = trackX - _prevPtrX;
-                float moveDy = trackY - _prevPtrY;
+                float moveDx = px - _prevPtrX;
+                float moveDy = py - _prevPtrY;
                 float ptrMoveDist = (float)Math.Sqrt(moveDx * moveDx + moveDy * moveDy);
-                _prevPtrX = trackX;
-                _prevPtrY = trackY;
+                _prevPtrX = px;
+                _prevPtrY = py;
 
-                float toPtrX = trackX - CatX;
-                float toPtrY = trackY - CatY;
+                float toPtrX = px - CatX;
+                float toPtrY = py - CatY;
                 float toPtrDist = (float)Math.Sqrt(toPtrX * toPtrX + toPtrY * toPtrY);
 
                 // Track the user's true last mouse movement vector (supports up/down without sideways drift)
@@ -1935,16 +1113,11 @@ namespace CatCursorWin
                 else
                     AngleRad = _targetAngleRad;
 
-                bool insideBox = !dragging && DesktopToyActive && DesktopToyKind == ToyMode.CardboardBox &&
-                    Math.Abs(CatX - DesktopToyX) < 38f * dpiScale && Math.Abs(CatY - DesktopToyY) < 34f * dpiScale;
-                float baseLead = (!dragging && DesktopToyActive && DesktopToyKind == ToyMode.CardboardBox &&
-                    Math.Sqrt((px - DesktopToyX) * (px - DesktopToyX) + (py - DesktopToyY) * (py - DesktopToyY)) < 65f * dpiScale)
-                    ? 0f
-                    : (dragging
-                        ? 22f * SizeMultiplier * dpiScale
-                        : (PointerMode == PointerMode.Hidden ? 13f : 19f) * SizeMultiplier * dpiScale);
-                float targetX = trackX - (float)Math.Cos(AngleRad) * baseLead;
-                float targetY = trackY - (float)Math.Sin(AngleRad) * (baseLead * 0.62f);
+                float baseLead = dragging
+                    ? 22f * SizeMultiplier * dpiScale
+                    : (PointerMode == PointerMode.Hidden ? 13f : 19f) * SizeMultiplier * dpiScale;
+                float targetX = px - (float)Math.Cos(AngleRad) * baseLead;
+                float targetY = py - (float)Math.Sin(AngleRad) * (baseLead * 0.62f);
 
                 float dx = targetX - CatX;
                 float dy = targetY - CatY;
@@ -1970,33 +1143,20 @@ namespace CatCursorWin
                     ActiveAnim = AnimationId.Stretch;
                     _oneShotEndSec = now + 0.12;
                 }
-                else if (now < _catnipEndSec)
-                {
-                    if (ActiveAnim != AnimationId.Zoomies) _animStartSec = now;
-                    ActiveAnim = AnimationId.Zoomies;
-                }
                 else if (!IsResting && now > _oneShotEndSec)
                 {
                     double idleSec = now - lastMove;
-                    int hr = DateTime.Now.Hour;
-                    bool isNight = RespectTimeOfDay && (hr >= 20 || hr < 6);
-                    double sleepThreshold = isNight ? 4.8 : 8.0;
-                    double lieThreshold = isNight ? 3.8 : 6.8;
                     AnimationId nextAnim = ActiveAnim;
 
-                    if (insideBox)
-                        nextAnim = AnimationId.BoxPeek;
-                    else if (nearStationaryToy)
-                        nextAnim = stationaryToyAnim;
-                    else if (dist > 52f * SizeMultiplier * dpiScale)
+                    if (dist > 52f * SizeMultiplier * dpiScale)
                         nextAnim = AnimationId.Run;
                     else if (dist > 4.2f)
                         nextAnim = AnimationId.Walk;
                     else if (IsSystemCursorBusy())
                         nextAnim = AnimationId.Loading;
-                    else if (idleSec > sleepThreshold)
+                    else if (idleSec > 8.0)
                         nextAnim = AnimationId.Sleep;
-                    else if (idleSec > lieThreshold)
+                    else if (idleSec > 6.8)
                         nextAnim = AnimationId.LieDown;
                     else if (idleSec > 2.2)
                         nextAnim = AnimationId.Sit;
@@ -2010,111 +1170,13 @@ namespace CatCursorWin
                         if (nextAnim == AnimationId.Sleep)
                         {
                             _lastSleepPurrSec = now;
-                            if (PurrAsmr) CatSounds.PlayAsmrPurr(EffectiveVolume);
-                            else CatSounds.PlayPurr(EffectiveVolume * (isNight ? 0.50f : 0.65f));
+                            CatSounds.PlayPurr(EffectiveVolume * 0.65f);
                         }
                     }
-                    else if (ActiveAnim == AnimationId.Sleep && now - _lastSleepPurrSec > (PurrAsmr ? 2.3 : 11.5))
+                    else if (ActiveAnim == AnimationId.Sleep && now - _lastSleepPurrSec > 11.5)
                     {
                         _lastSleepPurrSec = now;
-                        if (PurrAsmr) CatSounds.PlayAsmrPurr(EffectiveVolume);
-                        else CatSounds.PlayPurr(EffectiveVolume * 0.55f);
-                    }
-                }
-            }
-
-            if (doGentle) AdjustMood(6);
-            if (_lastMoodDecaySec <= 0) _lastMoodDecaySec = now;
-            if (now - _lastMoodDecaySec > 45.0)
-            {
-                _lastMoodDecaySec = now;
-                if (Mood > 60) Mood--;
-            }
-
-            if (PomodoroMinutes > 0)
-            {
-                if (PomodoroNextUtc == DateTime.MinValue)
-                    PomodoroNextUtc = DateTime.UtcNow.AddMinutes(PomodoroMinutes);
-                else if (DateTime.UtcNow >= PomodoroNextUtc)
-                    TriggerPomodoroBreak();
-            }
-
-            if (PartyMode)
-            {
-                RefreshPartyCompanions(false);
-                float formationDist = 48f * SizeMultiplier * dpiScale;
-                for (int pi = 0; pi < _partyCats.Length; pi++)
-                {
-                    PartyCompanionState pc = _partyCats[pi];
-                    float slotAng = AngleRad + (pi == 0 ? 2.45f : -2.45f);
-                    float goalX = CatX + (float)Math.Cos(slotAng) * formationDist * (pi == 0 ? 1f : 1.18f);
-                    float goalY = CatY + (float)Math.Sin(slotAng) * formationDist * 0.68f + (pi == 0 ? 10f : 14f);
-                    float pdx = goalX - pc.X;
-                    float pdy = goalY - pc.Y;
-                    float pdist = (float)Math.Sqrt(pdx * pdx + pdy * pdy);
-                    if (pdist > 540f)
-                    {
-                        pc.X = goalX;
-                        pc.Y = goalY;
-                        pdist = 0f;
-                    }
-                    else
-                    {
-                        float rate = (pi == 0 ? 10.5f : 8.2f);
-                        float pstep = Math.Min(1f, dt * rate);
-                        pc.X += pdx * pstep;
-                        pc.Y += pdy * pstep;
-                    }
-                    float wantAng = (pdist > 14f) ? (float)Math.Atan2(pdy, pdx) : AngleRad;
-                    float pad = wantAng - pc.AngleRad;
-                    while (pad > Math.PI) pad -= (float)(Math.PI * 2.0);
-                    while (pad < -Math.PI) pad += (float)(Math.PI * 2.0);
-                    pc.AngleRad += pad * Math.Min(1f, dt * 11f);
-
-                    AnimationId pAnim;
-                    if (IsBreakBannerActive) pAnim = AnimationId.BreakWave;
-                    else if (now < _catnipEndSec) pAnim = AnimationId.Zoomies;
-                    else if (ActiveAnim == AnimationId.Sleep) pAnim = AnimationId.Sleep;
-                    else if (pdist > 44f * SizeMultiplier * dpiScale) pAnim = AnimationId.Run;
-                    else if (pdist > 6f) pAnim = AnimationId.Walk;
-                    else pAnim = ((pi == 1 && ActiveAnim == AnimationId.Sit) ? AnimationId.EarTwitch : AnimationId.Sit);
-                    if (pAnim != pc.Anim)
-                    {
-                        pc.Anim = pAnim;
-                        pc.AnimStartSec = now;
-                    }
-                    var pMeta = CatRig.GetMeta(pc.Anim);
-                    double pEl = now - pc.AnimStartSec;
-                    pc.Prog = pMeta.Loop
-                        ? (float)((pEl / pMeta.DurationSeconds) % 1.0)
-                        : (float)Math.Min(0.999, pEl / pMeta.DurationSeconds);
-                }
-            }
-
-            // Spawn cursor trails behind moving cat (or Sparkles during Catnip!)
-            TrailStyle emitTrail = now < _catnipEndSec && TrailStyle == TrailStyle.None ? TrailStyle.Sparkles : TrailStyle;
-            if (emitTrail != TrailStyle.None)
-            {
-                float tdx = CatX - _lastTrailX, tdy = CatY - _lastTrailY;
-                float tdist = (float)Math.Sqrt(tdx * tdx + tdy * tdy);
-                float spacing = (emitTrail == TrailStyle.PawPrints ? 26f : 18f) * dpiScale;
-                if (tdist >= spacing || (now < _catnipEndSec && _trails.Count < 16))
-                {
-                    _lastTrailX = CatX;
-                    _lastTrailY = CatY;
-                    lock (_inputLock)
-                    {
-                        if (_trails.Count >= 40) _trails.RemoveAt(0);
-                        _trails.Add(new CatRenderer.TrailParticle
-                        {
-                            X = CatX - (float)Math.Cos(AngleRad) * 14f * SizeMultiplier * dpiScale,
-                            Y = CatY + 4f * dpiScale,
-                            Age = 0f,
-                            Life = emitTrail == TrailStyle.PawPrints ? 1.15f : 0.78f,
-                            Scale = 7.5f * SizeMultiplier * dpiScale,
-                            Angle = AngleRad * (float)(180.0 / Math.PI) + 90f,
-                            Seed = _trailSeed++
-                        });
+                        CatSounds.PlayPurr(EffectiveVolume * 0.55f);
                     }
                 }
             }
@@ -2237,171 +1299,21 @@ namespace CatCursorWin
             CatPose pose = _ctrl.StepFrame(dpi, out catX, out catY, out angle);
 
             float scale = 23f * _ctrl.SizeMultiplier * dpi;
-            var trails = _ctrl.SnapshotTrails();
-            var party = _ctrl.SnapshotPartyCompanions();
-            bool showBanner = _ctrl.IsBreakBannerActive;
-            bool hasExtras = trails.Count > 0 || _ctrl.DesktopTreatActive || _ctrl.DesktopToyActive || party.Length > 0 || showBanner;
-            int w, h, screenLeft, screenTop;
-            if (!hasExtras)
-            {
-                w = Math.Max(200, (int)Math.Ceiling(scale * 9.2f));
-                h = Math.Max(200, (int)Math.Ceiling(scale * 9.2f));
-                screenLeft = (int)Math.Round(catX - w * 0.5f);
-                screenTop = (int)Math.Round(catY - h * 0.62f);
-            }
-            else
-            {
-                float pad = scale * 4.8f;
-                float minX = catX - pad, maxX = catX + pad;
-                float minY = catY - pad, maxY = catY + pad;
-                for (int i = 0; i < trails.Count; i++)
-                {
-                    float trPad = 28f * dpi;
-                    minX = Math.Min(minX, trails[i].X - trPad);
-                    maxX = Math.Max(maxX, trails[i].X + trPad);
-                    minY = Math.Min(minY, trails[i].Y - trPad);
-                    maxY = Math.Max(maxY, trails[i].Y + trPad);
-                }
-                for (int i = 0; i < party.Length; i++)
-                {
-                    float pPad = scale * 4.2f;
-                    minX = Math.Min(minX, party[i].X - pPad);
-                    maxX = Math.Max(maxX, party[i].X + pPad);
-                    minY = Math.Min(minY, party[i].Y - pPad);
-                    maxY = Math.Max(maxY, party[i].Y + pPad);
-                }
-                if (_ctrl.DesktopTreatActive)
-                {
-                    minX = Math.Min(minX, _ctrl.DesktopTreatX - 48f * dpi);
-                    maxX = Math.Max(maxX, _ctrl.DesktopTreatX + 48f * dpi);
-                    minY = Math.Min(minY, _ctrl.DesktopTreatY - 48f * dpi);
-                    maxY = Math.Max(maxY, _ctrl.DesktopTreatY + 48f * dpi);
-                }
-                if (_ctrl.DesktopToyActive)
-                {
-                    minX = Math.Min(minX, _ctrl.DesktopToyX - 75f * dpi);
-                    maxX = Math.Max(maxX, _ctrl.DesktopToyX + 75f * dpi);
-                    minY = Math.Min(minY, _ctrl.DesktopToyY - 75f * dpi);
-                    maxY = Math.Max(maxY, _ctrl.DesktopToyY + 75f * dpi);
-                }
-                if (showBanner)
-                {
-                    minX = Math.Min(minX, catX - 140f * dpi);
-                    maxX = Math.Max(maxX, catX + 140f * dpi);
-                    minY = Math.Min(minY, catY - scale * 5.6f);
-                }
-                minX = Math.Max(catX - 580f, minX);
-                maxX = Math.Min(catX + 580f, maxX);
-                minY = Math.Max(catY - 580f, minY);
-                maxY = Math.Min(catY + 580f, maxY);
-                screenLeft = (int)Math.Floor(minX);
-                screenTop = (int)Math.Floor(minY);
-                w = Math.Max(200, (int)Math.Ceiling(maxX - minX));
-                h = Math.Max(200, (int)Math.Ceiling(maxY - minY));
-            }
+            int w = Math.Max(200, (int)Math.Ceiling(scale * 9.2f));
+            int h = Math.Max(200, (int)Math.Ceiling(scale * 9.2f));
             EnsureCanvas(w, h);
 
-            CatAppearance effApp = _ctrl.EffectiveAppearance;
             using (Graphics g = Graphics.FromImage(_canvasBmp))
             {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.Clear(Color.Transparent);
-
-                if (trails.Count > 0)
-                {
-                    var localTrails = new List<CatRenderer.TrailParticle>(trails.Count);
-                    for (int i = 0; i < trails.Count; i++)
-                    {
-                        var tp = trails[i];
-                        tp.X -= screenLeft;
-                        tp.Y -= screenTop;
-                        localTrails.Add(tp);
-                    }
-                    TrailStyle drawStyle = _ctrl.TrailStyle == TrailStyle.None ? TrailStyle.Sparkles : _ctrl.TrailStyle;
-                    CatRenderer.DrawTrailParticles(g, drawStyle, localTrails, effApp.PatchColor);
-                }
-
-                if (_ctrl.DesktopToyActive && _ctrl.DesktopToyKind == ToyMode.CardboardBox)
-                    CatRenderer.DrawCardboardBox(g, _ctrl.DesktopToyX - screenLeft, _ctrl.DesktopToyY - screenTop, dpi, true);
-
-                // Depth-sort main cat + optional Multi-Cat Party companions by Y
-                int totalCats = 1 + party.Length;
-                int[] order = new int[totalCats];
-                float[] ys = new float[totalCats];
-                order[0] = -1;
-                ys[0] = catY;
-                for (int i = 0; i < party.Length; i++)
-                {
-                    order[i + 1] = i;
-                    ys[i + 1] = party[i].Y;
-                }
-                for (int a = 0; a < totalCats; a++)
-                {
-                    for (int b = a + 1; b < totalCats; b++)
-                    {
-                        if (ys[b] < ys[a])
-                        {
-                            float tySort = ys[a]; ys[a] = ys[b]; ys[b] = tySort;
-                            int tiSort = order[a]; order[a] = order[b]; order[b] = tiSort;
-                        }
-                    }
-                }
-                for (int k = 0; k < totalCats; k++)
-                {
-                    int idx = order[k];
-                    if (idx < 0)
-                    {
-                        CatRenderer.Render(g, effApp, pose, angle, catX - screenLeft, catY - screenTop, scale, true, false);
-                    }
-                    else
-                    {
-                        var pc = party[idx];
-                        var pPose = CatRig.Evaluate(pc.Anim, pc.Prog);
-                        CatRenderer.Render(g, pc.Appearance, pPose, pc.AngleRad, pc.X - screenLeft, pc.Y - screenTop, scale * 0.86f, true, false);
-                    }
-                }
-
-                if (_ctrl.DesktopToyActive)
-                {
-                    float tx = _ctrl.DesktopToyX - screenLeft;
-                    float ty = _ctrl.DesktopToyY - screenTop;
-                    if (_ctrl.DesktopToyKind == ToyMode.CardboardBox)
-                        CatRenderer.DrawCardboardBox(g, tx, ty, dpi, false);
-                    else
-                        CatRenderer.DrawToyProp(g, _ctrl.DesktopToyKind, tx, ty, dpi, _ctrl.DesktopToyAngle, false);
-                }
-
-                if (_ctrl.DesktopTreatActive)
-                    CatRenderer.DrawToyProp(g, ToyMode.Yarn, _ctrl.DesktopTreatX - screenLeft, _ctrl.DesktopTreatY - screenTop, dpi, 0f, true);
-
-                if (showBanner)
-                {
-                    float bx = catX - screenLeft;
-                    float by = Math.Max(14f * dpi, catY - screenTop - scale * 3.9f);
-                    string bText = "Stretch & sip water!";
-                    using (var bf = new Font("Segoe UI", 8.2f * dpi, FontStyle.Bold))
-                    {
-                        SizeF bs = g.MeasureString(bText, bf);
-                        var br = new Rectangle((int)(bx - bs.Width * 0.5f - 10f * dpi), (int)(by - bs.Height * 0.5f - 5f * dpi), (int)(bs.Width + 20f * dpi), (int)(bs.Height + 10f * dpi));
-                        using (var bg = new SolidBrush(Color.FromArgb(245, 255, 244, 192)))
-                        using (var pen = new Pen(Color.FromArgb(224, 168, 28), 1.4f))
-                        using (var bp = new GraphicsPath())
-                        using (var tb = new SolidBrush(Color.FromArgb(44, 30, 6)))
-                        using (var sfB = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                        {
-                            int d = Math.Max(8, (int)(12 * dpi));
-                            bp.AddArc(br.X, br.Y, d, d, 180, 90);
-                            bp.AddArc(br.Right - d, br.Y, d, d, 270, 90);
-                            bp.AddArc(br.Right - d, br.Bottom - d, d, d, 0, 90);
-                            bp.AddArc(br.X, br.Bottom - d, d, d, 90, 90);
-                            bp.CloseFigure();
-                            g.FillPath(bg, bp);
-                            g.DrawPath(pen, bp);
-                            g.DrawString(bText, bf, tb, br, sfB);
-                        }
-                    }
-                }
+                float cx = w * 0.5f;
+                float cy = h * 0.62f;
+                CatRenderer.Render(g, _ctrl.Appearance, pose, angle, cx, cy, scale, true, false);
             }
+
+            // CatX/CatY already trails behind the pointer along -angle so pointer stays in front of paws
+            int screenLeft = (int)Math.Round(catX - w * 0.5f);
+            int screenTop = (int)Math.Round(catY - h * 0.62f);
 
             PushLayeredBitmap(screenLeft, screenTop);
 
@@ -2458,166 +1370,6 @@ namespace CatCursorWin
         }
     }
 
-    internal sealed class TaskbarBuddyForm : Form
-    {
-        private readonly CatEngineController _ctrl;
-        private readonly System.Windows.Forms.Timer _timer;
-        private readonly Stopwatch _clock = Stopwatch.StartNew();
-        private Bitmap _bmp;
-        private bool _dragging;
-        private Point _dragStart;
-        private double _petUntil;
-        private AnimationId _buddyAnim = AnimationId.Sit;
-        private double _animStart;
-        private int _posX = -1, _posY = -1;
-
-        public TaskbarBuddyForm(CatEngineController ctrl)
-        {
-            _ctrl = ctrl;
-            FormBorderStyle = FormBorderStyle.None;
-            ShowInTaskbar = false;
-            TopMost = true;
-            StartPosition = FormStartPosition.Manual;
-            Size = new Size(150, 130);
-
-            _timer = new System.Windows.Forms.Timer { Interval = 33 };
-            _timer.Tick += (s, e) => RenderBuddy();
-            _timer.Start();
-
-            MouseDown += (s, e) =>
-            {
-                if (e.Button == MouseButtons.Left)
-                {
-                    _dragging = true;
-                    _dragStart = e.Location;
-                }
-                else if (e.Button == MouseButtons.Right)
-                {
-                    var cm = new ContextMenuStrip();
-                    cm.Items.Add("Pet Buddy", null, (ss, ee) => PetBuddy());
-                    cm.Items.Add("Meow!", null, (ss, ee) => { CatSounds.PlayMeow(_ctrl.EffectiveVolume); _buddyAnim = AnimationId.Meow; _animStart = _clock.Elapsed.TotalSeconds; _petUntil = _animStart + 1.4; });
-                    cm.Items.Add("Hide Taskbar Buddy", null, (ss, ee) => _ctrl.SetShowBuddy(false));
-                    cm.Show(this, e.Location);
-                }
-            };
-            MouseMove += (s, e) =>
-            {
-                if (_dragging)
-                {
-                    _posX = Left + (e.X - _dragStart.X);
-                    _posY = Top + (e.Y - _dragStart.Y);
-                    RenderBuddy();
-                }
-            };
-            MouseUp += (s, e) =>
-            {
-                if (_dragging && Math.Abs(e.X - _dragStart.X) < 5 && Math.Abs(e.Y - _dragStart.Y) < 5)
-                    PetBuddy();
-                _dragging = false;
-            };
-            DoubleClick += (s, e) => { CatSounds.PlayMeow(_ctrl.EffectiveVolume); _buddyAnim = AnimationId.Meow; _animStart = _clock.Elapsed.TotalSeconds; _petUntil = _animStart + 1.4; };
-        }
-
-        private void PetBuddy()
-        {
-            CatSounds.PlayPurr(_ctrl.EffectiveVolume);
-            _buddyAnim = AnimationId.PurrTurn;
-            _animStart = _clock.Elapsed.TotalSeconds;
-            _petUntil = _animStart + 1.9;
-        }
-
-        protected override bool ShowWithoutActivation { get { return true; } }
-
-        protected override CreateParams CreateParams
-        {
-            get
-            {
-                CreateParams cp = base.CreateParams;
-                cp.ExStyle |= NativeMethods.WS_EX_LAYERED | NativeMethods.WS_EX_TOPMOST | NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE;
-                return cp;
-            }
-        }
-
-        private void RenderBuddy()
-        {
-            if (!IsHandleCreated || IsDisposed) return;
-            if (!_ctrl.ShowBuddy) { if (Visible) Hide(); return; }
-            if (!Visible)
-            {
-                Show();
-                NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0, NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
-            }
-
-            float dpi = 1f;
-            try { uint d = NativeMethods.GetDpiForWindow(Handle); if (d >= 96) dpi = d / 96f; } catch { }
-            int w = (int)Math.Round(150 * dpi);
-            int h = (int)Math.Round(130 * dpi);
-            if (_bmp == null || _bmp.Width != w || _bmp.Height != h)
-            {
-                if (_bmp != null) _bmp.Dispose();
-                _bmp = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
-            }
-
-            if (_posX < 0 || _posY < 0)
-            {
-                Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-                _posX = wa.Right - w - (int)(18 * dpi);
-                _posY = wa.Bottom - h + (int)(12 * dpi);
-            }
-
-            double now = _clock.Elapsed.TotalSeconds;
-            if (now >= _petUntil)
-            {
-                AnimationId target = (_ctrl.ActiveAnim == AnimationId.Sleep || (_ctrl.RespectTimeOfDay && (DateTime.Now.Hour >= 22 || DateTime.Now.Hour < 6)))
-                    ? AnimationId.Sleep
-                    : (_ctrl.ActiveAnim == AnimationId.Idle ? AnimationId.Sit : AnimationId.Idle);
-                if (target != _buddyAnim) { _buddyAnim = target; _animStart = now; }
-            }
-
-            var meta = CatRig.GetMeta(_buddyAnim);
-            float t = meta.Loop ? (float)(((now - _animStart) / meta.DurationSeconds) % 1.0) : (float)Math.Min(0.999, (now - _animStart) / meta.DurationSeconds);
-            var pose = CatRig.Evaluate(_buddyAnim, t);
-
-            using (Graphics g = Graphics.FromImage(_bmp))
-            {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.Clear(Color.Transparent);
-                CatRenderer.Render(g, _ctrl.EffectiveAppearance, pose, (float)(Math.PI * 0.72), w * 0.5f, h * 0.72f, 22f * dpi, true, false);
-            }
-
-            IntPtr screenDc = NativeMethods.GetDC(IntPtr.Zero);
-            IntPtr memDc = NativeMethods.CreateCompatibleDC(screenDc);
-            IntPtr hBitmap = IntPtr.Zero, oldBitmap = IntPtr.Zero;
-            try
-            {
-                hBitmap = _bmp.GetHbitmap(Color.FromArgb(0));
-                oldBitmap = NativeMethods.SelectObject(memDc, hBitmap);
-                var size = new NativeMethods.SIZE { cx = w, cy = h };
-                var srcPt = new NativeMethods.POINT { X = 0, Y = 0 };
-                var dstPt = new NativeMethods.POINT { X = _posX, Y = _posY };
-                var blend = new NativeMethods.BLENDFUNCTION { BlendOp = NativeMethods.AC_SRC_OVER, BlendFlags = 0, SourceConstantAlpha = 255, AlphaFormat = NativeMethods.AC_SRC_ALPHA };
-                NativeMethods.UpdateLayeredWindow(Handle, screenDc, ref dstPt, ref size, memDc, ref srcPt, 0, ref blend, NativeMethods.ULW_ALPHA);
-            }
-            finally
-            {
-                if (oldBitmap != IntPtr.Zero) NativeMethods.SelectObject(memDc, oldBitmap);
-                if (hBitmap != IntPtr.Zero) NativeMethods.DeleteObject(hBitmap);
-                if (memDc != IntPtr.Zero) NativeMethods.DeleteDC(memDc);
-                if (screenDc != IntPtr.Zero) NativeMethods.ReleaseDC(IntPtr.Zero, screenDc);
-            }
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                if (_timer != null) { _timer.Stop(); _timer.Dispose(); }
-                if (_bmp != null) { _bmp.Dispose(); _bmp = null; }
-            }
-            base.Dispose(disposing);
-        }
-    }
-
     internal sealed class CatStudioForm : Form
     {
         private readonly CatEngineController _ctrl;
@@ -2632,29 +1384,18 @@ namespace CatCursorWin
 
         // Top Windows status bar controls
         private Action _checkUpdatesAction;
-        private Button _btnToggleActive, _btnBreed, _btnSound, _btnBuddy, _btnUpdate;
+        private Button _btnToggleActive, _btnBreed, _btnSound, _btnUpdate;
         private SizeSliderControl _sizeSlider;
         private Label _lblSizeVal;
         private Button _btnPtrDot, _btnPtrHidden, _btnPtrArrow;
         private UpdateInfo _availableUpdate;
-        private string _updateStateText;
-        private readonly List<Button> _toyBtns = new List<Button>();
-        private Point _boxPlaygroundPos = new Point(380, 220);
-        private bool _draggingBox;
-        private Point _boxDragOffset;
 
         // Playground state
         private Panel _playgroundPanel;
         private Point _yarnPos = new Point(560, 220);
         private float _yarnAngle;
-        private float _yarnVelX, _yarnVelY;
         private bool _draggingYarn;
         private Point _yarnDragOffset;
-        private Point _toyPlaygroundPos = new Point(490, 210);
-        private float _toyVelX, _toyVelY;
-        private bool _draggingToyProp;
-        private Point _toyDragOffset;
-        private double _lastDragSampleSec;
         private Point _meowFilePos = new Point(660, 24);
         private Point? _copyFilePos;
         private bool _draggingFile;
@@ -2867,17 +1608,12 @@ namespace CatCursorWin
             _ctrl.StateChanged += () =>
             {
                 if (IsDisposed || !IsHandleCreated) return;
-                try
+                BeginInvoke((Action)(() =>
                 {
-                    BeginInvoke((Action)(() =>
-                    {
-                        if (IsDisposed) return;
-                        RefreshControlBar();
-                        if (_refreshCustomControls != null && _customPanel != null && _customPanel.Visible)
-                            _refreshCustomControls();
-                    }));
-                }
-                catch { }
+                    RefreshControlBar();
+                    if (_refreshCustomControls != null && _customPanel != null && _customPanel.Visible)
+                        _refreshCustomControls();
+                }));
             };
             _ctrl.YarnNudged += (nx, ny) =>
             {
@@ -2948,10 +1684,9 @@ namespace CatCursorWin
                 WrapContents = true
             };
 
-            _btnToggleActive = MakeSmallBtn("Cursor: Active", () => _ctrl.SetCursorActive(_ctrl.UserPaused));
+            _btnToggleActive = MakeSmallBtn("Cursor: Active", () => _ctrl.SetCursorActive(!_ctrl.CursorActive));
             _btnBreed = MakeSmallBtn("Breed: Black Bombay", () => SwitchTab("customize"));
             _btnSound = MakeSmallBtn("Sound: On", () => _ctrl.ToggleMuted());
-            _btnBuddy = MakeSmallBtn("Buddy: Off", () => _ctrl.SetShowBuddy(!_ctrl.ShowBuddy));
             _lblSizeVal = new Label { Text = "Size: 1.00x", AutoSize = true, ForeColor = Color.FromArgb(40, 40, 42), Font = new Font("Segoe UI", 8.3f, FontStyle.Bold), Margin = new Padding(8, 6, 2, 0), Cursor = Cursors.Hand };
             _lblSizeVal.Click += (s, e) => _ctrl.SetSizeMultiplier(1.0f);
             _sizeSlider = new SizeSliderControl(_dpiScale);
@@ -2963,7 +1698,7 @@ namespace CatCursorWin
             _btnPtrArrow = MakeSmallBtn("Arrow", () => _ctrl.SetPointerMode(PointerMode.KeepArrow));
 
             var btnMinimizeTray = MakeSmallBtn("Run in Tray", () => HideToTray());
-            _btnUpdate = MakeSmallBtn("Check Updates (v" + CatVersion.Current + ")", () => { if (_checkUpdatesAction != null) _checkUpdatesAction(); });
+            _btnUpdate = MakeSmallBtn("v" + CatVersion.Current, () => { if (_checkUpdatesAction != null) _checkUpdatesAction(); });
             var btnExit = MakeSmallBtn("Exit & Restore Cursor", () => _exitAction());
             btnExit.BackColor = Color.FromArgb(250, 225, 225);
             btnExit.ForeColor = Color.FromArgb(145, 24, 24);
@@ -2977,7 +1712,6 @@ namespace CatCursorWin
             bar.Controls.Add(_btnPtrArrow);
             bar.Controls.Add(_btnBreed);
             bar.Controls.Add(_btnSound);
-            bar.Controls.Add(_btnBuddy);
             bar.Controls.Add(_btnUpdate);
             bar.Controls.Add(btnMinimizeTray);
             bar.Controls.Add(btnExit);
@@ -3038,56 +1772,27 @@ namespace CatCursorWin
             Color gold = Color.FromArgb(236, 192, 52);
             Color idle = Color.FromArgb(248, 248, 248);
 
-            if (_ctrl.UserPaused)
-            {
-                _btnToggleActive.Text = "Cursor: Paused";
-                _btnToggleActive.BackColor = Color.FromArgb(218, 218, 216);
-            }
-            else if (_ctrl.AutoPaused)
-            {
-                _btnToggleActive.Text = "Auto-Paused (" + (_ctrl.AutoPausedReason ?? "App") + ")";
-                _btnToggleActive.BackColor = Color.FromArgb(252, 224, 178);
-            }
-            else
-            {
-                _btnToggleActive.Text = "Cursor: Active";
-                _btnToggleActive.BackColor = gold;
-            }
+            _btnToggleActive.Text = _ctrl.CursorActive ? "Cursor: Active" : "Cursor: Paused";
+            _btnToggleActive.BackColor = _ctrl.CursorActive ? gold : Color.FromArgb(218, 218, 216);
             _btnBreed.Text = "Cat: " + CatAppearance.GetBreedName(_ctrl.Appearance.Breed);
             _btnBreed.BackColor = _ctrl.Appearance.Breed == CatBreed.BombayBlack ? idle : Color.FromArgb(250, 228, 185);
-            _btnSound.Text = _ctrl.Muted ? "Sound: Off" : ("Vol " + Math.Round(_ctrl.Volume * 100) + "%");
+            _btnSound.Text = _ctrl.Muted ? "Sound: Off" : "Sound: On";
             _btnSound.BackColor = _ctrl.Muted ? Color.FromArgb(218, 218, 216) : gold;
-            if (_btnBuddy != null)
-            {
-                _btnBuddy.Text = _ctrl.ShowBuddy ? "Buddy: On" : "Buddy: Off";
-                _btnBuddy.BackColor = _ctrl.ShowBuddy ? gold : idle;
-            }
             _lblSizeVal.Text = "Size: " + _ctrl.SizeMultiplier.ToString("0.00") + "x";
             _sizeSlider.Value = _ctrl.SizeMultiplier;
-            foreach (var tb in _toyBtns)
-                tb.BackColor = (tb.Tag is ToyMode && (ToyMode)tb.Tag == _ctrl.ActiveToy) ? gold : idle;
             if (_btnUpdate != null)
             {
-                if (!string.IsNullOrEmpty(_updateStateText))
+                if (_availableUpdate != null)
                 {
-                    _btnUpdate.Text = _updateStateText;
-                    _btnUpdate.BackColor = Color.FromArgb(250, 232, 165);
-                    _btnUpdate.ForeColor = Color.FromArgb(60, 42, 8);
-                    _btnUpdate.Enabled = false;
-                }
-                else if (_availableUpdate != null)
-                {
-                    _btnUpdate.Text = "Download Update v" + _availableUpdate.Version + "!";
+                    _btnUpdate.Text = "Update v" + _availableUpdate.Version + "!";
                     _btnUpdate.BackColor = Color.FromArgb(196, 242, 200);
                     _btnUpdate.ForeColor = Color.FromArgb(20, 92, 32);
-                    _btnUpdate.Enabled = true;
                 }
                 else
                 {
-                    _btnUpdate.Text = "Check Updates (v" + CatVersion.Current + ")";
+                    _btnUpdate.Text = "v" + CatVersion.Current;
                     _btnUpdate.BackColor = idle;
                     _btnUpdate.ForeColor = Color.FromArgb(23, 23, 23);
-                    _btnUpdate.Enabled = true;
                 }
             }
 
@@ -3119,54 +1824,6 @@ namespace CatCursorWin
             _playgroundPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(239, 239, 239) };
             typeof(Panel).InvokeMember("DoubleBuffered", System.Reflection.BindingFlags.SetProperty | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, _playgroundPanel, new object[] { true });
 
-            var toyStrip = new FlowLayoutPanel
-            {
-                Location = new Point((int)(16 * _dpiScale), (int)(44 * _dpiScale)),
-                AutoSize = true,
-                MaximumSize = new Size((int)(620 * _dpiScale), 0),
-                BackColor = Color.FromArgb(245, 245, 244),
-                Padding = new Padding(4),
-                WrapContents = true
-            };
-            ToyMode[] modes = { ToyMode.Yarn, ToyMode.Laser, ToyMode.Feather, ToyMode.CardboardBox, ToyMode.Butterfly, ToyMode.PaperPlane, ToyMode.ScratchPost, ToyMode.FoodBowl };
-            string[] mLabels = { "Yarn", "Laser", "Feather", "Box", "Butterfly", "Paper Plane", "Scratch Post", "Food Bowl" };
-            for (int i = 0; i < modes.Length; i++)
-            {
-                ToyMode tm = modes[i];
-                var tb = MakeStylePill(mLabels[i], () =>
-                {
-                    if (tm == ToyMode.Yarn)
-                        _ctrl.ActivateDesktopToy(ToyMode.Yarn);
-                    else if (tm == ToyMode.CardboardBox)
-                    {
-                        Point scr = _playgroundPanel.PointToScreen(_boxPlaygroundPos);
-                        _ctrl.ActivateDesktopToy(ToyMode.CardboardBox, scr.X, scr.Y);
-                    }
-                    else if (tm == ToyMode.Butterfly || tm == ToyMode.PaperPlane || tm == ToyMode.ScratchPost || tm == ToyMode.FoodBowl)
-                    {
-                        Point scr = _playgroundPanel.PointToScreen(_toyPlaygroundPos);
-                        _ctrl.ActivateDesktopToy(tm, scr.X, scr.Y);
-                    }
-                    else
-                        _ctrl.ActivateDesktopToy(tm);
-                    RefreshControlBar();
-                    _playgroundPanel.Invalidate();
-                });
-                tb.Tag = tm;
-                _toyBtns.Add(tb);
-                toyStrip.Controls.Add(tb);
-            }
-            toyStrip.Controls.Add(MakeStylePill("Drop Treat", () =>
-            {
-                int tx = Math.Max(80, Math.Min(_playgroundPanel.ClientSize.Width - 80, _yarnPos.X - 90));
-                int ty = Math.Max(80, Math.Min(_playgroundPanel.ClientSize.Height - 210, _yarnPos.Y + 20));
-                Point scr = _playgroundPanel.PointToScreen(new Point(tx, ty));
-                _ctrl.DropDesktopTreat(scr.X, scr.Y);
-            }));
-            toyStrip.Controls.Add(MakeStylePill("Catnip!", () => _ctrl.TriggerCatnip()));
-            toyStrip.Controls.Add(MakeStylePill("Break Now", () => _ctrl.TriggerPomodoroBreak()));
-            _playgroundPanel.Controls.Add(toyStrip);
-
             bool initLayout = false;
             _playgroundPanel.Resize += (s, e) =>
             {
@@ -3174,8 +1831,6 @@ namespace CatCursorWin
                 {
                     initLayout = true;
                     _yarnPos = new Point((int)(_playgroundPanel.ClientSize.Width * 0.68), (int)(_playgroundPanel.ClientSize.Height * 0.44));
-                    _boxPlaygroundPos = new Point((int)(_playgroundPanel.ClientSize.Width * 0.42), (int)(_playgroundPanel.ClientSize.Height * 0.48));
-                    _toyPlaygroundPos = new Point((int)(_playgroundPanel.ClientSize.Width * 0.50), (int)(_playgroundPanel.ClientSize.Height * 0.45));
                     _meowFilePos = new Point(Math.Max(120, _playgroundPanel.ClientSize.Width - 108), 24);
                 }
                 _playgroundPanel.Invalidate();
@@ -3232,91 +1887,28 @@ namespace CatCursorWin
             if (_textWinPos.HasValue) DrawMiniWindow(g, _textWinPos.Value, "meow.txt", "meow\nmeow meow\nmeow meow meow\n\nTo do\n1. Nap\n2. Catch the yarn\n3. Nap again");
             if (_infoWinPos.HasValue) DrawMiniWindow(g, _infoWinPos.Value, "meow.txt Info", "Kind: Plain Text Document\nSize: 74 bytes (4 KB on disk)\nWhere: Desktop\nTags: None");
 
-            // Golden yarn ball, Cardboard Box, or v2.0 interactive toy prop in Playground (defer to desktop overlay when synced live)
-            if (_ctrl.ActiveToy == ToyMode.CardboardBox && !_ctrl.DesktopToyActive)
+            // Golden yarn ball + curly thread (rotates cleanly with _yarnAngle)
+            int yx = _yarnPos.X, yy = _yarnPos.Y;
+            using (var shadow = new SolidBrush(Color.FromArgb(26, 0, 0, 0)))
+                g.FillEllipse(shadow, yx - 16, yy + 10, 34, 12);
+            using (var tailPen = new Pen(Color.FromArgb(228, 174, 42), 2.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                g.DrawBezier(tailPen, yx + 4, yy + 14, yx + 12, yy + 22, yx + 18, yy + 16, yx + 24, yy + 23);
+            var yState = g.Save();
+            g.TranslateTransform(yx, yy);
+            g.RotateTransform(_yarnAngle * (float)(180.0 / Math.PI));
+            using (var yarnBr = new SolidBrush(Color.FromArgb(234, 180, 44)))
+            using (var yarnBorder = new Pen(Color.White, 3f))
             {
-                CatRenderer.DrawCardboardBox(g, _boxPlaygroundPos.X, _boxPlaygroundPos.Y, _dpiScale, true);
-                CatRenderer.DrawCardboardBox(g, _boxPlaygroundPos.X, _boxPlaygroundPos.Y, _dpiScale, false);
+                g.DrawEllipse(yarnBorder, -17, -17, 34, 34);
+                g.FillEllipse(yarnBr, -17, -17, 34, 34);
             }
-            if ((_ctrl.ActiveToy == ToyMode.Butterfly || _ctrl.ActiveToy == ToyMode.PaperPlane ||
-                 _ctrl.ActiveToy == ToyMode.ScratchPost || _ctrl.ActiveToy == ToyMode.FoodBowl) &&
-                (!_ctrl.DesktopToyActive || _ctrl.DesktopToyKind != _ctrl.ActiveToy))
+            using (var strandPen = new Pen(Color.FromArgb(190, 134, 18), 1.4f))
             {
-                float propAng = _ctrl.ActiveToy == ToyMode.PaperPlane
-                    ? (float)Math.Atan2(_toyVelY, Math.Abs(_toyVelX) > 4f ? _toyVelX : -120f)
-                    : (float)(_studioClock.Elapsed.TotalSeconds * 5.2);
-                CatRenderer.DrawToyProp(g, _ctrl.ActiveToy, _toyPlaygroundPos.X, _toyPlaygroundPos.Y, _dpiScale, propAng, false);
+                g.DrawArc(strandPen, -14, -10, 28, 20, 20, 140);
+                g.DrawArc(strandPen, -12, -14, 24, 26, 120, 140);
+                g.DrawArc(strandPen, -14, -6, 26, 18, 210, 130);
             }
-            if (_ctrl.ActiveToy == ToyMode.Yarn)
-            {
-                int yx = _yarnPos.X, yy = _yarnPos.Y;
-                using (var shadow = new SolidBrush(Color.FromArgb(26, 0, 0, 0)))
-                    g.FillEllipse(shadow, yx - 16, yy + 10, 34, 12);
-                using (var tailPen = new Pen(Color.FromArgb(228, 174, 42), 2.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    g.DrawBezier(tailPen, yx + 4, yy + 14, yx + 12, yy + 22, yx + 18, yy + 16, yx + 24, yy + 23);
-                var yState = g.Save();
-                g.TranslateTransform(yx, yy);
-                g.RotateTransform(_yarnAngle * (float)(180.0 / Math.PI));
-                using (var yarnBr = new SolidBrush(Color.FromArgb(234, 180, 44)))
-                using (var yarnBorder = new Pen(Color.White, 3f))
-                {
-                    g.DrawEllipse(yarnBorder, -17, -17, 34, 34);
-                    g.FillEllipse(yarnBr, -17, -17, 34, 34);
-                }
-                using (var strandPen = new Pen(Color.FromArgb(190, 134, 18), 1.4f))
-                {
-                    g.DrawArc(strandPen, -14, -10, 28, 20, 20, 140);
-                    g.DrawArc(strandPen, -12, -14, 24, 26, 120, 140);
-                    g.DrawArc(strandPen, -14, -6, 26, 18, 210, 130);
-                }
-                g.Restore(yState);
-            }
-
-            // Compact Mood & Status badge (top-left of Playground)
-            string moodWord = _ctrl.Mood >= 85 ? "Ecstatic" : (_ctrl.Mood >= 60 ? "Playful" : "Sleepy");
-            string statusTxt = "Mood " + _ctrl.Mood + "% (" + moodWord + ")";
-            if (_ctrl.PartyMode) statusTxt += "  •  Party x3";
-            if (_ctrl.PomodoroMinutes > 0 && _ctrl.PomodoroNextUtc != DateTime.MinValue)
-            {
-                int remMin = Math.Max(0, (int)Math.Ceiling((_ctrl.PomodoroNextUtc - DateTime.UtcNow).TotalMinutes));
-                statusTxt += "  •  Break in " + remMin + "m";
-            }
-            using (var mf = new Font("Segoe UI", 8.2f, FontStyle.Bold))
-            {
-                SizeF szM = g.MeasureString(statusTxt, mf);
-                var pillR = new Rectangle(16, 12, (int)Math.Ceiling(szM.Width) + 22, (int)Math.Ceiling(szM.Height) + 10);
-                using (var bg = new SolidBrush(Color.FromArgb(245, 255, 255, 255)))
-                using (var pen = new Pen(Color.FromArgb(215, 215, 213), 1f))
-                using (var rp = RoundedRect(pillR, 12))
-                using (var br = new SolidBrush(Color.FromArgb(38, 38, 42)))
-                using (var sfM = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                {
-                    g.FillPath(bg, rp);
-                    g.DrawPath(pen, rp);
-                    g.DrawString(statusTxt, mf, br, pillR, sfM);
-                }
-            }
-
-            if (_ctrl.IsBreakBannerActive)
-            {
-                string bTxt = "Break Time! " + _ctrl.BreakBannerText;
-                using (var bf = new Font("Segoe UI", 8.6f, FontStyle.Bold))
-                {
-                    SizeF bs = g.MeasureString(bTxt, bf);
-                    int bw = Math.Min(w - 40, (int)Math.Ceiling(bs.Width) + 28);
-                    var brRect = new Rectangle((w - bw) / 2, 12, bw, (int)Math.Ceiling(bs.Height) + 12);
-                    using (var bBg = new SolidBrush(Color.FromArgb(254, 240, 178)))
-                    using (var bPen = new Pen(Color.FromArgb(224, 170, 32), 1.4f))
-                    using (var bp = RoundedRect(brRect, 14))
-                    using (var bTxtBr = new SolidBrush(Color.FromArgb(52, 36, 8)))
-                    using (var sfBr = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                    {
-                        g.FillPath(bBg, bp);
-                        g.DrawPath(bPen, bp);
-                        g.DrawString(bTxt, bf, bTxtBr, brRect, sfBr);
-                    }
-                }
-            }
+            g.Restore(yState);
 
             // Bottom 12-action Interactive Dock
             double sec = _studioClock.Elapsed.TotalSeconds;
@@ -3438,9 +2030,7 @@ namespace CatCursorWin
 
         private void OnPlaygroundMouseDown(object sender, MouseEventArgs e)
         {
-            if (e.Button != MouseButtons.Left && e.Button != MouseButtons.Right) return;
-
-            if (e.Button == MouseButtons.Left && _volumeOpen && _volTrackRect.Contains(e.Location))
+            if (_volumeOpen && _volTrackRect.Contains(e.Location))
             {
                 _draggingVol = true;
                 float ratio = 1f - Math.Max(0f, Math.Min(1f, (float)(e.Y - _volTrackRect.Y) / _volTrackRect.Height));
@@ -3451,53 +2041,18 @@ namespace CatCursorWin
             }
 
             int closeHit = (int)Math.Round(24 * _dpiScale);
-            if (e.Button == MouseButtons.Left && _textWinPos.HasValue && new Rectangle(_textWinPos.Value.X + (int)(6 * _dpiScale), _textWinPos.Value.Y + (int)(4 * _dpiScale), closeHit, closeHit).Contains(e.Location))
+            if (_textWinPos.HasValue && new Rectangle(_textWinPos.Value.X + (int)(6 * _dpiScale), _textWinPos.Value.Y + (int)(4 * _dpiScale), closeHit, closeHit).Contains(e.Location))
             {
                 _textWinPos = null; _playgroundPanel.Invalidate(); return;
             }
-            if (e.Button == MouseButtons.Left && _infoWinPos.HasValue && new Rectangle(_infoWinPos.Value.X + (int)(6 * _dpiScale), _infoWinPos.Value.Y + (int)(4 * _dpiScale), closeHit, closeHit).Contains(e.Location))
+            if (_infoWinPos.HasValue && new Rectangle(_infoWinPos.Value.X + (int)(6 * _dpiScale), _infoWinPos.Value.Y + (int)(4 * _dpiScale), closeHit, closeHit).Contains(e.Location))
             {
                 _infoWinPos = null; _playgroundPanel.Invalidate(); return;
             }
 
-            if (e.Button == MouseButtons.Left && _ctrl.ActiveToy == ToyMode.CardboardBox && Math.Abs(e.X - _boxPlaygroundPos.X) <= 36 && Math.Abs(e.Y - _boxPlaygroundPos.Y) <= 26)
-            {
-                _draggingBox = true;
-                _boxDragOffset = new Point(e.X - _boxPlaygroundPos.X, e.Y - _boxPlaygroundPos.Y);
-                return;
-            }
-
-            if (e.Button == MouseButtons.Left &&
-                (_ctrl.ActiveToy == ToyMode.Butterfly || _ctrl.ActiveToy == ToyMode.PaperPlane ||
-                 _ctrl.ActiveToy == ToyMode.ScratchPost || _ctrl.ActiveToy == ToyMode.FoodBowl) &&
-                Math.Sqrt((e.X - _toyPlaygroundPos.X) * (e.X - _toyPlaygroundPos.X) + (e.Y - _toyPlaygroundPos.Y) * (e.Y - _toyPlaygroundPos.Y)) <= 38)
-            {
-                _draggingToyProp = true;
-                _toyVelX = 0f;
-                _toyVelY = 0f;
-                _lastDragSampleSec = _studioClock.Elapsed.TotalSeconds;
-                _toyDragOffset = new Point(e.X - _toyPlaygroundPos.X, e.Y - _toyPlaygroundPos.Y);
-                if (_ctrl.ActiveToy == ToyMode.ScratchPost)
-                {
-                    CatSounds.PlayPop(_ctrl.EffectiveVolume);
-                    _ctrl.AdjustMood(5);
-                    _ctrl.TriggerOneShot(AnimationId.ScratchPost, 2.5);
-                }
-                else if (_ctrl.ActiveToy == ToyMode.FoodBowl)
-                {
-                    CatSounds.PlayPurr(_ctrl.EffectiveVolume);
-                    _ctrl.AdjustMood(10);
-                    _ctrl.TriggerOneShot(AnimationId.TreatNibble, 2.0);
-                }
-                return;
-            }
-
-            if (e.Button == MouseButtons.Left && _ctrl.ActiveToy == ToyMode.Yarn && Math.Sqrt((e.X - _yarnPos.X) * (e.X - _yarnPos.X) + (e.Y - _yarnPos.Y) * (e.Y - _yarnPos.Y)) <= 24)
+            if (Math.Sqrt((e.X - _yarnPos.X) * (e.X - _yarnPos.X) + (e.Y - _yarnPos.Y) * (e.Y - _yarnPos.Y)) <= 24)
             {
                 _draggingYarn = true;
-                _yarnVelX = 0f;
-                _yarnVelY = 0f;
-                _lastDragSampleSec = _studioClock.Elapsed.TotalSeconds;
                 _yarnDragOffset = new Point(e.X - _yarnPos.X, e.Y - _yarnPos.Y);
                 _dockHighlight = 4;
                 Point scr = _playgroundPanel.PointToScreen(_yarnPos);
@@ -3521,8 +2076,6 @@ namespace CatCursorWin
                 _fileDragOffset = new Point(e.X - _meowFilePos.X, e.Y - _meowFilePos.Y);
                 return;
             }
-
-            if (e.Button != MouseButtons.Left) return;
 
             int w = _playgroundPanel.ClientSize.Width, h = _playgroundPanel.ClientSize.Height;
             for (int i = 0; i < DockItems.Length; i++)
@@ -3569,45 +2122,10 @@ namespace CatCursorWin
                 _ctrl.SetVolume(ratio);
                 _playgroundPanel.Invalidate();
             }
-            if (_draggingBox)
-            {
-                int nx = Math.Max(40, Math.Min(_playgroundPanel.ClientSize.Width - 40, e.X - _boxDragOffset.X));
-                int ny = Math.Max(50, Math.Min(_playgroundPanel.ClientSize.Height - 190, e.Y - _boxDragOffset.Y));
-                _boxPlaygroundPos = new Point(nx, ny);
-                Point scr = _playgroundPanel.PointToScreen(_boxPlaygroundPos);
-                _ctrl.ActivateDesktopToy(ToyMode.CardboardBox, scr.X, scr.Y);
-                _playgroundPanel.Invalidate();
-            }
-            if (_draggingToyProp)
-            {
-                int nx = Math.Max(34, Math.Min(_playgroundPanel.ClientSize.Width - 34, e.X - _toyDragOffset.X));
-                int ny = Math.Max(36, Math.Min(_playgroundPanel.ClientSize.Height - 190, e.Y - _toyDragOffset.Y));
-                double nowT = _studioClock.Elapsed.TotalSeconds;
-                float dtSample = (float)Math.Max(0.012, nowT - _lastDragSampleSec);
-                float svx = Math.Max(-1100f, Math.Min(1100f, (nx - _toyPlaygroundPos.X) / dtSample));
-                float svy = Math.Max(-1100f, Math.Min(1100f, (ny - _toyPlaygroundPos.Y) / dtSample));
-                _toyVelX = _toyVelX * 0.45f + svx * 0.55f;
-                _toyVelY = _toyVelY * 0.45f + svy * 0.55f;
-                _lastDragSampleSec = nowT;
-                _toyPlaygroundPos = new Point(nx, ny);
-                if (_ctrl.DesktopToyActive && _ctrl.DesktopToyKind == _ctrl.ActiveToy)
-                {
-                    Point scr = _playgroundPanel.PointToScreen(_toyPlaygroundPos);
-                    _ctrl.UpdateToyChaseTarget(scr.X, scr.Y);
-                }
-                _playgroundPanel.Invalidate();
-            }
             if (_draggingYarn)
             {
                 int nx = Math.Max(30, Math.Min(_playgroundPanel.ClientSize.Width - 30, e.X - _yarnDragOffset.X));
                 int ny = Math.Max(30, Math.Min(_playgroundPanel.ClientSize.Height - 190, e.Y - _yarnDragOffset.Y));
-                double nowT = _studioClock.Elapsed.TotalSeconds;
-                float dtSample = (float)Math.Max(0.012, nowT - _lastDragSampleSec);
-                float svx = Math.Max(-1100f, Math.Min(1100f, (nx - _yarnPos.X) / dtSample));
-                float svy = Math.Max(-1100f, Math.Min(1100f, (ny - _yarnPos.Y) / dtSample));
-                _yarnVelX = _yarnVelX * 0.45f + svx * 0.55f;
-                _yarnVelY = _yarnVelY * 0.45f + svy * 0.55f;
-                _lastDragSampleSec = nowT;
                 _yarnAngle += (nx - _yarnPos.X) * 0.06f;
                 _yarnPos = new Point(nx, ny);
                 Point scr = _playgroundPanel.PointToScreen(_yarnPos);
@@ -3625,23 +2143,6 @@ namespace CatCursorWin
 
         private void OnPlaygroundMouseUp(object sender, MouseEventArgs e)
         {
-            if (_draggingBox)
-            {
-                _draggingBox = false;
-                Point scr = _playgroundPanel.PointToScreen(_boxPlaygroundPos);
-                _ctrl.ActivateDesktopToy(ToyMode.CardboardBox, scr.X, scr.Y);
-            }
-            if (_draggingToyProp)
-            {
-                _draggingToyProp = false;
-                if (_ctrl.ActiveToy == ToyMode.PaperPlane && Math.Sqrt(_toyVelX * _toyVelX + _toyVelY * _toyVelY) < 40f)
-                {
-                    _toyVelX = -220f;
-                    _toyVelY = -65f;
-                }
-                if (_ctrl.DesktopToyActive && _ctrl.DesktopToyKind == _ctrl.ActiveToy)
-                    _ctrl.SetDesktopToyVelocity(_toyVelX, _toyVelY);
-            }
             if (_draggingYarn)
             {
                 _draggingYarn = false;
@@ -3844,7 +2345,7 @@ namespace CatCursorWin
                 var meta = CatRig.GetMeta(_customPreviewAnim);
                 float t = (float)((_studioClock.Elapsed.TotalSeconds / meta.DurationSeconds) % 1.0);
                 var pose = CatRig.Evaluate(_customPreviewAnim, t);
-                CatRenderer.Render(g, _ctrl.EffectiveAppearance, pose, _customPreviewAngle, cx, cy, sc, true, false);
+                CatRenderer.Render(g, _ctrl.Appearance, pose, _customPreviewAngle, cx, cy, sc, true, false);
                 using (var hf = new Font("Segoe UI", 8f))
                 using (var hb = new SolidBrush(Color.FromArgb(125, 125, 128)))
                 using (var sf = new StringFormat { Alignment = StringAlignment.Center })
@@ -3854,8 +2355,8 @@ namespace CatCursorWin
             _customSummaryLbl = new Label { Dock = DockStyle.Top, Height = (int)(32 * _dpiScale), TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(24, 24, 26) };
 
             var previewActs = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Padding = new Padding(0, 4, 0, 6) };
-            AnimationId[] qAnims = { AnimationId.Sit, AnimationId.Walk, AnimationId.Run, AnimationId.Stretch, AnimationId.BothPaws, AnimationId.PurrTurn, AnimationId.YarnPounce, AnimationId.BunnyKick, AnimationId.BiscuitKnead, AnimationId.Zoomies, AnimationId.ScratchPost, AnimationId.BreakWave };
-            string[] qNames = { "Sit", "Walk", "Run", "Drag Stretch", "Jump", "Purr", "Pounce", "Bunny Kick", "Biscuits", "Zoomies", "Scratch Post", "Break Wave" };
+            AnimationId[] qAnims = { AnimationId.Sit, AnimationId.Walk, AnimationId.Run, AnimationId.BothPaws, AnimationId.PurrTurn, AnimationId.YarnPounce, AnimationId.BunnyKick, AnimationId.BiscuitKnead, AnimationId.Zoomies };
+            string[] qNames = { "Sit", "Walk", "Run", "Jump", "Purr", "Pounce", "Bunny Kick", "Biscuits", "Zoomies" };
             var refreshers = new List<Action>();
             var actBtns = new List<Button>();
             for (int i = 0; i < qAnims.Length; i++)
@@ -3934,74 +2435,6 @@ namespace CatCursorWin
                 AutoSizeMode = AutoSizeMode.GrowAndShrink
             };
 
-            stack.Controls.Add(MakeSectionHeader("0. Saved Wardrobe & Share Code (CAT1)"));
-            var profileWrap = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Margin = new Padding(0, 0, 0, 4) };
-            Action rebuildProfiles = null;
-            rebuildProfiles = () =>
-            {
-                profileWrap.Controls.Clear();
-                for (int i = 0; i < _ctrl.SavedProfiles.Count; i++)
-                {
-                    int idx = i;
-                    var prof = _ctrl.SavedProfiles[idx];
-                    var pb = MakeStylePill(prof.Name, () =>
-                    {
-                        _ctrl.LoadProfile(idx);
-                        if (_refreshCustomControls != null) _refreshCustomControls();
-                    });
-                    pb.BackColor = Color.White;
-                    profileWrap.Controls.Add(pb);
-
-                    var delBtn = MakeStylePill("×", () =>
-                    {
-                        _ctrl.DeleteProfile(idx);
-                        rebuildProfiles();
-                    });
-                    delBtn.BackColor = Color.FromArgb(245, 224, 224);
-                    delBtn.ForeColor = Color.FromArgb(145, 30, 30);
-                    delBtn.Margin = new Padding(0, 2, 6, 2);
-                    profileWrap.Controls.Add(delBtn);
-                }
-                var saveBtn = MakeStylePill("+ Save Current", () =>
-                {
-                    string name = PromptDialog("Save Cat Wardrobe", "Enter a name for this preset:", CatAppearance.GetBreedName(_ctrl.Appearance.Breed));
-                    if (!string.IsNullOrEmpty(name))
-                    {
-                        _ctrl.SaveProfile(name);
-                        rebuildProfiles();
-                    }
-                });
-                saveBtn.BackColor = Color.FromArgb(236, 192, 52);
-                profileWrap.Controls.Add(saveBtn);
-
-                var copyBtn = MakeStylePill("Copy Share Code", () =>
-                {
-                    try { Clipboard.SetText(_ctrl.Appearance.EncodeShareCode(_ctrl.TrailStyle, _ctrl.VoicePack)); } catch { }
-                    MessageBox.Show(this, "Copied CAT1 share code to clipboard! Paste it in the Web Studio or share with friends.", "Cat Cursor", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                });
-                profileWrap.Controls.Add(copyBtn);
-
-                var importBtn = MakeStylePill("Import Code", () =>
-                {
-                    string code = PromptDialog("Import Cat Share Code", "Paste a CAT1:... code below:", "");
-                    if (!string.IsNullOrEmpty(code))
-                    {
-                        if (_ctrl.ApplyShareCode(code))
-                        {
-                            if (_refreshCustomControls != null) _refreshCustomControls();
-                            CatSounds.PlayTrill(_ctrl.EffectiveVolume);
-                        }
-                        else
-                        {
-                            MessageBox.Show(this, "Invalid CAT1 share code.", "Cat Cursor", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        }
-                    }
-                });
-                profileWrap.Controls.Add(importBtn);
-            };
-            rebuildProfiles();
-            stack.Controls.Add(profileWrap);
-
             stack.Controls.Add(MakeSectionHeader("1. Choose Famous Breed (12)"));
             var breedFlow = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, MaximumSize = new Size((int)(620 * _dpiScale), 0), Margin = new Padding(0, 0, 0, 6) };
             var breedBtns = new List<Button>();
@@ -4045,8 +2478,8 @@ namespace CatCursorWin
 
             stack.Controls.Add(MakeSectionHeader("2. Fur, Skin & Eyes"));
             stack.Controls.Add(MakeEnumRow("Coat Pattern",
-                new[] { CoatPattern.Solid, CoatPattern.Tabby, CoatPattern.Tuxedo, CoatPattern.SiamesePoint, CoatPattern.Calico, CoatPattern.BengalSpots, CoatPattern.SphynxSkin, CoatPattern.CowSpots, CoatPattern.Tortoiseshell, CoatPattern.Rosettes },
-                new[] { "Solid", "Tabby", "Tuxedo", "Points", "Calico", "Bengal", "Sphynx", "Cow Spots", "Tortoiseshell", "Rosettes" },
+                new[] { CoatPattern.Solid, CoatPattern.Tabby, CoatPattern.Tuxedo, CoatPattern.SiamesePoint, CoatPattern.Calico, CoatPattern.BengalSpots, CoatPattern.SphynxSkin },
+                new[] { "Solid", "Tabby", "Tuxedo", "Points", "Calico", "Rosettes", "Skin/Fold" },
                 () => _ctrl.Appearance.Pattern, v => _ctrl.Appearance.Pattern = v, refreshers));
             stack.Controls.Add(MakeEnumRow("Ear Shape",
                 new[] { EarStyle.Classic, EarStyle.Folded, EarStyle.Tufted, EarStyle.LargeFlared },
@@ -4061,12 +2494,6 @@ namespace CatCursorWin
                 new[] { "Classic Iris", "Outer White Rim" },
                 () => _ctrl.Appearance.UseEyeRim, v => _ctrl.Appearance.UseEyeRim = v, refreshers));
             stack.Controls.Add(MakeColorRow("Nose / Inner Ear", () => _ctrl.Appearance.NoseColor, c => _ctrl.Appearance.NoseColor = c, refreshers));
-            stack.Controls.Add(MakeEnumRow("Ear & Tail Tips",
-                new[] { false, true },
-                new[] { "Match Coat", "Custom Tip Colors" },
-                () => _ctrl.Appearance.UseTipColors, v => _ctrl.Appearance.UseTipColors = v, refreshers));
-            stack.Controls.Add(MakeColorRow("Ear Tip Color", () => _ctrl.Appearance.EarTipColor, c => _ctrl.Appearance.EarTipColor = c, refreshers));
-            stack.Controls.Add(MakeColorRow("Tail Tip Color", () => _ctrl.Appearance.TailTipColor, c => _ctrl.Appearance.TailTipColor = c, refreshers));
 
             stack.Controls.Add(MakeSectionHeader("3. Feet Socks & Cute Outfits"));
             stack.Controls.Add(MakeEnumRow("Feet Socks",
@@ -4075,145 +2502,31 @@ namespace CatCursorWin
                 () => _ctrl.Appearance.SockStyle, v => _ctrl.Appearance.SockStyle = v, refreshers));
             stack.Controls.Add(MakeColorRow("Sock Color", () => _ctrl.Appearance.SockColor, c => _ctrl.Appearance.SockColor = c, refreshers));
 
-            stack.Controls.Add(MakeEnumRow("Cute Outfit",
-                new[]
-                {
-                    DressStyle.None, DressStyle.MaidDress, DressStyle.CozySweater, DressStyle.PrincessTutu,
-                    DressStyle.SailorSuit, DressStyle.WizardCape, DressStyle.AngelWings, DressStyle.MiniBackpack,
-                    DressStyle.CozyHoodie, DressStyle.Overalls, DressStyle.PumpkinSuit
-                },
-                new[]
-                {
-                    "None", "Maid Dress", "Sweater", "Princess Tutu", "Sailor", "Wizard Cape",
-                    "Angel Wings", "Backpack", "Hoodie", "Overalls", "Pumpkin"
-                },
+            stack.Controls.Add(MakeEnumRow("Cute Dress",
+                new[] { DressStyle.None, DressStyle.MaidDress, DressStyle.CozySweater, DressStyle.PrincessTutu, DressStyle.SailorSuit, DressStyle.WizardCape },
+                new[] { "None", "Maid Dress", "Sweater", "Princess Tutu", "Sailor", "Wizard Cape" },
                 () => _ctrl.Appearance.DressStyle, v => _ctrl.Appearance.DressStyle = v, refreshers));
             stack.Controls.Add(MakeColorRow("Dress Color", () => _ctrl.Appearance.DressColor, c => _ctrl.Appearance.DressColor = c, refreshers));
             stack.Controls.Add(MakeColorRow("Dress Trim", () => _ctrl.Appearance.DressTrimColor, c => _ctrl.Appearance.DressTrimColor = c, refreshers));
 
             stack.Controls.Add(MakeSectionHeader("4. Collars, Bells & Head Accessories"));
             stack.Controls.Add(MakeEnumRow("Collar",
-                new[] { CollarStyle.None, CollarStyle.Classic, CollarStyle.Studded, CollarStyle.RibbonBow, CollarStyle.CozyScarf, CollarStyle.FlowerLei, CollarStyle.Necktie, CollarStyle.PearlNecklace },
-                new[] { "None", "Classic", "Studded", "Bowtie", "Scarf", "Flower Lei", "Necktie", "Pearls" },
+                new[] { CollarStyle.None, CollarStyle.Classic, CollarStyle.Studded, CollarStyle.RibbonBow, CollarStyle.CozyScarf },
+                new[] { "None", "Classic", "Studded", "Bowtie", "Scarf" },
                 () => _ctrl.Appearance.CollarStyle, v => _ctrl.Appearance.CollarStyle = v, refreshers));
             stack.Controls.Add(MakeColorRow("Collar Color", () => _ctrl.Appearance.CollarColor, c => _ctrl.Appearance.CollarColor = c, refreshers));
 
             stack.Controls.Add(MakeEnumRow("Bell / Charm",
-                new[] { BellStyle.None, BellStyle.GoldBell, BellStyle.HeartTag, BellStyle.StarCharm, BellStyle.SushiCharm, BellStyle.FishTag, BellStyle.CloverTag },
-                new[] { "None", "Jingle Bell", "Heart Tag", "Star Charm", "Sushi", "Fish Tag", "Clover" },
+                new[] { BellStyle.None, BellStyle.GoldBell, BellStyle.HeartTag, BellStyle.StarCharm },
+                new[] { "None", "Jingle Bell", "Heart Tag", "Star Charm" },
                 () => _ctrl.Appearance.BellStyle, v => _ctrl.Appearance.BellStyle = v, refreshers));
             stack.Controls.Add(MakeColorRow("Bell Color", () => _ctrl.Appearance.BellColor, c => _ctrl.Appearance.BellColor = c, refreshers));
 
             stack.Controls.Add(MakeEnumRow("Head Extra",
-                new[]
-                {
-                    HatStyle.None, HatStyle.HeadBow, HatStyle.TinyCrown, HatStyle.Beret, HatStyle.FlowerClip, HatStyle.RoundGlasses,
-                    HatStyle.WitchHat, HatStyle.Halo, HatStyle.Headphones, HatStyle.Monocle, HatStyle.SantaHat, HatStyle.PumpkinHat, HatStyle.StrawHat, HatStyle.BunnyEars
-                },
-                new[]
-                {
-                    "None", "Bow", "Crown", "Beret", "Flower", "Glasses",
-                    "Witch Hat", "Halo", "Headphones", "Monocle", "Santa Hat", "Pumpkin", "Straw Hat", "Bunny Ears"
-                },
+                new[] { HatStyle.None, HatStyle.HeadBow, HatStyle.TinyCrown, HatStyle.Beret, HatStyle.FlowerClip, HatStyle.RoundGlasses },
+                new[] { "None", "Bow", "Crown", "Beret", "Flower", "Glasses" },
                 () => _ctrl.Appearance.HatStyle, v => _ctrl.Appearance.HatStyle = v, refreshers));
-            stack.Controls.Add(MakeEnumRow("Mood Aura",
-                new[] { AuraStyle.None, AuraStyle.SparkleStars, AuraStyle.SleepyMoon, AuraStyle.RainCloud, AuraStyle.LoveHearts, AuraStyle.AutumnLeaves },
-                new[] { "None", "Sparkle Stars", "Sleepy Moon", "Rain Cloud", "Love Hearts", "Autumn Leaves" },
-                () => _ctrl.Appearance.AuraStyle, v => _ctrl.Appearance.AuraStyle = v, refreshers));
             stack.Controls.Add(MakeColorRow("Accessory Color", () => _ctrl.Appearance.HatColor, c => _ctrl.Appearance.HatColor = c, refreshers));
-
-            stack.Controls.Add(MakeSectionHeader("5. Trails, Voice & Desktop Behavior"));
-            var trailRow = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Margin = new Padding(0, 2, 0, 4) };
-            trailRow.Controls.Add(new Label { Text = "Cursor Trail", UseMnemonic = false, Width = (int)(112 * _dpiScale), Height = (int)(26 * _dpiScale), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.4f, FontStyle.Bold), ForeColor = Color.FromArgb(48, 48, 52) });
-            var trailBtns = new List<Button>();
-            TrailStyle[] tVals = { TrailStyle.None, TrailStyle.PawPrints, TrailStyle.Sparkles, TrailStyle.Hearts, TrailStyle.Blossoms };
-            string[] tNames = { "None", "Paw Prints", "Sparkles", "Hearts", "Blossoms" };
-            for (int i = 0; i < tVals.Length; i++)
-            {
-                TrailStyle tv = tVals[i];
-                var tb = MakeStylePill(tNames[i], () => { _ctrl.SetTrailStyle(tv); if (_refreshCustomControls != null) _refreshCustomControls(); });
-                tb.Tag = tv;
-                trailBtns.Add(tb);
-                trailRow.Controls.Add(tb);
-            }
-            refreshers.Add(() =>
-            {
-                Color gold = Color.FromArgb(236, 192, 52), idle = Color.FromArgb(248, 248, 248);
-                foreach (var tb in trailBtns) tb.BackColor = ((TrailStyle)tb.Tag == _ctrl.TrailStyle) ? gold : idle;
-            });
-            stack.Controls.Add(trailRow);
-
-            var voiceRow = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Margin = new Padding(0, 2, 0, 4) };
-            voiceRow.Controls.Add(new Label { Text = "Cat Voice", UseMnemonic = false, Width = (int)(112 * _dpiScale), Height = (int)(26 * _dpiScale), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.4f, FontStyle.Bold), ForeColor = Color.FromArgb(48, 48, 52) });
-            var voiceBtns = new List<Button>();
-            VoicePack[] vVals = { VoicePack.Classic, VoicePack.Kitten, VoicePack.Chonky, VoicePack.TrillOnly, VoicePack.Silent };
-            string[] vNames = { "Classic", "Kitten", "Chonky Purr", "Trill Only", "Silent" };
-            for (int i = 0; i < vVals.Length; i++)
-            {
-                VoicePack vp = vVals[i];
-                var vb = MakeStylePill(vNames[i], () => { _ctrl.SetVoicePack(vp); CatSounds.PlayMeow(_ctrl.EffectiveVolume); if (_refreshCustomControls != null) _refreshCustomControls(); });
-                vb.Tag = vp;
-                voiceBtns.Add(vb);
-                voiceRow.Controls.Add(vb);
-            }
-            var volLbl = new Label { Text = "Volume:", AutoSize = true, Font = new Font("Segoe UI", 8.3f, FontStyle.Bold), Margin = new Padding(10, 6, 2, 0) };
-            var volSlider = new SizeSliderControl(_dpiScale) { MinVal = 0f, MaxVal = 1f, Value = _ctrl.Volume };
-            volSlider.ValueChanged += v => { _ctrl.SetVolume(v); if (_refreshCustomControls != null) _refreshCustomControls(); };
-            voiceRow.Controls.Add(volLbl);
-            voiceRow.Controls.Add(volSlider);
-            refreshers.Add(() =>
-            {
-                Color gold = Color.FromArgb(236, 192, 52), idle = Color.FromArgb(248, 248, 248);
-                foreach (var vb in voiceBtns) vb.BackColor = ((VoicePack)vb.Tag == _ctrl.VoicePack) ? gold : idle;
-                volSlider.Value = _ctrl.Muted ? 0f : _ctrl.Volume;
-            });
-            stack.Controls.Add(voiceRow);
-
-            var behavRow = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Margin = new Padding(0, 4, 0, 4) };
-            var btnTod = MakeStylePill("Time-of-Day Mood: On", () => { _ctrl.SetRespectTimeOfDay(!_ctrl.RespectTimeOfDay); if (_refreshCustomControls != null) _refreshCustomControls(); });
-            var btnBuddy2 = MakeStylePill("Taskbar Buddy: Off", () => { _ctrl.SetShowBuddy(!_ctrl.ShowBuddy); if (_refreshCustomControls != null) _refreshCustomControls(); });
-            var btnFs = MakeStylePill("Pause Fullscreen: On", () => { _ctrl.SetAutoPauseFullscreen(!_ctrl.AutoPauseFullscreen); if (_refreshCustomControls != null) _refreshCustomControls(); });
-            var btnSeason = MakeStylePill("Seasonal Auto-Dress: Off", () => { _ctrl.SetSeasonalAutoDress(!_ctrl.SeasonalAutoDress); if (_refreshCustomControls != null) _refreshCustomControls(); });
-            var btnAsmr = MakeStylePill("Purr ASMR Loop: Off", () => { _ctrl.SetPurrAsmr(!_ctrl.PurrAsmr); if (_refreshCustomControls != null) _refreshCustomControls(); });
-            var btnParty = MakeStylePill("Party Mode (3 Cats): Off", () => { _ctrl.SetPartyMode(!_ctrl.PartyMode); if (_refreshCustomControls != null) _refreshCustomControls(); });
-            var btnPomoOff = MakeStylePill("Break: Off", () => { _ctrl.SetPomodoroMinutes(0); if (_refreshCustomControls != null) _refreshCustomControls(); });
-            var btnPomo25 = MakeStylePill("25m", () => { _ctrl.SetPomodoroMinutes(25); if (_refreshCustomControls != null) _refreshCustomControls(); });
-            var btnPomo50 = MakeStylePill("50m", () => { _ctrl.SetPomodoroMinutes(50); if (_refreshCustomControls != null) _refreshCustomControls(); });
-            var btnBreakNow = MakeStylePill("Break Now", () => { _ctrl.TriggerPomodoroBreak(); });
-            behavRow.Controls.AddRange(new Control[] { btnTod, btnBuddy2, btnFs, btnSeason, btnAsmr, btnParty, btnPomoOff, btnPomo25, btnPomo50, btnBreakNow });
-            refreshers.Add(() =>
-            {
-                Color gold = Color.FromArgb(236, 192, 52), idle = Color.FromArgb(248, 248, 248);
-                btnTod.Text = _ctrl.RespectTimeOfDay ? "Time-of-Day Mood: On" : "Time-of-Day Mood: Off";
-                btnTod.BackColor = _ctrl.RespectTimeOfDay ? gold : idle;
-                btnBuddy2.Text = _ctrl.ShowBuddy ? "Taskbar Buddy: On" : "Taskbar Buddy: Off";
-                btnBuddy2.BackColor = _ctrl.ShowBuddy ? gold : idle;
-                btnFs.Text = _ctrl.AutoPauseFullscreen ? "Pause Fullscreen: On" : "Pause Fullscreen: Off";
-                btnFs.BackColor = _ctrl.AutoPauseFullscreen ? gold : idle;
-                btnSeason.Text = _ctrl.SeasonalAutoDress ? "Seasonal Auto-Dress: On" : "Seasonal Auto-Dress: Off";
-                btnSeason.BackColor = _ctrl.SeasonalAutoDress ? gold : idle;
-                btnAsmr.Text = _ctrl.PurrAsmr ? "Purr ASMR Loop: On" : "Purr ASMR Loop: Off";
-                btnAsmr.BackColor = _ctrl.PurrAsmr ? gold : idle;
-                btnParty.Text = _ctrl.PartyMode ? "Party Mode (3 Cats): On" : "Party Mode (3 Cats): Off";
-                btnParty.BackColor = _ctrl.PartyMode ? gold : idle;
-                btnPomoOff.BackColor = _ctrl.PomodoroMinutes == 0 ? gold : idle;
-                btnPomo25.BackColor = _ctrl.PomodoroMinutes == 25 ? gold : idle;
-                btnPomo50.BackColor = _ctrl.PomodoroMinutes == 50 ? gold : idle;
-                btnBreakNow.BackColor = Color.FromArgb(250, 232, 165);
-            });
-            stack.Controls.Add(behavRow);
-
-            var exclRow = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Margin = new Padding(0, 2, 0, 6) };
-            exclRow.Controls.Add(new Label { Text = "Excluded Apps (.exe)", UseMnemonic = false, Width = (int)(120 * _dpiScale), Height = (int)(26 * _dpiScale), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(48, 48, 52) });
-            var txtExcl = new TextBox { Width = (int)(260 * _dpiScale), Font = new Font("Segoe UI", 8.5f), Text = _ctrl.ExcludedProcesses };
-            var btnSaveExcl = MakeStylePill("Save Exclusions", () =>
-            {
-                _ctrl.SetExcludedProcesses(txtExcl.Text);
-                MessageBox.Show(this, "Updated excluded apps list. Cat Cursor will auto-pause when those windows are focused.", "Cat Cursor", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            });
-            exclRow.Controls.Add(txtExcl);
-            exclRow.Controls.Add(btnSaveExcl);
-            stack.Controls.Add(exclRow);
 
             _refreshCustomControls = () =>
             {
@@ -4226,10 +2539,9 @@ namespace CatCursorWin
             {
                 int avail = Math.Max((int)(340 * _dpiScale), _customRightScroll.ClientSize.Width - (int)(36 * _dpiScale));
                 breedFlow.MaximumSize = new Size(avail, 0);
-                profileWrap.MaximumSize = new Size(avail, 0);
                 foreach (Control c in stack.Controls)
                 {
-                    if (c is FlowLayoutPanel && c != breedFlow && c != profileWrap) ((FlowLayoutPanel)c).MaximumSize = new Size(avail, 0);
+                    if (c is FlowLayoutPanel && c != breedFlow) ((FlowLayoutPanel)c).MaximumSize = new Size(avail, 0);
                 }
             };
             _customPanel.Controls.Add(_customRightScroll);
@@ -4247,7 +2559,7 @@ namespace CatCursorWin
             _mechStage.Paint += PaintMechStage;
             _mechPanel.Controls.Add(_mechStage);
 
-            var pills = new FlowLayoutPanel { Location = new Point(55, 220), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, MaximumSize = new Size((int)(840 * _dpiScale), 0) };
+            var pills = new FlowLayoutPanel { Location = new Point(55, 220), Size = new Size((int)(780 * _dpiScale), (int)(128 * _dpiScale)), WrapContents = true };
             var allAnims = new List<AnimationMeta>();
             allAnims.AddRange(CatRig.Animations);
             allAnims.AddRange(CatRig.PlayAnimations);
@@ -4342,9 +2654,9 @@ namespace CatCursorWin
                 _mechStage.Size = new Size(Math.Min((int)(460 * _dpiScale), mw - 40), stageH);
                 _mechStage.Location = new Point((mw - _mechStage.Width) / 2, 4);
                 int pillsW = Math.Min((int)(840 * _dpiScale), mw - (int)(32 * _dpiScale));
-                pills.MaximumSize = new Size(pillsW, 0);
-                pills.Location = new Point((mw - Math.Min(pillsW, pills.Width)) / 2, stageH + 6);
-                int botY = Math.Max(stageH + pills.Height + (int)(14 * _dpiScale), mh - (int)(124 * _dpiScale));
+                pills.Size = new Size(pillsW, (int)(126 * _dpiScale));
+                pills.Location = new Point((mw - pillsW) / 2, stageH + 6);
+                int botY = Math.Max(stageH + (int)(134 * _dpiScale), mh - (int)(124 * _dpiScale));
                 int totalBotW = Math.Min((int)(700 * _dpiScale), mw - (int)(40 * _dpiScale));
                 int leftEdge = (mw - totalBotW) / 2;
                 compass.Location = new Point(leftEdge, botY);
@@ -4403,7 +2715,7 @@ namespace CatCursorWin
 
             var meta = CatRig.GetMeta(_mechAnim);
             var pose = CatRig.Evaluate(_mechAnim, (float)_mechFrame / meta.FrameCount);
-            CatRenderer.Render(g, _ctrl.EffectiveAppearance, pose, _mechAngle, cx, cy, catSc, true, _mechShowBones);
+            CatRenderer.Render(g, _ctrl.Appearance, pose, _mechAngle, cx, cy, catSc, true, _mechShowBones);
         }
 
         private void OnStudioTick(object sender, EventArgs e)
@@ -4411,51 +2723,6 @@ namespace CatCursorWin
             if (!Visible) return;
             if (_activeTab == "playground")
             {
-                int pw = Math.Max(120, _playgroundPanel.ClientSize.Width);
-                int ph = Math.Max(260, _playgroundPanel.ClientSize.Height);
-                if (_ctrl.ActiveToy == ToyMode.Yarn && !_draggingYarn && (Math.Abs(_yarnVelX) > 4f || Math.Abs(_yarnVelY) > 4f))
-                {
-                    float nx = _yarnPos.X + _yarnVelX * 0.033f;
-                    float ny = _yarnPos.Y + _yarnVelY * 0.033f;
-                    if (nx < 30f) { nx = 30f; _yarnVelX = Math.Abs(_yarnVelX) * 0.78f; }
-                    else if (nx > pw - 30f) { nx = pw - 30f; _yarnVelX = -Math.Abs(_yarnVelX) * 0.78f; }
-                    if (ny < 30f) { ny = 30f; _yarnVelY = Math.Abs(_yarnVelY) * 0.78f; }
-                    else if (ny > ph - 190f) { ny = ph - 190f; _yarnVelY = -Math.Abs(_yarnVelY) * 0.78f; }
-                    _yarnVelX *= 0.93f;
-                    _yarnVelY *= 0.93f;
-                    _yarnAngle += _yarnVelX * 0.002f;
-                    _yarnPos = new Point((int)Math.Round(nx), (int)Math.Round(ny));
-                    Point scr = _playgroundPanel.PointToScreen(_yarnPos);
-                    _ctrl.UpdateToyChaseTarget(scr.X, scr.Y);
-                }
-                else if (!_draggingToyProp && _ctrl.DesktopToyActive &&
-                         (_ctrl.DesktopToyKind == ToyMode.Butterfly || _ctrl.DesktopToyKind == ToyMode.PaperPlane ||
-                          _ctrl.DesktopToyKind == ToyMode.ScratchPost || _ctrl.DesktopToyKind == ToyMode.FoodBowl))
-                {
-                    Point cli = _playgroundPanel.PointToClient(new Point((int)Math.Round(_ctrl.DesktopToyX), (int)Math.Round(_ctrl.DesktopToyY)));
-                    _toyPlaygroundPos = new Point(
-                        Math.Max(34, Math.Min(pw - 34, cli.X)),
-                        Math.Max(36, Math.Min(ph - 190, cli.Y)));
-                }
-                else if (_ctrl.ActiveToy == ToyMode.PaperPlane && !_draggingToyProp && (Math.Abs(_toyVelX) > 4f || Math.Abs(_toyVelY) > 4f))
-                {
-                    float nx = _toyPlaygroundPos.X + _toyVelX * 0.033f;
-                    float ny = _toyPlaygroundPos.Y + _toyVelY * 0.033f + (float)Math.Sin(_studioClock.Elapsed.TotalSeconds * 4.5) * 0.7f;
-                    if (nx < 34f) { nx = 34f; _toyVelX = Math.Abs(_toyVelX) * 0.76f; }
-                    else if (nx > pw - 34f) { nx = pw - 34f; _toyVelX = -Math.Abs(_toyVelX) * 0.76f; }
-                    if (ny < 36f) { ny = 36f; _toyVelY = Math.Abs(_toyVelY) * 0.76f; }
-                    else if (ny > ph - 190f) { ny = ph - 190f; _toyVelY = -Math.Abs(_toyVelY) * 0.76f; }
-                    _toyVelX *= 0.955f;
-                    _toyVelY *= 0.955f;
-                    _toyPlaygroundPos = new Point((int)Math.Round(nx), (int)Math.Round(ny));
-                }
-                else if (_ctrl.ActiveToy == ToyMode.Butterfly && !_draggingToyProp)
-                {
-                    double t = _studioClock.Elapsed.TotalSeconds;
-                    int fx = Math.Max(48, Math.Min(pw - 48, pw / 2 + (int)(Math.Sin(t * 1.45) * 145.0)));
-                    int fy = Math.Max(52, Math.Min(ph - 210, (ph - 190) / 2 + (int)(Math.Sin(t * 2.9) * 58.0)));
-                    _toyPlaygroundPos = new Point(fx, fy);
-                }
                 _playgroundPanel.Invalidate();
             }
             else if (_activeTab == "customize")
@@ -4500,31 +2767,10 @@ namespace CatCursorWin
             if (!IsDisposed && IsHandleCreated) RefreshControlBar();
         }
 
-        public void SetUpdateStatus(string status)
-        {
-            _updateStateText = status;
-            if (!IsDisposed && IsHandleCreated) RefreshControlBar();
-        }
-
         private void HideToTray()
         {
             Hide();
             _trayIcon.ShowBalloonTip(2200, "Cat Cursor", "Cat Cursor is running in the background. Click the tray icon to open settings or restore your default cursor.", ToolTipIcon.Info);
-        }
-
-        private string PromptDialog(string title, string prompt, string defaultVal)
-        {
-            using (var dlg = new Form { Text = title, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, ClientSize = new Size((int)(380 * _dpiScale), (int)(126 * _dpiScale)), BackColor = Color.FromArgb(244, 244, 242) })
-            {
-                var lbl = new Label { Text = prompt, AutoSize = true, Location = new Point(14, 12), Font = new Font("Segoe UI", 9f, FontStyle.Bold) };
-                var tb = new TextBox { Text = defaultVal ?? "", Location = new Point(14, 38), Width = dlg.ClientSize.Width - 28, Font = new Font("Segoe UI", 9.5f) };
-                var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Location = new Point(dlg.ClientSize.Width - 170, 76), Size = new Size(74, 28) };
-                var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Location = new Point(dlg.ClientSize.Width - 88, 76), Size = new Size(74, 28) };
-                dlg.Controls.AddRange(new Control[] { lbl, tb, ok, cancel });
-                dlg.AcceptButton = ok;
-                dlg.CancelButton = cancel;
-                return dlg.ShowDialog(this) == DialogResult.OK ? tb.Text.Trim() : null;
-            }
         }
 
         public void ForceClose()
@@ -4736,8 +2982,6 @@ namespace CatCursorWin
     {
         private readonly CatEngineController _ctrl;
         private readonly CatOverlayForm _overlay;
-        private readonly TaskbarBuddyForm _buddyForm;
-        private readonly System.Windows.Forms.Timer _fgTimer;
         private readonly NotifyIcon _trayIcon;
         private readonly HotkeyWindow _hotkeyWindow;
         private readonly bool _startedMinimized;
@@ -4793,31 +3037,24 @@ namespace CatCursorWin
                 _trayIcon.Icon = Icon.FromHandle(bmp.GetHicon());
             _trayIcon.ContextMenuStrip = BuildTrayMenu();
             _trayIcon.DoubleClick += (s, e) => ShowStudio();
-            _ctrl.PomodoroBreakTriggered += msg =>
-            {
-                try
-                {
-                    if (_trayIcon != null && _trayIcon.Visible)
-                        _trayIcon.ShowBalloonTip(4500, "Cat Cursor Break Time!", msg, ToolTipIcon.Info);
-                }
-                catch { }
-            };
 
             _hotkeyWindow = new HotkeyWindow(OnHotkey, Cleanup);
             NativeMethods.RegisterHotKey(_hotkeyWindow.Handle, HOTKEY_TOGGLE, NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT | NativeMethods.MOD_NOREPEAT, (uint)Keys.C);
             NativeMethods.RegisterHotKey(_hotkeyWindow.Handle, HOTKEY_RESTORE_EXIT, NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT | NativeMethods.MOD_NOREPEAT, (uint)Keys.R);
             NativeMethods.RegisterHotKey(_hotkeyWindow.Handle, HOTKEY_MEOW, NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT | NativeMethods.MOD_NOREPEAT, (uint)Keys.M);
 
+            _hookDelegate = HookCallback;
+            using (var curProcess = Process.GetCurrentProcess())
+            using (var curModule = curProcess.MainModule)
+            {
+                IntPtr hMod = NativeMethods.GetModuleHandle(curModule.ModuleName);
+                _mouseHook = NativeMethods.SetWindowsHookEx(NativeMethods.WH_MOUSE_LL, _hookDelegate, hMod, 0);
+            }
+
             Win32CursorManager.ApplyMode(_ctrl.CursorActive, _ctrl.PointerMode);
 
             _overlay = new CatOverlayForm(_ctrl);
             _overlay.Show();
-            _buddyForm = new TaskbarBuddyForm(_ctrl);
-            if (_ctrl.ShowBuddy) _buddyForm.Show();
-
-            _fgTimer = new System.Windows.Forms.Timer { Interval = 350 };
-            _fgTimer.Tick += (s, e) => _ctrl.CheckForegroundPause();
-            _fgTimer.Start();
 
             Application.ApplicationExit += (s, e) => Cleanup();
             AppDomain.CurrentDomain.ProcessExit += (s, e) => Cleanup();
@@ -4827,16 +3064,6 @@ namespace CatCursorWin
             {
                 ShowStudio();
             }
-
-            // Install WH_MOUSE_LL once the Application.Run message loop is actively pumping
-            var hookTimer = new System.Windows.Forms.Timer { Interval = 60 };
-            hookTimer.Tick += (s, e) =>
-            {
-                hookTimer.Stop();
-                hookTimer.Dispose();
-                InstallMouseHook();
-            };
-            hookTimer.Start();
 
             // Silent background check for newer versions on GitHub (3.5s after startup)
             var startupCheck = new System.Windows.Forms.Timer { Interval = 3500 };
@@ -4849,31 +3076,13 @@ namespace CatCursorWin
             startupCheck.Start();
         }
 
-        private void InstallMouseHook()
-        {
-            if (_mouseHook != IntPtr.Zero) return;
-            _hookDelegate = HookCallback;
-            using (var curProcess = Process.GetCurrentProcess())
-            using (var curModule = curProcess.MainModule)
-            {
-                IntPtr hMod = NativeMethods.GetModuleHandle(curModule != null ? curModule.ModuleName : null);
-                _mouseHook = NativeMethods.SetWindowsHookEx(NativeMethods.WH_MOUSE_LL, _hookDelegate, hMod, 0);
-                if (_mouseHook == IntPtr.Zero)
-                    _mouseHook = NativeMethods.SetWindowsHookEx(NativeMethods.WH_MOUSE_LL, _hookDelegate, NativeMethods.GetModuleHandle(null), 0);
-            }
-        }
-
         private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
             if (nCode >= 0)
             {
-                try
-                {
-                    int msg = wParam.ToInt32();
-                    var data = (NativeMethods.MSLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(NativeMethods.MSLLHOOKSTRUCT));
-                    _ctrl.OnHookMouseEvent(msg, data.pt.X, data.pt.Y);
-                }
-                catch { }
+                int msg = wParam.ToInt32();
+                var data = (NativeMethods.MSLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(NativeMethods.MSLLHOOKSTRUCT));
+                _ctrl.OnHookMouseEvent(msg, data.pt.X, data.pt.Y);
             }
             return NativeMethods.CallNextHookEx(_mouseHook, nCode, wParam, lParam);
         }
@@ -4888,26 +3097,8 @@ namespace CatCursorWin
             menu.Items.Add(new ToolStripSeparator());
 
             var toggleItem = new ToolStripMenuItem("Pause Cat Cursor (Ctrl+Alt+C)");
-            toggleItem.Click += (s, e) => _ctrl.SetCursorActive(_ctrl.UserPaused);
+            toggleItem.Click += (s, e) => _ctrl.SetCursorActive(!_ctrl.CursorActive);
             menu.Items.Add(toggleItem);
-
-            var profilesMenu = new ToolStripMenuItem("Saved Wardrobe Profiles");
-            menu.Items.Add(profilesMenu);
-
-            var toysMenu = new ToolStripMenuItem("Desktop Toys & Treats");
-            toysMenu.DropDownItems.Add("Drop Fish Treat", null, (s, e) => _ctrl.DropDesktopTreat());
-            toysMenu.DropDownItems.Add("Fluttering Butterfly", null, (s, e) => _ctrl.ActivateDesktopToy(ToyMode.Butterfly));
-            toysMenu.DropDownItems.Add("Paper Plane Chaser", null, (s, e) => _ctrl.ActivateDesktopToy(ToyMode.PaperPlane));
-            toysMenu.DropDownItems.Add("Scratching Post", null, (s, e) => _ctrl.ActivateDesktopToy(ToyMode.ScratchPost));
-            toysMenu.DropDownItems.Add("Food & Water Bowl", null, (s, e) => _ctrl.ActivateDesktopToy(ToyMode.FoodBowl));
-            toysMenu.DropDownItems.Add("Catnip Burst!", null, (s, e) => _ctrl.TriggerCatnip());
-            toysMenu.DropDownItems.Add(new ToolStripSeparator());
-            toysMenu.DropDownItems.Add("Laser Pointer Chase", null, (s, e) => _ctrl.ActivateDesktopToy(ToyMode.Laser));
-            toysMenu.DropDownItems.Add("Feather Wand", null, (s, e) => _ctrl.ActivateDesktopToy(ToyMode.Feather));
-            toysMenu.DropDownItems.Add("Cardboard Box", null, (s, e) => _ctrl.ActivateDesktopToy(ToyMode.CardboardBox));
-            toysMenu.DropDownItems.Add(new ToolStripSeparator());
-            toysMenu.DropDownItems.Add("Clear Desktop Toy", null, (s, e) => _ctrl.ClearDesktopToy());
-            menu.Items.Add(toysMenu);
 
             var breedMenu = new ToolStripMenuItem("Cat Breed");
             var breedMenuItems = new List<ToolStripMenuItem>();
@@ -4925,34 +3116,6 @@ namespace CatCursorWin
                 ShowStudio();
                 if (_studioForm != null && !_studioForm.IsDisposed) _studioForm.OpenCustomizeTab();
             });
-
-            var trailMenu = new ToolStripMenuItem("Cursor Trail");
-            TrailStyle[] trVals = { TrailStyle.None, TrailStyle.PawPrints, TrailStyle.Sparkles, TrailStyle.Hearts, TrailStyle.Blossoms };
-            string[] trNames = { "None", "Paw Prints", "Sparkles", "Hearts", "Blossoms" };
-            var trailItems = new List<ToolStripMenuItem>();
-            for (int i = 0; i < trVals.Length; i++)
-            {
-                TrailStyle ts = trVals[i];
-                var ti = new ToolStripMenuItem(trNames[i], null, (s, e) => _ctrl.SetTrailStyle(ts));
-                ti.Tag = ts;
-                trailItems.Add(ti);
-                trailMenu.DropDownItems.Add(ti);
-            }
-            menu.Items.Add(trailMenu);
-
-            var voiceMenu = new ToolStripMenuItem("Cat Voice");
-            VoicePack[] vpVals = { VoicePack.Classic, VoicePack.Kitten, VoicePack.Chonky, VoicePack.TrillOnly, VoicePack.Silent };
-            string[] vpNames = { "Classic", "Kitten", "Chonky Purr", "Trill Only", "Silent" };
-            var voiceItems = new List<ToolStripMenuItem>();
-            for (int i = 0; i < vpVals.Length; i++)
-            {
-                VoicePack vp = vpVals[i];
-                var vi = new ToolStripMenuItem(vpNames[i], null, (s, e) => { _ctrl.SetVoicePack(vp); CatSounds.PlayMeow(_ctrl.EffectiveVolume); });
-                vi.Tag = vp;
-                voiceItems.Add(vi);
-                voiceMenu.DropDownItems.Add(vi);
-            }
-            menu.Items.Add(voiceMenu);
 
             var sizeMenu = new ToolStripMenuItem("Cursor Size (or drag slider in Studio)");
             float[] sizePresets = new[] { 0.50f, 0.75f, 1.00f, 1.25f, 1.50f, 1.75f, 2.00f };
@@ -4980,48 +3143,6 @@ namespace CatCursorWin
             volMenu.DropDownItems.Add("Mute", null, (s, e) => _ctrl.SetMuted(true));
             menu.Items.Add(volMenu);
 
-            var buddyItem = new ToolStripMenuItem("Taskbar Corner Buddy");
-            buddyItem.Click += (s, e) => _ctrl.SetShowBuddy(!_ctrl.ShowBuddy);
-            menu.Items.Add(buddyItem);
-
-            var autoPauseItem = new ToolStripMenuItem("Auto-Pause in Fullscreen / Excluded Apps");
-            autoPauseItem.Click += (s, e) => _ctrl.SetAutoPauseFullscreen(!_ctrl.AutoPauseFullscreen);
-            menu.Items.Add(autoPauseItem);
-
-            var asmrItem = new ToolStripMenuItem("Purr ASMR While Sleeping");
-            asmrItem.Click += (s, e) => _ctrl.SetPurrAsmr(!_ctrl.PurrAsmr);
-            menu.Items.Add(asmrItem);
-
-            var seasonItem = new ToolStripMenuItem("Seasonal Auto-Dress");
-            seasonItem.Click += (s, e) => _ctrl.SetSeasonalAutoDress(!_ctrl.SeasonalAutoDress);
-            menu.Items.Add(seasonItem);
-
-            var partyItem = new ToolStripMenuItem("Multi-Cat Party Mode (3 Cats)");
-            partyItem.Click += (s, e) => _ctrl.SetPartyMode(!_ctrl.PartyMode);
-            menu.Items.Add(partyItem);
-
-            var pomoMenu = new ToolStripMenuItem("Pomodoro Stretch & Water Break");
-            var pomoOff = new ToolStripMenuItem("Off", null, (s, e) => _ctrl.SetPomodoroMinutes(0));
-            var pomo25 = new ToolStripMenuItem("Every 25 minutes", null, (s, e) => _ctrl.SetPomodoroMinutes(25));
-            var pomo50 = new ToolStripMenuItem("Every 50 minutes", null, (s, e) => _ctrl.SetPomodoroMinutes(50));
-            var pomoNow = new ToolStripMenuItem("Trigger Break Wave Now", null, (s, e) => _ctrl.TriggerPomodoroBreak());
-            pomoMenu.DropDownItems.AddRange(new ToolStripItem[] { pomoOff, pomo25, pomo50, new ToolStripSeparator(), pomoNow });
-            menu.Items.Add(pomoMenu);
-
-            var auraMenu = new ToolStripMenuItem("Mood Aura & Weather");
-            var auraItems = new List<ToolStripMenuItem>();
-            AuraStyle[] auVals = { AuraStyle.None, AuraStyle.SparkleStars, AuraStyle.SleepyMoon, AuraStyle.RainCloud, AuraStyle.LoveHearts, AuraStyle.AutumnLeaves };
-            string[] auNames = { "None", "Sparkle Stars", "Sleepy Moon", "Rain Cloud", "Love Hearts", "Autumn Leaves" };
-            for (int i = 0; i < auVals.Length; i++)
-            {
-                AuraStyle au = auVals[i];
-                var ai = new ToolStripMenuItem(auNames[i], null, (s, e) => _ctrl.UpdateAppearance(a => a.AuraStyle = au));
-                ai.Tag = au;
-                auraItems.Add(ai);
-                auraMenu.DropDownItems.Add(ai);
-            }
-            menu.Items.Add(auraMenu);
-
             var startupItem = new ToolStripMenuItem("Start with Windows");
             startupItem.Click += (s, e) => ToggleStartup();
             menu.Items.Add(startupItem);
@@ -5032,35 +3153,15 @@ namespace CatCursorWin
 
             menu.Opening += (s, e) =>
             {
-                toggleItem.Text = _ctrl.UserPaused ? "Resume Cat Cursor (Ctrl+Alt+C)" : "Pause Cat Cursor (Ctrl+Alt+C)";
-                profilesMenu.DropDownItems.Clear();
-                for (int i = 0; i < _ctrl.SavedProfiles.Count; i++)
-                {
-                    int idx = i;
-                    profilesMenu.DropDownItems.Add(_ctrl.SavedProfiles[idx].Name, null, (ss, ee) => _ctrl.LoadProfile(idx));
-                }
+                toggleItem.Text = _ctrl.CursorActive ? "Pause Cat Cursor (Ctrl+Alt+C)" : "Resume Cat Cursor (Ctrl+Alt+C)";
                 foreach (var bi in breedMenuItems)
                     bi.Checked = ((CatBreed)bi.Tag == _ctrl.Appearance.Breed);
-                foreach (var ti in trailItems)
-                    ti.Checked = ((TrailStyle)ti.Tag == _ctrl.TrailStyle);
-                foreach (var vi in voiceItems)
-                    vi.Checked = ((VoicePack)vi.Tag == _ctrl.VoicePack);
-                foreach (var ai in auraItems)
-                    ai.Checked = ((AuraStyle)ai.Tag == _ctrl.Appearance.AuraStyle);
                 muteItem.Checked = _ctrl.Muted;
-                buddyItem.Checked = _ctrl.ShowBuddy;
-                autoPauseItem.Checked = _ctrl.AutoPauseFullscreen;
-                asmrItem.Checked = _ctrl.PurrAsmr;
-                seasonItem.Checked = _ctrl.SeasonalAutoDress;
-                partyItem.Checked = _ctrl.PartyMode;
-                pomoOff.Checked = (_ctrl.PomodoroMinutes == 0);
-                pomo25.Checked = (_ctrl.PomodoroMinutes == 25);
-                pomo50.Checked = (_ctrl.PomodoroMinutes == 50);
                 startupItem.Checked = IsStartupEnabled();
                 _updateMenuItem.Text = _pendingUpdate != null
                     ? ("Install Update v" + _pendingUpdate.Version + "...")
                     : ("Check for Updates (v" + CatVersion.Current + ")");
-                _trayIcon.Text = _ctrl.CursorActive ? "Cat Cursor (Active)" : (_ctrl.AutoPaused ? "Cat Cursor (Auto-Paused)" : "Cat Cursor (Paused)");
+                _trayIcon.Text = _ctrl.CursorActive ? "Cat Cursor (Active)" : "Cat Cursor (Paused)";
             };
 
             menu.Items.Add(new ToolStripSeparator());
@@ -5109,12 +3210,9 @@ namespace CatCursorWin
             if (_updatingNow) return;
             if (userInitiated && _pendingUpdate != null)
             {
-                DownloadAndInstallUpdate(_pendingUpdate, true);
+                PromptAndInstallUpdate(_pendingUpdate);
                 return;
             }
-            if (userInitiated && _studioForm != null && !_studioForm.IsDisposed)
-                _studioForm.SetUpdateStatus("Checking...");
-
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 string err;
@@ -5123,18 +3221,13 @@ namespace CatCursorWin
                 {
                     _overlay.BeginInvoke((Action)(() =>
                     {
-                        if (_studioForm != null && !_studioForm.IsDisposed)
-                            _studioForm.SetUpdateStatus(null);
                         if (info != null)
                         {
                             _pendingUpdate = info;
                             if (_studioForm != null && !_studioForm.IsDisposed) _studioForm.SetAvailableUpdate(info);
                             _trayIcon.ShowBalloonTip(3500, "Cat Cursor Update Available",
-                                "Version v" + info.Version + " is available!", ToolTipIcon.Info);
-                            if (userInitiated)
-                                DownloadAndInstallUpdate(info, true);
-                            else
-                                PromptAndInstallUpdate(info);
+                                "Version v" + info.Version + " is available! Click the tray icon or Update button to install.", ToolTipIcon.Info);
+                            PromptAndInstallUpdate(info);
                         }
                         else if (userInitiated)
                         {
@@ -5165,16 +3258,8 @@ namespace CatCursorWin
                 noteLine + "\n\nDownload and restart Cat Cursor now?",
                 "Cat Cursor Update", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (res != DialogResult.Yes) return;
-            DownloadAndInstallUpdate(info, false);
-        }
 
-        private void DownloadAndInstallUpdate(UpdateInfo info, bool askBeforeRestart)
-        {
-            if (_updatingNow) return;
             _updatingNow = true;
-            if (_studioForm != null && !_studioForm.IsDisposed)
-                _studioForm.SetUpdateStatus("Downloading v" + info.Version + "...");
-
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 string staged, err;
@@ -5185,8 +3270,6 @@ namespace CatCursorWin
                     {
                         _overlay.BeginInvoke((Action)(() =>
                         {
-                            if (_studioForm != null && !_studioForm.IsDisposed)
-                                _studioForm.SetUpdateStatus(null);
                             MessageBox.Show("Update download failed:\n" + err, "Cat Cursor Updater", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }));
                     }
@@ -5196,25 +3279,7 @@ namespace CatCursorWin
 
                 try
                 {
-                    _overlay.BeginInvoke((Action)(() =>
-                    {
-                        if (_studioForm != null && !_studioForm.IsDisposed)
-                            _studioForm.SetUpdateStatus(null);
-                        if (askBeforeRestart)
-                        {
-                            string noteLine = string.IsNullOrEmpty(info.Notes) ? "" : ("\n\nWhat's new:\n" + info.Notes);
-                            var res = MessageBox.Show(
-                                "Cat Cursor v" + info.Version + " has finished downloading!" + noteLine +
-                                "\n\nRestart Cat Cursor now to apply the update?",
-                                "Update Downloaded", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-                            if (res != DialogResult.Yes)
-                            {
-                                _updatingNow = false;
-                                return;
-                            }
-                        }
-                        SwapAndRestart(staged);
-                    }));
+                    _overlay.BeginInvoke((Action)(() => SwapAndRestart(staged)));
                 }
                 catch { _updatingNow = false; }
             });
@@ -5251,7 +3316,7 @@ namespace CatCursorWin
         private void OnHotkey(int id)
         {
             if (id == HOTKEY_TOGGLE)
-                _ctrl.SetCursorActive(_ctrl.UserPaused);
+                _ctrl.SetCursorActive(!_ctrl.CursorActive);
             else if (id == HOTKEY_MEOW)
                 _ctrl.TriggerMeow();
             else if (id == HOTKEY_RESTORE_EXIT)
@@ -5292,8 +3357,6 @@ namespace CatCursorWin
             }
             catch { }
             try { if (_trayIcon != null) _trayIcon.Visible = false; } catch { }
-            try { if (_fgTimer != null) { _fgTimer.Stop(); _fgTimer.Dispose(); } } catch { }
-            try { if (_buddyForm != null && !_buddyForm.IsDisposed) _buddyForm.Dispose(); } catch { }
             try { if (_overlay != null && !_overlay.IsDisposed) _overlay.Dispose(); } catch { }
         }
     }

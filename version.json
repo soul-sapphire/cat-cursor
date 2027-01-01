@@ -1,7 +1,7 @@
 {
-    "version":  "2.0.4",
-    "sha256":  "6c3f3e39d00160f04a4c4250fb03da641f1a14cf370bb1cf15e89c7f498b3aa3",
+    "version":  "2.0.5",
+    "sha256":  "5616b62b6c7da5213a4d45ad5d6318ff407e204e21a87b9538e25d7a49f9cb45",
     "downloadUrl":  "https://raw.githubusercontent.com/soul-sapphire/cat-cursor/main/CatCursor.exe",
     "releaseUrl":  "https://github.com/soul-sapphire/cat-cursor",
-    "notes":  "v2.0.4: Fix LeftPaw \u0026 MiddleClick BothPaws via 5-button hardware polling (held + fast taps), restore 14px drag threshold, post-loop hook install, and Web/Studio click guards"
+    "notes":  "v2.0.5: Revert to exact v1.2.1"
 }
